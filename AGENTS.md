@@ -43,17 +43,7 @@ Agents rely on `brain/TRACKER.md`, `brain/PHASE.md`, `docs/PLAN.md`, `docs/MODUL
 
 ## Cross-developer dependency rule (strict)
 
-Before starting or continuing any task (`T01` to `T11b`), the AI agent MUST check `FOR-DEVS.md`, `docs/PLAN.md`, `brain/TRACKER.md`, and `brain/PHASE.md` for all upstream task, milestone (`M1`, `M2`), and decision (`D06` to `D11`) dependencies.
-
-If the task has ANY incomplete prerequisite assigned to another developer (`[CROSS-DEV-DEP]`, for example Dev C starting `T11a` before Dev B finishes `T10`, or Dev C starting `T04` before Dev A finishes `T01`), the AI agent MUST stop and explicitly warn the developer before continuing.
-
-The warning MUST name:
-
-1. The requested task and its assigned developer.
-2. Every incomplete upstream task ID and its assigned developer, plus any incomplete milestone or pending decision.
-3. What is blocked versus whether any safe read-only preparation is possible.
-
-The AI agent MUST NOT silently proceed, mock around, or bypass an incomplete cross-developer prerequisite unless the developer explicitly acknowledges the warning and authorizes preparatory work. If an incomplete prerequisite belongs to the same developer (`[SAME-DEV-DEP]`), state it clearly so the developer completes their own tasks in order.
+Check the requested action against the phase authorization, developer assignments, and task contract. If another developer's input is missing, stop the action that needs it. Name the blocked action, task, owner, and missing evidence or approval. Continue authorized independent work. A dependency for final acceptance blocks acceptance only. Never claim integration with a substitute implementation.
 
 ## Effect guidance
 

@@ -35,7 +35,7 @@ The earlier session found Ponytail and UB-mode files for Codex and Antigravity. 
 
 ## Dispatch checklist
 
-1. Confirm that the task is authorized and all required decisions are approved. Check `FOR-DEVS.md` (`D13`) and `brain/TRACKER.md` for upstream dependencies and enforce the strict cross-developer warning rule in [AGENTS.md](../AGENTS.md) before proceeding if any `[CROSS-DEV-DEP]` prerequisite is incomplete.
+1. Check phase authorization and the decisions for the requested action. Use `FOR-DEVS.md` for handoffs. Apply the cross-developer dependency rule in [AGENTS.md](../AGENTS.md).
 2. Read its requirements, ownership, inputs, outputs, and acceptance checks from `docs/PLAN.md` and `FOR-DEVS.md`. Strictly ignore `<FOLDER_NAME_UPPERCASE>.md` folder guides unless the user explicitly instructs otherwise.
 3. Verify the selected model and four required skills in that execution environment.
 4. Activate the required skills and record their names, versions, and limitations.
@@ -74,4 +74,4 @@ PHASE.md contains only the current major phase, its smaller steps, evidence refe
 
 ## Repository operations
 
-The inspected folder has no Git repository. No commit, branch, PR, or release is claimed. Git setup, remote creation, push, tagging, and publication require the applicable authorization. Keep the current source baseline in place. Add CI only when its approved host and repository exist.
+Use the [task branch and handoff procedure](../FOR-DEVS.md#start-and-hand-off-a-task). Target `dev` for task PRs and `main` for the verified release.

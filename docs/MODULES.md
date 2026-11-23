@@ -111,7 +111,7 @@ Each folder guide contains four required sections (`## Purpose`, `## Files in th
 
 ### config.ts and types.ts — T01, then parameter changes through the Lead
 
-`config.ts` defines the approved finite identifiers. It contains compiled constants. Application limits belong with presentation configuration when D08 is approved. `types.ts` defines the operation, state, stack, rule, event, parse outcome, and result contracts. It imports no presentation or schema library.
+`config.ts` defines the approved finite identifiers. It contains compiled constants. Application limits belong with presentation configuration when D08 is approved. `types.ts` defines the operation, state, stack, rule, event, parse outcome, and result contracts. Include callable contracts for `tokenize`, `stepTransition`, and `formatDiagnostic`. It imports no presentation or schema library.
 
 Pseudocode for the future file comments follows.
 
@@ -263,9 +263,9 @@ All components use props or the agreed store selectors. Reuse the current select
 | TransitionTrace.tsx, T08 | Events, selected frame, seek action → trace rows | Display one row per event. Mark input and ε moves. Select the exact event frame when a row is activated. |
 | StateDiagram.tsx, T09 | Finite IDs, selected state, selected rule → React Flow diagram | Display the model states and rules. Show concrete search targets. Highlight the selected state and rule. Include the R14 trap. |
 | FormalRules.tsx, T09 | Static model reference → accessible rule table | Display all 15 labeled cases. Explain the symbols and acceptance condition. |
-| App.tsx, T10 after T01 shell | Catalogue, store actions, selected frame → complete responsive workspace | Connect the editor and controls. Pass the same frame to all run views. Display software errors. Dispose playback on unmount. |
-| main.tsx, T01 | Root element → mounted application | Mount the React app and styles. |
-| globals.css, T10 after T01 base | Approved visual tokens → responsive styles | Define readable layout, focus, contrast, and reduced-motion styles. |
+| App.tsx, T10 | Catalogue, store actions, selected frame → complete responsive workspace | Connect the editor and controls. Pass the same frame to all run views. Display software errors. Dispose playback on unmount. |
+| main.tsx, T10 | Root element → mounted application | Mount the React app and styles. |
+| globals.css, T10 | Approved visual tokens → responsive styles | Define readable layout, focus, contrast, and reduced-motion styles. |
 
 Use qRB(x) and qRL(x) as parameterized families in a grouped diagram if this is clearer. List the finite expansion and show the active concrete identifier. A grouped edge must retain exact rule IDs in the rule table. This is presentation grouping only.
 
@@ -273,8 +273,8 @@ Use qRB(x) and qRL(x) as parameterized families in a grouped diagram if this is 
 
 | File group | Owner | Responsibility and pseudocode |
 |---|---|---|
-| test/setup.ts | T01 | Configure DOM test matchers. Restore test resources after each case. |
-| app/App.test.tsx | T01 smoke check, extended by T10 | Mount the shell first. Verify integrated workflows when T10 connects the panels. |
+| test/setup.ts | T06 | Configure DOM test matchers. Restore test resources after each case. |
+| app/App.test.tsx | T10 | Mount the shell first. Verify integrated workflows when T10 connects the panels. |
 | fixtures/golden.ts and parser.ts | T02 | Transcribe source G01–G21 and P01–P08. Keep expected results independent of the engine. Split P08 into two cases. |
 | Engine *.test.ts | T03–T05 | Call the public operation boundary or direct transition function. Assert result, rule, state, stack, line, and event order. Check disabled moves and invariants. |
 | Store and component tests | T06–T09 | Drive real actions. Assert observable state and rendered text. Use deterministic timers only for playback timing. |
@@ -283,12 +283,12 @@ Use qRB(x) and qRL(x) as parameterized families in a grouped diagram if this is 
 | playback.spec.ts | T11 | Seek ε frames and statements. Edit during playback. Verify stale data clears. |
 | offline-accessibility.spec.ts | T11 | Serve the production build. Block external requests. Check keyboard paths, reduced motion, and a narrow viewport. Record manual checks separately. |
 | package.json and lockfile | T01 | Declare approved dependencies and the source §8.4 script names. Run finite tests in CI. Lock exact resolved versions. |
-| tsconfig*.json, vite.config.ts | T01 | Enable strict TypeScript. Build the static app. Bundle Monaco workers locally. Configure Vitest. |
-| eslint.config.js and .prettierrc.json | T01 | Check code and formatting without silent rewrites during verification. |
-| playwright.config.ts | T01, extended by T11 | Start the appropriate local server. Run the smoke flows against the production build at release. |
-| index.html | T01 | Supply the document language, title, viewport, and app root. |
+| tsconfig*.json, vite.config.ts | T01, then T06 | Enable strict TypeScript and configure Vitest at T01. Configure React and local Monaco workers at T06. |
+| eslint.config.js and .prettierrc.json | T11b | Check code and formatting without silent rewrites during verification. |
+| playwright.config.ts and shared E2E helpers | T11b | Start the appropriate local server. Run the smoke flows against the production build at release. |
+| index.html | T10 | Supply the document language, title, viewport, and app root. |
 | .nvmrc and .gitignore | T01 | Pin the approved compatible Node major. Exclude generated build/test artifacts and installed dependencies. |
-| .github/workflows/ci.yml | T01 after host approval, finalized by T11 | Install from the lockfile. Run type, lint, formatting, unit, integration, and build checks on PRs. Run the release browser checks against the static build. Use the approved host equivalent if GitHub is not selected. |
+| .github/workflows/ci.yml | Dev D after host approval, finalized in T11b | Install from the lockfile. Run type, lint, formatting, unit, integration, and build checks on PRs. Run the release browser checks against the static build. Use the approved host equivalent if GitHub is not selected. |
 
 ## Documentation during implementation
 

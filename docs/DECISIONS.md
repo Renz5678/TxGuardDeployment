@@ -128,8 +128,10 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 
 - Question. How should tasks be delegated across 4 developers with equal difficulty and overlapping dependencies, and how should cross-developer task blockers be enforced?
 - Options. Create a standalone `FOR-DEVS.md` delegation and dependency guide with strict AI warning rules in `AGENTS.md`, or inline developer assignments into `docs/PLAN.md`.
-- Advantages and disadvantages. Keeping delegation in `FOR-DEVS.md` leaves formal task contracts in `docs/PLAN.md` untouched while giving each developer one hard task (`T04`, `T05`, `T07`, `T10`), overlapping upstream dependencies (`Dev A` `T01`–`T02`–`T07`, `Dev B` `T03`–`T06`–`T10`, `Dev C` `T04`–`T09`–`T11a`, `Dev D` `T05`–`T08`–`T11b`), and explicit dependency tags. Enforcing cross-developer warnings in `AGENTS.md` prevents developers from proceeding on blocked dependent tasks silently.
-- Consequences and dependencies. Adds `FOR-DEVS.md` at workspace root and the strict cross-developer dependency rule in `AGENTS.md` and `docs/WORKFLOW.md`. Does not modify `docs/PLAN.md` task contracts or authorize code implementation. Assigning actual teammate names to `Dev A`–`Dev D` remains pending under `D11`.
-- Recommendation. Maintain `FOR-DEVS.md` separately from `docs/PLAN.md` and enforce mandatory AI warnings whenever any `[CROSS-DEV-DEP]` prerequisite is incomplete.
+- Trade-off. A short owner table gives each developer one place to check handoffs. Keep detailed acceptance criteria in PLAN.md.
+- Dependencies. D11 assigns names. A missing prerequisite blocks only the action that needs it.
+- Recommendation. Keep one owner per shared file. Check integration with the real engine and fixtures.
 - Status. APPROVED.
 - Approval reference. On 23 November 2026, the user requested explicit task dependency sections, overlapping-dependency equal-difficulty assignments across 4 developers, a separate `FOR-DEVS.md` delegation file, tagged dependencies and independent tasks, and a strict rule requiring AI agents to warn a developer before continuing a task blocked by another developer's incomplete task.
+- Revision approval. The user requested “Proceed with those changes” after the delegation review. This revises task sequencing and the dependency warning. D06 through D11 and P1 authorization remain pending.
+- Branch workflow approval. On 23 November 2026, the user approved task branches from `dev`, reviewed PRs to `dev`, and a release PR to `main` after verification. See FOR-DEVS.md.
