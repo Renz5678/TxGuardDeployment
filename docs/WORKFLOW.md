@@ -74,4 +74,10 @@ PHASE.md contains only the current major phase, its smaller steps, evidence refe
 
 ## Repository operations
 
-Use the [task branch and handoff procedure](../FOR-DEVS.md#start-and-hand-off-a-task). Target `dev` for task PRs and `main` for the verified release.
+During workflow and handoff design, commit authorized planning edits directly to `dev`. For implementation, use the [task branch and handoff procedure](../FOR-DEVS.md#start-and-hand-off-a-task). Target `dev` for task PRs and `main` for the verified release.
+
+## Commit and PR messages
+
+Keep each commit focused on one change. Write a short subject with an action verb. Include the task ID when one applies. Example: `T04: Test R14 for each stack top`. Use the body to explain a reason or constraint when the subject needs context.
+
+Write PR titles and descriptions in ASD-STE100 controlled English. Name the task and the change in the title. In the description, state what changed, why, and which rules it affects. List the checks you ran and their results. Identify pending checks. Attach a screenshot or video for UI changes.

@@ -18,6 +18,8 @@ Work in parallel inside the current phase. Start the next phase only when all as
 
 ## Start and hand off a task
 
+For coding tasks, activate the four [required skills](docs/WORKFLOW.md#required-skills) in the current harness before editing code. If a skill is unavailable, report it and pause the dependent work. Follow the [commit and PR message rules](docs/WORKFLOW.md#commit-and-pr-messages).
+
 1. Check the current phase and your task's start conditions.
 2. Create a short-lived branch from the latest `origin/dev`. Use a name such as `feat/t04-transitions`.
 3. Open one PR to `dev` for the task or a shared contract that other tasks need. List the changes, affected rules, and test results. Attach a screenshot or video for a UI change.

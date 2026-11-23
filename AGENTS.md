@@ -6,6 +6,8 @@ Use ASD-STE100 controlled English in all replies to developers. Start with the a
 
 Explain what a feature does and why it matters to the current task. Define an unfamiliar term at first use. Give one short example when it helps. Keep required checks, evidence, and risks. Omit repeated context. The 250-word briefing limit is a maximum.
 
+In setup briefings and replies about project files, link to [the project file guide](docs/README.md). Its reading order leads to the module index and file contracts.
+
 ## Developer briefing
 
 For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-only developer briefing](FOR-DEVS.md#developer-briefing). If the letter is missing or invalid, ask which role to use. Treat the request as an explanation only.
