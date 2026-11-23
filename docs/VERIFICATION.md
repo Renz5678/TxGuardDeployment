@@ -89,15 +89,15 @@ Use the approved package manager. An example command is not evidence of executio
 
 ## Two-stage audits
 
-M1 follows the complete engine integration. M2 follows the release candidate. Argon and Astra inspect the same artifacts. A new patch requires affected checks and finding verification again.
+M1 follows the complete engine integration. M2 follows the release candidate. Neon and Astra inspect the same artifacts. A new patch requires affected checks and finding verification again.
 
-### Audit 1 - Argon
+### Audit 1 - Neon
 
 Compare implementation, requirements, approved decisions, file contracts, and tests with the source. Inspect primary code and execute or inspect the relevant checks. Review integration, lifecycle behavior, and task ownership. Report blockers and missing evidence.
 
 ### Audit 2 - Astra
 
-Independently inspect the implementation and primary test artifacts. Check whether Argon's findings are accurate and complete. Look for missed defects, unsupported conclusions, missing tests, and unresolved risks. Record agreement or disagreement with evidence. Identify the actual Astra model and environment used. Another model's review must not be presented as an Astra audit.
+Independently inspect the implementation and primary test artifacts. Check whether Neon's findings are accurate and complete. Look for missed defects, unsupported conclusions, missing tests, and unresolved risks. Record agreement or disagreement with evidence. Identify the actual Astra model and environment used. Another model's review must not be presented as an Astra audit.
 
 ### Findings and pass criteria
 
@@ -120,12 +120,12 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 | Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. Planning approval remains pending. |
 | Folder scaffold (D12) | 21-folder coverage with `<FOLDER_NAME_UPPERCASE>.md` guides, preserved `docs/README.md`, zero code/config files, local link and anchor check, style check, strict AI-ignore rule check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
 | Delegation and dependency guide (D13) | `FOR-DEVS.md` completeness (4 devs, 12 task units, tags, Mermaid graph), zero broken links/anchors, strict cross-dev warning rule in `AGENTS.md` and `docs/WORKFLOW.md`, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
-| M1 engine | Candidate revision, rules, fixtures, coverage, Argon report, Astra report, teammate approval | Pending implementation |
+| M1 engine | Candidate revision, rules, fixtures, coverage, Neon report, Astra report, teammate approval | Pending implementation |
 | M2 release | Production build, full checks, offline/accessibility record, audits, teammate approval | Pending implementation |
 
 ## Planning review record - 23 November 2026
 
-A separate GPT 6.2 Sol High reviewer inspected the planning package. It reported five issues. The Lead session checked and corrected repository-delivery gates, fixture mapping for changed parameters, smoke-test/document ownership, the scope of Effect approval, and explicit open-scope/accessibility checks. These corrections are planning changes. This review is separate from the future Argon/Astra milestone audits.
+A separate GPT 6.2 Sol High reviewer inspected the planning package. It reported five issues. The Lead session checked and corrected repository-delivery gates, fixture mapping for changed parameters, smoke-test/document ownership, the scope of Effect approval, and explicit open-scope/accessibility checks. These corrections are planning changes. This review is separate from the future Neon/Astra milestone audits.
 
 Local checks verified Markdown links and fences, all 11 task contracts and required fields, task/decision references, and the tracker limits. The preserved source SHA-256 is `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Application source, package manifests, and installed dependencies are absent. Runtime behavior, workhorse activation, CI, and certified ASD-STE100 compliance remain unverified.
 

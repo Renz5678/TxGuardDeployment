@@ -6,7 +6,7 @@ Updated on 23 November 2026.
 
 - Phase P0, planning, folder scaffold (`D12`), and 4-developer delegation (`D13`).
 - Application implementation and dependency installation are awaiting authorization.
-- Created the shared dev branch from main at d881bb5. The developer guide defines task PRs, handoffs, and the release PR under D13.
+- Added role briefings and the shared phase gate to delegation PR #1. P0 remains active.
 
 ## Next authorized action
 

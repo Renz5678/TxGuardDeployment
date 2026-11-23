@@ -26,4 +26,4 @@ Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase co
 - [ ] Approve a limit policy under D08 before its dependent implementation and release checks.
 - [ ] Record explicit authorization to begin the approved portion of P1.
 
-The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The Lead or Vice replaces this file when the current phase exits.
+The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The designated checkpoint writer replaces this file when the current phase exits.

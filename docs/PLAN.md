@@ -13,7 +13,7 @@ Status is PROPOSED. Current authorization covers planning documents, the directo
 | P4 | Integrate one trace-driven workspace | T10 | Complete synchronized workflows and no stale result after edits. |
 | P5 | Verify and hand off the classroom release | T11 | M2 release audit, passing release checks, teammate approval, and verified instructions. |
 
-See [developer assignments](../FOR-DEVS.md) for the dependency map and handoffs.
+See [developer assignments](../FOR-DEVS.md) for the team phase gate and handoffs. All developers complete the current phase before any developer starts work in the next one.
 
 ## Common task contract
 
@@ -213,7 +213,7 @@ T08 and T09 share a routing model but remain disjoint tasks. Run them sequential
 | Field | Task contract |
 |---|---|
 | Scope | Connect all owned features to one run and one selected frame. |
-| Assigned model | GPT 6.2 Sol High. Argon coordinates integration. |
+| Assigned model | GPT 6.2 Sol High. The active lead coordinates integration. |
 | Dependencies | T06–T09. D08 before application-limit behavior is finalized. |
 | Inputs | Completed component contracts and source §7 screen interactions. |
 | File ownership | Dev B owns index.html, main.tsx, app/App.tsx, styles/globals.css, and app integration tests. In one short session, the other owners fix their own panels. |

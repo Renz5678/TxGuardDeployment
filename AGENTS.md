@@ -1,5 +1,9 @@
 # TxGuard Studio agent instructions
 
+## Developer briefing
+
+For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-only developer briefing](FOR-DEVS.md#developer-briefing). If the letter is missing or invalid, ask which role to use. Treat the request as an explanation only.
+
 ## Start here
 
 1. Read `brain/TRACKER.md` for the last verified action and the authorization state.
@@ -51,9 +55,9 @@ The approved plan uses the Effect TypeScript library at external-data boundaries
 
 ## Ownership and checkpoints
 
-Work within the assigned file ownership. Use isolated branches or worktrees when available. Report conflicts to the Vice Orchestrator. Workhorses must not modify central planning documents or merge conflicting changes independently.
+Work within the assigned file ownership. Use isolated branches or worktrees when available. Report conflicts to the active lead. Workhorses must not modify central planning documents or merge conflicting changes independently.
 
-Only the Lead or Vice Orchestrator updates the brain files after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current phase. Keep the complete roadmap in `docs/PLAN.md`.
+Only the designated checkpoint writer updates the brain files after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current phase. Use the team phase gate in FOR-DEVS.md before dispatch. Keep the complete roadmap in `docs/PLAN.md`.
 
 Use the engine and release audit gates in `docs/VERIFICATION.md`. Retain teammate approval. Record actual reviewer identities. Every audit must identify unnecessary workflow or abstraction.
 

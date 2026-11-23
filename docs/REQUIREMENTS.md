@@ -45,7 +45,7 @@ The canonical transition table stays in the source. R1–R14 contain 15 labeled 
 | Q06 | Target 100% rule coverage and at least 95% engine branch coverage. Require all tests, TypeScript, lint, formatting, and build checks to pass. | §§8.4, 10.5, 13 | T01–T11 | Command logs and coverage map |
 | Q07 | Keep 100-statement playback responsive. Measure full-snapshot costs. Obtain approval for application limits. Label a limit message separately from formal rejection. | §§6.7, 12.4, D08 | T07, T10–T11 | Performance sample and approved boundaries |
 | Q08 | Reproduce install/build from one lockfile and pinned runtime. Run checks on PRs once the repository host is approved. Run the built app locally with external requests blocked. | §§8, 12.5, 13.3 | T01, T11 | Fresh install, CI, and offline E2E evidence |
-| Q09 | Perform Argon then independent Astra review at engine and release milestones. Retain teammate approval and evidence. | D03, source §§11, 13 | M1, M2 | Audit reports and recheck records |
+| Q09 | Perform Neon then independent Astra review at engine and release milestones. Retain teammate approval and evidence. | D03, source §§11, 13 | M1, M2 | Audit reports and recheck records |
 | Q10 | Keep durable documentation accurate and current brain state bounded. Preserve the audited file and record pending choices. | Latest directive | P0 and each checkpoint | Documentation checks and source hash |
 
 ## User workflows

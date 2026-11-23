@@ -1,6 +1,20 @@
 # Developer assignments
 
-**Current phase: P0.** Review D06 through D11 with the group. Record each decision separately. Get explicit P1 approval before you start T01. See the [decision register](docs/DECISIONS.md) and the [current checkpoint](brain/TRACKER.md).
+Open the project on the latest `dev` branch. In the agent chat, type `setup for dev a`. Use your assigned letter (A, B, C, or D). Run it again after a handoff.
+
+## Developer briefing
+
+Give the developer a read-only briefing in plain English. Keep it under 250 words.
+
+1. Read `brain/PHASE.md`, `brain/TRACKER.md`, the assignments below, and the relevant contract in `docs/PLAN.md`. Identify the active lead from the harness and model in `docs/WORKFLOW.md`.
+2. List the developer's tasks in phase order. Name their next task, deliverable, owned files, inputs, and input owners.
+3. State what the developer can do today. Check the phase gate, approvals, and merged PRs to `dev`. Cite the PR or approval when available. Mark missing evidence as unverified. Separate start conditions from final test dependencies.
+4. List the completion checks. If coding is authorized, name the required skills and suggest a task branch from `origin/dev`. Explain the PR target and teammate review.
+5. End with one sentence the developer can send to the next owner after merge. Include the PR, the delivered input, and what it unlocks.
+
+## Team phase gate
+
+Work in parallel inside the current phase. Start the next phase only when all assigned work in this phase meets its exit checks, all required task PRs have merged into `dev`, and the next phase is authorized. One lead records the evidence and updates the shared phase checkpoint. A developer who finishes early can review a teammate's PR or help verify the current phase. The [roadmap](docs/PLAN.md#major-phases) lists each exit gate.
 
 ## Start and hand off a task
 
@@ -11,14 +25,6 @@
 5. Merge the reviewed PR into `dev`. Tell the next owner which PR merged, what it supplies, and which action can start. Bring the latest `dev` into an active branch before testing the integration.
 
 At M2, open the release PR from `dev` to `main`. Merge after the required tests, both audits, and teammate approval cover the same revision. Run the classroom demo from `main` before submission.
-
-## Ask your AI agent for a briefing
-
-Replace `[A/B/C/D]` with your assigned letter. Paste this prompt into your project chat.
-
-> I am Dev [A/B/C/D] on TxGuard Studio. Give me a read-only briefing. Follow AGENTS.md. Check FOR-DEVS.md, the brain checkpoint, the current phase, and my task in docs/PLAN.md. Verify handoffs against merged PRs to dev when accessible. Flag evidence you cannot verify.
->
-> Give me my task IDs in order. For my next task, name my files, inputs, and the person who supplies each input. Separate what I can do now from what must wait for approval, a merged PR, or final integration. If coding is authorized, list the required skills, the branch to create from origin/dev, and the checks to run. End with my PR target, required review, and a one-sentence handoff to the next owner. Keep it under 250 words. Explain the steps only.
 
 ## P1 · Prepare the engine
 
@@ -39,7 +45,7 @@ If a required input is missing, stop the action that needs it. Name the task, it
 
 ## M1 · Check the engine and agree on UI types
 
-Complete T02 through T05. At M1 and M2, Argon reviews the primary evidence. Astra checks that evidence independently and reviews Argon’s findings. Record unresolved defects and work the team can remove. Get teammate approval. See the [audit and release checks](docs/VERIFICATION.md).
+Complete T02 through T05. At M1 and M2, Neon reviews the primary evidence. Astra checks that evidence independently and reviews the first audit. Record unresolved defects and work the team can remove. Get teammate approval. See the [audit and release checks](docs/VERIFICATION.md).
 
 After the M1 review, allow 15 minutes for the UI handoff. Dev A publishes the exact `SimulationFrame` and callback types for all panels. Use one immutable trace. Frame 0 has no event. For frame `k > 0`, use event `trace[k - 1]`. Keep `frameIndex` separate from the event’s one-based `step`. Dev A adds the required shadcn/ui components to `src/components/ui/` once.
 

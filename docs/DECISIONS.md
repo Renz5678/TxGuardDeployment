@@ -27,10 +27,12 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Question. How much orchestration is required?
 - Options. Two full integration audits, or a full audit for each task. One local task list, or duplicated issue systems.
 - Advantages and disadvantages. Two audits reduce repeated review work and keep formal gates. Per-task double audits increase coordination cost. One task source avoids drift.
-- Consequences and dependencies. Keep Argon and Astra audits at M1 and M2. Retain teammate approval. Use docs/PLAN.md task headings as the local tracker. Use brain/PHASE.md and brain/TRACKER.md for current state. The uppercase pair supersedes the earlier lowercase tracker/history layout and 400-word-only limit. Keep TRACKER within both 200 lines and 400 words.
+- Consequences and dependencies. Keep Neon and Astra audits at M1 and M2. Retain teammate approval. Use docs/PLAN.md task headings as the local tracker. Use brain/PHASE.md and brain/TRACKER.md for current state. The uppercase pair supersedes the earlier lowercase tracker/history layout and 400-word-only limit. Keep TRACKER within both 200 lines and 400 words.
 - Recommendation. One durable plan and two operational brain files.
 - Status. APPROVED.
 - Approval reference. The user chose “Engine and release” and “Use project gates” earlier. The latest directive explicitly requires docs and the uppercase brain files.
+
+- Routing revision. The user assigned the lead to Neon in direct Antigravity sessions and to Astra in Codex sessions that use Astra. Neon performs the first milestone audit. Astra performs the independent second audit.
 
 ## D04 - Workhorse coding discipline
 

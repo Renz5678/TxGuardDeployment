@@ -292,6 +292,6 @@ Use qRB(x) and qRL(x) as parameterized families in a grouped diagram if this is 
 
 ## Documentation during implementation
 
-T01 returns actual install and script commands to the Lead or Vice for documentation integration. Each task updates its contract through the Lead or Vice if its implementation changes the plan. T11 drafts `docs/USER_GUIDE.md` and `docs/PRESENTATION_NOTES.md` from verified behavior and returns them for central integration. Keep audit evidence under headings in VERIFICATION.md until report size justifies a linked file. Add verified bugs and lessons to DEBUGGING.md.
+T01 returns actual install and script commands to the active lead for documentation integration. Each task updates its contract through the active lead if its implementation changes the plan. T11 drafts `docs/USER_GUIDE.md` and `docs/PRESENTATION_NOTES.md` from verified behavior and returns them for central integration. Keep audit evidence under headings in VERIFICATION.md until report size justifies a linked file. Add verified bugs and lessons to DEBUGGING.md.
 
 Use comments to explain B-boundary isolation, ε ordering, immutable snapshots, or timer disposal when code alone is insufficient. Remove draft pseudocode that merely restates final code. The task evidence must show that the pseudocode preceded implementation and that the final comments remain concise.
