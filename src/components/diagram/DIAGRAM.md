@@ -7,13 +7,14 @@ Owner tasks: `T09` (identifier expansion gated on `D06`; see [PLAN.md](../../../
 
 This folder holds the interactive React Flow DPDA state diagram and the complete accessible formal rule table covering all 15 labeled cases (`R1` to `R14`, including `R2a` and `R2b`).
 It highlights the active automaton state, active rule edge, concrete search target identifier, and the `R14` absorbing trap.
-It does not execute transitions, which belong in [engine/](../../engine/README.md).
+It does not execute transitions, which belong in [engine/](../../engine/ENGINE.md).
+AI agents strictly ignore `DIAGRAM.md` unless the user explicitly instructs them to read or update it.
 
 ## Files in this folder
 
 | File | Status | Owner | Role |
 |---|---|---|---|
-| `README.md` | EXISTING | Planning | Explains the diagram folder, formal rule parity requirement, and accessible table. |
+| `DIAGRAM.md` | EXISTING | Planning | Human-only folder guide. Explains the diagram folder, formal rule parity requirement, and accessible table. |
 | `StateDiagram.tsx` | PLANNED | T09 | Renders the React Flow state graph with active state, rule highlight, concrete target, and `R14`. |
 | `StateDiagram.test.tsx` | PLANNED | T09 | Tests rule metadata, concrete target labels, `qreject` highlights, and initial accepting state. |
 | `FormalRules.tsx` | PLANNED | T09 | Renders the keyboard-accessible 15-case transition table and septuple summary. |
@@ -21,7 +22,7 @@ It does not execute transitions, which belong in [engine/](../../engine/README.m
 
 ## Connections to outside folders
 
-- **Receives input from:** Receives selected state, active rule ID, and concrete target identifier from [app/](../../app/README.md) and [stores/](../../stores/README.md); reads finite identifiers and readonly types from [engine/](../../engine/README.md); uses base controls from [ui/](../ui/README.md). Follows formal definitions in [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §3.2.
+- **Receives input from:** Receives selected state, active rule ID, and concrete target identifier from [app/](../../app/APP.md) and [stores/](../../stores/STORES.md); reads finite identifiers and readonly types from [engine/](../../engine/ENGINE.md); uses base controls from [ui/](../ui/UI.md). Follows formal definitions in [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §3.2.
 - **Sends output or calls into:** Read-only presentation folder; sends no mutations outside `src/components/diagram/`.
 - **Boundary rules:** Every displayed rule and edge label must match [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §3.2. Keep `R14` visible in both views. When grouping `qRB(x)` or `qRL(x)` visually, display the concrete active identifier `x` and keep every exact rule ID in `FormalRules.tsx`.
 

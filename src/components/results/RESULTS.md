@@ -7,20 +7,21 @@ Owner tasks: `T06` (see [PLAN.md](../../../docs/PLAN.md)).
 
 This folder holds the run verdict and feedback panel for TxGuard Studio.
 It displays unvalidated state, accepted closed status, accepted open scopes (with counts of open transaction boundaries `B` and savepoints `S(x)`), rejected status (with rejecting rule, physical line, reason, and final stack), `INPUT ERROR`, `APPLICATION LIMIT`, and `SOFTWARE ERROR`.
-It does not compute DPDA verdicts, which belong in [engine/](../../engine/README.md).
+It does not compute DPDA verdicts, which belong in [engine/](../../engine/ENGINE.md).
+AI agents strictly ignore `RESULTS.md` unless the user explicitly instructs them to read or update it.
 
 ## Files in this folder
 
 | File | Status | Owner | Role |
 |---|---|---|---|
-| `README.md` | EXISTING | Planning | Explains the result panel folder, required status variants, and separation rules. |
+| `RESULTS.md` | EXISTING | Planning | Human-only folder guide. Explains the result panel folder, required status variants, and separation rules. |
 | `ResultPanel.tsx` | PLANNED | T06 | Renders the authoritative outcome, diagnostic details, open-scope counts, and line-focus triggers. |
 | `ResultPanel.test.tsx` | PLANNED | T06 | Verifies all outcome displays, open-scope counts, diagnostic focus actions, and error separation. |
 
 ## Connections to outside folders
 
-- **Receives input from:** Receives the authoritative run outcome, diagnostics, limit or software error messages, and line-focus callback from [app/](../../app/README.md) and [stores/](../../stores/README.md); uses readonly types from [engine/](../../engine/README.md) and base primitives from [ui/](../ui/README.md).
-- **Sends output or calls into:** Triggers diagnostic physical-line focus toward [editor/](../editor/README.md) through callbacks wired in [app/](../../app/README.md).
+- **Receives input from:** Receives the authoritative run outcome, diagnostics, limit or software error messages, and line-focus callback from [app/](../../app/APP.md) and [stores/](../../stores/STORES.md); uses readonly types from [engine/](../../engine/ENGINE.md) and base primitives from [ui/](../ui/UI.md).
+- **Sends output or calls into:** Triggers diagnostic physical-line focus toward [editor/](../editor/EDITOR.md) through callbacks wired in [app/](../../app/APP.md).
 - **Boundary rules:** Label the overall run verdict separately from the current playback frame state. Treat `OPEN_SCOPES` as an accepted outcome with informational counts. Never turn `INPUT ERROR`, `APPLICATION LIMIT`, or `SOFTWARE ERROR` into a formal `REJECTED` verdict.
 
 ## Workflow pseudocode (ASD-STE100)

@@ -1,6 +1,6 @@
 # Scaffold and implementation plan
 
-Status is PROPOSED. Current authorization covers planning documents, the directory scaffold, and per-folder `README.md` guides under `D12` only (no application code implementation). This file is the complete roadmap and custom local task tracker. It supersedes the earlier suggested `plan/` location. Read [DECISIONS.md](DECISIONS.md) before approving a phase. Read [MODULES.md](MODULES.md) for file ownership and pseudocode.
+Status is PROPOSED. Current authorization covers planning documents, the directory scaffold, and human-only per-folder `<FOLDER_NAME_UPPERCASE>.md` guides under `D12` only (no application code implementation). This file is the complete roadmap and custom local task tracker. It supersedes the earlier suggested `plan/` location. Read [DECISIONS.md](DECISIONS.md) before approving a phase. Read [MODULES.md](MODULES.md) for file ownership and pseudocode.
 
 ## Major phases
 
@@ -46,11 +46,11 @@ Each task starts with per-file pseudocode comments in ASD-STE100 controlled Engl
 
 Use real behavior tests at `tokenize` and `validate`. Direct transition tests are additionally required because R14 is outside the normal UI trace. Keep the engine-first sequence even though later UI tasks supply vertical user workflows.
 
-The directory tree and per-folder `README.md` guides are scaffolded under `D12`. Every implementation task (`T01`–`T11`) must read its target folder `README.md` before coding and update its owned folder `README.md` (changing file status from `PLANNED` to `IMPLEMENTED` and verifying file and connection accuracy) as part of task completion evidence.
+The directory tree and human-only `<FOLDER_NAME_UPPERCASE>.md` folder guides are scaffolded under `D12`. Per `AGENTS.md`, AI agents strictly ignore `<FOLDER_NAME_UPPERCASE>.md` files unless explicitly instructed to read or update them; update them only on explicit user instruction or during an authorized documentation sync.
 
 ## P0 - Planning and approval
 
-- [x] P0.0 Scaffold the directory tree, add per-folder ASD-STE100 `README.md` guides, and record the strict folder-documentation rule under `D12` (no code implementation).
+- [x] P0.0 Scaffold the directory tree, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides (preserving `docs/README.md`), and record the strict folder-documentation and AI-ignore rules under `D12` (no code implementation).
 - [ ] P0.1 Review requirements, contracts, file layout, and task size under D10.
 - [ ] P0.2 Confirm identifiers and editor grammar under D06–D07.
 - [ ] P0.3 Confirm setup choices and human owners under D11.

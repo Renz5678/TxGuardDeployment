@@ -80,7 +80,8 @@ Golden fixtures plus direct finite rule enumeration provide implementation evide
 | Offline | Serve the production directory on localhost. Block external network requests. Verify editor workers, samples, rules, styles, and playback. |
 | Limits | Test just below, at, and above each approved cap. Display application-limit feedback without a false DPDA rejection. |
 | Documentation | A teammate follows the exact install/demo instructions and can explain G08, G06, G12, and G15. |
-| Folder docs | Every tracked project folder contains `README.md` with Purpose, Files, Connections, and ASD-STE100 pseudocode, and zero broken Markdown links. |
+| Folder docs | Every tracked project folder contains `<FOLDER_NAME_UPPERCASE>.md` with Purpose, Files, Connections, and ASD-STE100 pseudocode (`docs/README.md` remains the doc index), zero broken Markdown links, and `AGENTS.md` enforces the strict AI-ignore rule. |
+| Delegation docs | `FOR-DEVS.md` matches `docs/PLAN.md` dependencies with explicit tags, zero broken links, and `AGENTS.md` enforces the strict cross-developer dependency warning rule. |
 
 Planned script names follow source §8.4. Use `dev`, `build`, `preview`, `lint`, `format:check`, `test`, `test:coverage`, and `test:e2e`. `build` includes strict type checking. Define any standalone type-check script during approved setup. Exact commands are recorded after they run.
 
@@ -117,7 +118,8 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. Planning approval remains pending. |
-| Folder scaffold (D12) | 21-folder coverage, 21 `README.md` section checks, zero code/config files, local link check, style check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
+| Folder scaffold (D12) | 21-folder coverage with `<FOLDER_NAME_UPPERCASE>.md` guides, preserved `docs/README.md`, zero code/config files, local link and anchor check, style check, strict AI-ignore rule check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
+| Delegation and dependency guide (D13) | `FOR-DEVS.md` completeness (4 devs, 12 task units, tags, Mermaid graph), zero broken links/anchors, strict cross-dev warning rule in `AGENTS.md` and `docs/WORKFLOW.md`, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
 | M1 engine | Candidate revision, rules, fixtures, coverage, Argon report, Astra report, teammate approval | Pending implementation |
 | M2 release | Production build, full checks, offline/accessibility record, audits, teammate approval | Pending implementation |
 
@@ -129,4 +131,8 @@ Local checks verified Markdown links and fences, all 11 task contracts and requi
 
 ## Folder scaffold verification record - 23 November 2026
 
-Under `D12`, the 21-folder project structure was scaffolded with ASD-STE100 `README.md` guides and no implementation files. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, 21 of 21 expected folders with `README.md` (`## Purpose`, `## Files in this folder`, `## Connections to outside folders`, `## Workflow pseudocode (ASD-STE100)`, fenced `text` blocks, and `## Subfolders` where required), zero broken local Markdown links across the repository, zero em dashes or curly quotes in the 21 guides, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Certified ASD-STE100 compliance is not claimed.
+Under `D12`, the 21-folder project structure holds ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides (`TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, and peers), with `docs/README.md` preserved as the documentation index and zero implementation files. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, 21 of 21 expected folders with `<FOLDER_NAME_UPPERCASE>.md` (`## Purpose`, `## Files in this folder`, `## Connections to outside folders`, `## Workflow pseudocode (ASD-STE100)`, fenced `text` blocks, and `## Subfolders` where required), zero stray `README.md` files outside `docs/README.md`, zero broken local Markdown links or anchors across the repository, zero em dashes or curly quotes in the 21 guides and `docs/README.md`, strict AI-ignore rule coverage in `AGENTS.md` and planning docs, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Certified ASD-STE100 compliance is not claimed.
+
+## Developer delegation verification record - 23 November 2026
+
+Under `D13`, `FOR-DEVS.md` defines the equal-difficulty 4-developer assignment (`Dev A` through `Dev D`), overlapping-dependency grouping, tagged dependencies (`[INDEPENDENT-TASK]`, `[INDEPENDENT-IN-WAVE]`, `[SAME-DEV-DEP]`, `[CROSS-DEV-DEP]`, `[DECISION-GATE]`), per-task prerequisite breakdowns, developer handoff checklists, and a Mermaid dependency graph without modifying `docs/PLAN.md`. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, intact 21 `<FOLDER_NAME_UPPERCASE>.md` guides, zero broken local Markdown links or anchors across the repository, zero em dashes or curly quotes in `FOR-DEVS.md`, strict cross-developer warning rule coverage in `AGENTS.md`, `docs/WORKFLOW.md`, `docs/DECISIONS.md`, and `FOR-DEVS.md`, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`.

@@ -35,15 +35,15 @@ The earlier session found Ponytail and UB-mode files for Codex and Antigravity. 
 
 ## Dispatch checklist
 
-1. Confirm that the task is authorized and all required decisions are approved.
-2. Read its requirements, ownership, target folder `README.md`, inputs, outputs, and acceptance checks.
+1. Confirm that the task is authorized and all required decisions are approved. Check `FOR-DEVS.md` (`D13`) and `brain/TRACKER.md` for upstream dependencies and enforce the strict cross-developer warning rule in [AGENTS.md](../AGENTS.md) before proceeding if any `[CROSS-DEV-DEP]` prerequisite is incomplete.
+2. Read its requirements, ownership, inputs, outputs, and acceptance checks from `docs/PLAN.md` and `FOR-DEVS.md`. Strictly ignore `<FOLDER_NAME_UPPERCASE>.md` folder guides unless the user explicitly instructs otherwise.
 3. Verify the selected model and four required skills in that execution environment.
 4. Activate the required skills and record their names, versions, and limitations.
 5. Use an isolated branch/worktree if supported and authorized. Otherwise serialize writers.
 6. Assign only the owned files. Lock shared contracts before parallel tasks begin.
 7. Write the file-comment pseudocode, review the behavior, and write the failing behavior check.
-8. Implement and verify the task. Prune comments to important concepts. Update owned folder `README.md` guides whenever files or connections change.
-9. Return changed paths, folder `README.md` updates (including any parent or central doc updates for the Lead or Vice), checks and results, observed limitations, and the candidate revision or hashes.
+8. Implement and verify the task. Prune comments to important concepts. Do not read or edit `<FOLDER_NAME_UPPERCASE>.md` guides unless explicitly instructed by the user or during an authorized documentation sync.
+9. Return changed paths, checks and results, observed limitations, and the candidate revision or hashes (plus any explicitly requested folder-guide updates).
 10. Argon reviews and integrates the result. The Lead or Vice updates the checkpoint after verification.
 
 Do not let a workhorse edit another task's contracts, central documents, or brain files. Report integration conflicts to the Vice. A worker may recommend a design change. The user retains decision authority.
@@ -64,11 +64,11 @@ Stop when the state reaches qreject.
 
 After verification, retain the ε-ordering and rejection invariants if the code needs them. Remove line-by-line descriptions that repeat readable code. Review variable names, nesting, and the number of files needed to follow one command.
 
-Under `D12` in [DECISIONS.md](DECISIONS.md) and [AGENTS.md](../AGENTS.md), every tracked project folder also requires a `README.md` written in ASD-STE100 controlled English. Include `Purpose`, `Files in this folder` (and `Subfolders` where present), `Connections to outside folders`, and `Workflow pseudocode (ASD-STE100)`. Keep these guides accurate whenever files or folder boundaries change.
+Under `D12` in [DECISIONS.md](DECISIONS.md) and [AGENTS.md](../AGENTS.md), every tracked project folder maintains a human-only `<FOLDER_NAME_UPPERCASE>.md` guide written in ASD-STE100 controlled English (`Purpose`, `Files in this folder` plus `Subfolders` where present, `Connections to outside folders`, and `Workflow pseudocode (ASD-STE100)`). AI agents strictly ignore these files by default to save context tokens, and update them only when explicitly instructed by the user or during an authorized documentation sync.
 
 ## Brain maintenance
 
-`brain/README.md` is the static folder guide for `brain/`, while `brain/PHASE.md` and `brain/TRACKER.md` remain the only two operational live-state files. TRACKER.md is a checkpoint, not an unlimited action log. Keep it at 200 lines or fewer and 400 words or fewer. Include the current phase/status, last verified action, next authorized action, blockers, and relevant task/revision references. Keep the latest completed evidence concise. Put durable details in the task or verification record before compacting.
+`brain/BRAIN.md` is the human-only static folder guide for `brain/` (ignored by AI agents unless instructed), while `brain/PHASE.md` and `brain/TRACKER.md` remain the only two operational live-state files. TRACKER.md is a checkpoint, not an unlimited action log. Keep it at 200 lines or fewer and 400 words or fewer. Include the current phase/status, last verified action, next authorized action, blockers, and relevant task/revision references. Keep the latest completed evidence concise. Put durable details in the task or verification record before compacting.
 
 PHASE.md contains only the current major phase, its smaller steps, evidence references, and an exit checklist. When a phase passes, the Lead or Vice records its evidence in VERIFICATION.md or PLAN.md, then replaces PHASE.md with the next phase's checklist. Preserve approval references in DECISIONS.md. Do not mark a phase complete from generated code alone.
 

@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 23 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Approval of planning and D12 authorizes planning documents, the directory scaffold, and per-folder `README.md` guides only. It does not authorize application code implementation.
+Updated on 23 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Approval of planning, D12, and D13 authorizes planning documents, the directory scaffold, human-only per-folder `<FOLDER_NAME_UPPERCASE>.md` guides, and the `FOR-DEVS.md` delegation guide only. It does not authorize application code implementation.
 
 ## D01 - Application architecture
 
@@ -99,7 +99,7 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Question. Should the proposed file contracts and task breakdown be used for implementation?
 - Options. Approve docs/MODULES.md and docs/PLAN.md, or revise their boundaries first.
 - Advantages and disadvantages. Defined file ownership supports parallel work and human navigation. Too many small helpers would increase reading cost.
-- Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. The directory tree and per-folder `README.md` guides are scaffolded under D12, while all application, test, and configuration files remain uncreated.
+- Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. The directory tree and human-only `<FOLDER_NAME_UPPERCASE>.md` guides are scaffolded under D12, while all application, test, and configuration files remain uncreated.
 - Recommendation. Approve after reviewing the engine boundary and task size. Merge adjacent helpers if they cannot justify an independent responsibility.
 - Status. PENDING.
 - Approval reference. None. The latest directive authorizes a plan only.
@@ -116,10 +116,20 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 
 ## D12 - Folder scaffold and per-folder documentation rule
 
-- Question. Should the codebase directory tree be scaffolded now with a mandatory ASD-STE100 `README.md` guide in every folder before code implementation starts?
-- Options. Scaffold all codebase folders with strict per-folder `README.md` documentation now, or wait until P1 code implementation.
-- Advantages and disadvantages. Scaffolding folders and guides now makes task boundaries, file ownership, and cross-folder connections explicit for developers before delegation. It adds maintenance checks to keep `README.md` files current as code lands.
-- Consequences and dependencies. Creates the 21-folder directory structure with `README.md` guides and zero code files. Adds the strict per-folder `README.md` rule to `AGENTS.md`, `docs/MODULES.md`, `docs/WORKFLOW.md`, `docs/PLAN.md`, and `docs/VERIFICATION.md`. Does not authorize code implementation, package installation, or `.github/` creation.
-- Recommendation. Scaffold all 21 project folders with ASD-STE100 `README.md` guides now and enforce the rule across all tasks.
+- Question. Should the codebase directory tree be scaffolded now with a mandatory ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guide in every folder, and should AI agents strictly ignore those files by default?
+- Options. Scaffold all codebase folders with human-only `<FOLDER_NAME_UPPERCASE>.md` guides enforced under an AI-ignore rule, or keep `README.md` guides loaded during ordinary AI coding.
+- Advantages and disadvantages. Naming each folder guide after its folder in uppercase letters (`TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, and peers) and enforcing an AI-ignore rule in `AGENTS.md` keeps human onboarding readable without spending extra AI context tokens. It preserves `docs/README.md` as the central documentation index. Updates to uppercase guides occur only when explicitly instructed or during an authorized documentation sync.
+- Consequences and dependencies. Creates the 21-folder directory structure with `<FOLDER_NAME_UPPERCASE>.md` guides and zero code files. Adds the strict folder-guide and AI-ignore rules to `AGENTS.md`, `docs/MODULES.md`, `docs/WORKFLOW.md`, `docs/PLAN.md`, and `docs/VERIFICATION.md`. Does not authorize code implementation, package installation, or `.github/` creation.
+- Recommendation. Scaffold all 21 project folders with uppercase `<FOLDER_NAME_UPPERCASE>.md` human guides and strictly ignore them in AI agent workflows unless explicitly instructed.
 - Status. APPROVED.
-- Approval reference. The user explicitly instructed on 23 November 2026 to scaffold the folder structure, document every folder with an ASD-STE100 Markdown guide and pseudocode, enforce this as a strict rule, and not start code implementation.
+- Approval reference. On 23 November 2026, the user approved scaffolding and ASD-STE100 folder guides with no code implementation, then instructed renaming folder guides to uppercase folder names and adding a strict rule for AI agents to ignore them unless explicitly instructed to read them.
+
+## D13 - Developer delegation guide and cross-developer dependency rule
+
+- Question. How should tasks be delegated across 4 developers with equal difficulty and overlapping dependencies, and how should cross-developer task blockers be enforced?
+- Options. Create a standalone `FOR-DEVS.md` delegation and dependency guide with strict AI warning rules in `AGENTS.md`, or inline developer assignments into `docs/PLAN.md`.
+- Advantages and disadvantages. Keeping delegation in `FOR-DEVS.md` leaves formal task contracts in `docs/PLAN.md` untouched while giving each developer one hard task (`T04`, `T05`, `T07`, `T10`), overlapping upstream dependencies (`Dev A` `T01`–`T02`–`T07`, `Dev B` `T03`–`T06`–`T10`, `Dev C` `T04`–`T09`–`T11a`, `Dev D` `T05`–`T08`–`T11b`), and explicit dependency tags. Enforcing cross-developer warnings in `AGENTS.md` prevents developers from proceeding on blocked dependent tasks silently.
+- Consequences and dependencies. Adds `FOR-DEVS.md` at workspace root and the strict cross-developer dependency rule in `AGENTS.md` and `docs/WORKFLOW.md`. Does not modify `docs/PLAN.md` task contracts or authorize code implementation. Assigning actual teammate names to `Dev A`–`Dev D` remains pending under `D11`.
+- Recommendation. Maintain `FOR-DEVS.md` separately from `docs/PLAN.md` and enforce mandatory AI warnings whenever any `[CROSS-DEV-DEP]` prerequisite is incomplete.
+- Status. APPROVED.
+- Approval reference. On 23 November 2026, the user requested explicit task dependency sections, overlapping-dependency equal-difficulty assignments across 4 developers, a separate `FOR-DEVS.md` delegation file, tagged dependencies and independent tasks, and a strict rule requiring AI agents to warn a developer before continuing a task blocked by another developer's incomplete task.

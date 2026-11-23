@@ -14,7 +14,8 @@ Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase co
 - [x] Record Effect boundaries and all required workhorse skills.
 - [x] Define the live-state limits and single-writer update procedure.
 - [x] Check planning links, task/decision references, ownership, source hash, and brain limits. Record results in docs/VERIFICATION.md.
-- [x] Scaffold the directory structure, write per-folder ASD-STE100 `README.md` guides across all 21 project folders, and enforce the strict folder-documentation rule under `D12` (no code files created).
+- [x] Scaffold the directory structure, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides across all 21 project folders (keeping `docs/README.md` as the doc index), and enforce the strict AI-ignore rule under `D12` (no code files created).
+- [x] Create standalone `FOR-DEVS.md` with equal-difficulty 4-developer delegation, overlapping-dependency grouping, and dependency tags, and add the strict cross-developer warning rule under `D13`.
 
 ## Exit checklist
 

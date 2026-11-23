@@ -7,20 +7,21 @@ Owner tasks: `T02` (depends on `T01` contracts and `D06` to `D07`; see [PLAN.md]
 
 This folder holds hand-transcribed, engine-independent reference cases copied from [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §10.2.
 It defines the canonical transaction expectations (`G01` to `G21`) and parser expectations (`P01` to `P08`, with `P08` split into two lowercase cases).
-It does not generate expectations by running [engine/](../../engine/README.md).
+It does not generate expectations by running [engine/](../../engine/ENGINE.md).
+AI agents strictly ignore `FIXTURES.md` unless the user explicitly instructs them to read or update it.
 
 ## Files in this folder
 
 | File | Status | Owner | Role |
 |---|---|---|---|
-| `README.md` | EXISTING | Planning | Explains the reference fixture corpus, independence rule, and mapping rules. |
+| `FIXTURES.md` | EXISTING | Planning | Human-only folder guide. Explains the reference fixture corpus, independence rule, and mapping rules. |
 | `golden.ts` | PLANNED | T02 | Transcribes `G01` to `G21` inputs, verdicts, final stacks, and critical full traces. |
 | `parser.ts` | PLANNED | T02 | Transcribes `P01` to `P08` parser cases, preserving two separate `P08` inputs across 8 groups. |
 
 ## Connections to outside folders
 
-- **Receives input from:** Hand-transcribed from [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §10.2 and §3.2; checked against parameter approvals in [DECISIONS.md](../../../docs/DECISIONS.md) (`D06`, `D07`); imports readonly domain types from [engine/](../../engine/README.md).
-- **Sends output or calls into:** Imported as acceptance input by tests in [engine/](../../engine/README.md), [data/](../../data/README.md), [stores/](../../stores/README.md), [components/](../../components/README.md), and [app/](../../app/README.md), and mirrored in [e2e/](../../../e2e/README.md) release flows.
+- **Receives input from:** Hand-transcribed from [TxGuard_Studio_Source_of_Truth_Audited.md](../../../TxGuard_Studio_Source_of_Truth_Audited.md) §10.2 and §3.2; checked against parameter approvals in [DECISIONS.md](../../../docs/DECISIONS.md) (`D06`, `D07`); imports readonly domain types from [engine/](../../engine/ENGINE.md).
+- **Sends output or calls into:** Imported as acceptance input by tests in [engine/](../../engine/ENGINE.md), [data/](../../data/DATA.md), [stores/](../../stores/STORES.md), [components/](../../components/COMPONENTS.md), and [app/](../../app/APP.md), and mirrored in [e2e/](../../../e2e/E2E.md) release flows.
 - **Boundary rules:** Keep expected values completely independent of validator output. Never alter an expectation to match a failing implementation. If `D06` or `D07` modifies corpus assumptions, preserve original cases and record approved mappings under [VERIFICATION.md](../../../docs/VERIFICATION.md).
 
 ## Workflow pseudocode (ASD-STE100)

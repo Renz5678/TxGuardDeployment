@@ -1,24 +1,26 @@
 # Planned file contracts and pseudocode
 
-All planned directories and their per-folder `README.md` guides are SCAFFOLDED under D12. Every application, test, and configuration file below remains PLANNED. Create a code, test, or config file only when its task is authorized under D10 and D11. Read source §6.2 for the trace field definitions.
+All planned directories and their human-only `<FOLDER_NAME_UPPERCASE>.md` folder guides are SCAFFOLDED under D12. Every application, test, and configuration file below remains PLANNED. Create a code, test, or config file only when its task is authorized under D10 and D11. Read source §6.2 for the trace field definitions.
 
 ## Proposed layout
 
 ```text
 TxGuard/
-  README.md
+  TXGUARD.md                    Human-only root folder guide
+  FOR-DEVS.md                   Standalone 4-dev task delegation and dependency guide (D13)
   AGENTS.md
   TxGuard_Studio_Source_of_Truth_Audited.md
   docs/                         Durable specifications and evidence
-    README.md
+    DOCS.md                     Human-only docs folder guide
+    README.md                   Central documentation reading order
   brain/
-    README.md
+    BRAIN.md                    Human-only brain folder guide
     PHASE.md                    Current phase only
     TRACKER.md                  Latest verified checkpoint
   output/                       Team discussion artifacts
-    README.md
+    OUTPUT.md                   Human-only output folder guide
     pdf/                        Existing group brief
-      README.md
+      PDF.md                    Human-only pdf folder guide
   index.html
   package.json
   package-lock.json             If npm is approved
@@ -31,19 +33,20 @@ TxGuard/
   eslint.config.js
   .prettierrc.json
   playwright.config.ts
+  README.md                     Planned repository install/demo instructions (T01/T11)
   .github/workflows/ci.yml       Conditional on an approved GitHub repository
   src/
-    README.md
+    SRC.md                      Human-only src folder guide
     main.tsx
     app/
-      README.md
+      APP.md                    Human-only app folder guide
       App.tsx
       App.test.tsx
     styles/
-      README.md
+      STYLES.md                 Human-only styles folder guide
       globals.css
     engine/
-      README.md
+      ENGINE.md                 Human-only engine folder guide
       config.ts
       types.ts
       tokenizer.ts
@@ -54,42 +57,42 @@ TxGuard/
       diagnostics.ts
       index.ts
     stores/
-      README.md
+      STORES.md                 Human-only stores folder guide
       simulationStore.ts
     data/
-      README.md
+      DATA.md                   Human-only data folder guide
       examples.json
       examples.ts
     components/
-      README.md
+      COMPONENTS.md             Human-only components folder guide
       editor/
-        README.md
+        EDITOR.md               Human-only editor folder guide
         SequenceEditor.tsx
       results/
-        README.md
+        RESULTS.md              Human-only results folder guide
         ResultPanel.tsx
       trace/
-        README.md
+        TRACE.md                Human-only trace folder guide
         PlaybackControls.tsx
         TransitionTrace.tsx
       stack/
-        README.md
+        STACK.md                Human-only stack folder guide
         StackView.tsx
       diagram/
-        README.md
+        DIAGRAM.md              Human-only diagram folder guide
         StateDiagram.tsx
         FormalRules.tsx
       ui/                       Used shadcn primitives only
-        README.md
+        UI.md                   Human-only ui folder guide
     test/
-      README.md
+      TEST.md                   Human-only test folder guide
       setup.ts
       fixtures/
-        README.md
+        FIXTURES.md             Human-only fixtures folder guide
         golden.ts
         parser.ts
   e2e/
-    README.md
+    E2E.md                      Human-only e2e folder guide
     valid-sequence.spec.ts
     rejected-sequence.spec.ts
     playback.spec.ts
@@ -98,11 +101,11 @@ TxGuard/
 
 Place unit and component tests next to their target files. Use the suffix `.test.ts` or `.test.tsx`. Exact Vite template support files can follow the approved, locked template. Record any added file in this index. A CI workflow is planned only after a Git host and its authorization are established.
 
-## Strict per-folder README.md rule
+## Strict per-folder `<FOLDER_NAME_UPPERCASE>.md` rule
 
-Under [AGENTS.md](../AGENTS.md) and `D12` in [DECISIONS.md](DECISIONS.md), every tracked project folder must maintain a `README.md` written in ASD-STE100 controlled English for human readers. Exclude generated, dependency, VCS, and unapproved host folders (`.git/`, `node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`, and conditional `.github/`).
+Under [AGENTS.md](../AGENTS.md) and `D12` in [DECISIONS.md](DECISIONS.md), every tracked project folder maintains a `<FOLDER_NAME_UPPERCASE>.md` guide named after that folder's own basename in capital letters, written in ASD-STE100 controlled English for human readers (`TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, and peers). Exclude generated, dependency, VCS, and unapproved host folders (`.git/`, `node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`, and conditional `.github/`). Keep `docs/README.md` as the concise documentation index.
 
-Each folder guide must contain four required sections (`## Purpose`, `## Files in this folder` plus `## Subfolders` where applicable, `## Connections to outside folders`, and `## Workflow pseudocode (ASD-STE100)`). Update owned folder `README.md` guides whenever a task adds, implements, renames, or removes files or changes cross-folder connections, and route parent or central updates through the Lead or Vice Orchestrator.
+Each folder guide contains four required sections (`## Purpose`, `## Files in this folder` plus `## Subfolders` where applicable, `## Connections to outside folders`, and `## Workflow pseudocode (ASD-STE100)`). AI agents strictly ignore `<FOLDER_NAME_UPPERCASE>.md` guides by default unless explicitly instructed by the user, saving context tokens. Update them only on explicit user instruction or during an authorized documentation sync.
 
 ## Domain and engine contracts
 

@@ -8,12 +8,13 @@ Owner tasks: `T01` (`config.ts`, `types.ts`), `T03` (`tokenizer.ts`, `diagnostic
 This folder holds the pure, synchronous, deterministic DPDA engine implementing rules `R1` to `R14` (15 labeled cases including `R2a` and `R2b`), the whole-source tokenizer, immutable stack operations, trace recording, and the diagnostic catalogue.
 It contains zero React, DOM, Zustand, Effect, timer, or network code.
 All formal verdicts, stack mutations, and transition events are computed here under [TxGuard_Studio_Source_of_Truth_Audited.md](../../TxGuard_Studio_Source_of_Truth_Audited.md) §3 and §6.
+AI agents strictly ignore `ENGINE.md` unless the user explicitly instructs them to read or update it.
 
 ## Files in this folder
 
 | File | Status | Owner | Role |
 |---|---|---|---|
-| `README.md` | EXISTING | Planning | Explains the engine folder, module ownership, pure boundary rules, and transition flow. |
+| `ENGINE.md` | EXISTING | Planning | Human-only folder guide. Explains the engine folder, module ownership, pure boundary rules, and transition flow. |
 | `config.ts` | PLANNED | T01 | Defines the approved finite savepoint identifier set (gated on `D06`). |
 | `types.ts` | PLANNED | T01 | Defines discriminated unions for operations, states, stack symbols, transitions, `ParseOutcome`, `ValidationResult`, and `TransitionEvent`. |
 | `tokenizer.ts` | PLANNED | T03 | Converts whole editor source into typed operations or `ParseOutcome` diagnostics (gated on `D06` and `D07`). |
@@ -32,8 +33,8 @@ All formal verdicts, stack mutations, and transition events are computed here un
 
 ## Connections to outside folders
 
-- **Receives input from:** Callers in [stores/](../stores/README.md) pass raw source text to `tokenize` and typed operations to `validate`; rule requirements come from [REQUIREMENTS.md](../../docs/REQUIREMENTS.md) and [TxGuard_Studio_Source_of_Truth_Audited.md](../../TxGuard_Studio_Source_of_Truth_Audited.md).
-- **Sends output or calls into:** Exports `ParseOutcome`, `ValidationResult`, `TransitionEvent`, and readonly types through `index.ts` to [stores/](../stores/README.md), [components/](../components/README.md), [data/](../data/README.md) tests, and [fixtures/](../test/fixtures/README.md). Makes zero imports from any outside folder.
+- **Receives input from:** Callers in [stores/](../stores/STORES.md) pass raw source text to `tokenize` and typed operations to `validate`; rule requirements come from [REQUIREMENTS.md](../../docs/REQUIREMENTS.md) and [TxGuard_Studio_Source_of_Truth_Audited.md](../../TxGuard_Studio_Source_of_Truth_Audited.md).
+- **Sends output or calls into:** Exports `ParseOutcome`, `ValidationResult`, `TransitionEvent`, and readonly types through `index.ts` to [stores/](../stores/STORES.md), [components/](../components/COMPONENTS.md), [data/](../data/DATA.md) tests, and [fixtures/](../test/fixtures/FIXTURES.md). Makes zero imports from any outside folder.
 - **Boundary rules:** Keep `src/engine/` strictly pure and synchronous. Never pop `Z₀`, never cross `B` during `ε` search, retain partial pops on rejection, and treat rejection in `qreject` as terminal during normal validation. External modules import only from `index.ts`.
 
 ## Workflow pseudocode (ASD-STE100)
