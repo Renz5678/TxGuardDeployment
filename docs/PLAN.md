@@ -7,36 +7,13 @@ Status is PROPOSED. Current authorization covers planning documents, the directo
 | Phase | Purpose | Tasks | Exit gate |
 |---|---|---|---|
 | P0 | Align the source, architecture, and group responsibilities | Planning and decision review | Approve applicable choices, detailed contracts, and the next authorized work. |
-| P1 | Scaffold a reproducible static frontend | T01 | Clean setup, strict checks, test runner, and static build. |
+| P1 | Scaffold a reproducible static frontend | T01 | Pinned setup, passing type check and contract test, and published engine signatures. |
 | P2 | Verify the tokenizer and formal engine | T02–T05 | M1 engine audit and teammate approval. |
 | P3 | Build editor, result, playback, stack, and diagram features | T06–T09 | Each owned feature passes its behavior checks against the engine contract. |
 | P4 | Integrate one trace-driven workspace | T10 | Complete synchronized workflows and no stale result after edits. |
 | P5 | Verify and hand off the classroom release | T11 | M2 release audit, passing release checks, teammate approval, and verified instructions. |
 
-```mermaid
-flowchart LR
-    P0[Approved choices] --> T01[Scaffold and contracts]
-    T01 --> T02[Reference fixtures]
-    T01 --> T03[Tokenizer]
-    T01 --> T04[Transitions]
-    T03 --> T05[Validator and trace]
-    T04 --> T05
-    T02 --> M1[Engine audit]
-    T03 --> M1
-    T05 --> M1
-    M1 --> T06[Editor and result]
-    M1 --> T07[Playback]
-    M1 --> T08[Stack and trace]
-    M1 --> T09[Diagram and rules]
-    T06 --> T10[Workspace integration]
-    T07 --> T10
-    T08 --> T10
-    T09 --> T10
-    T10 --> T11[Release verification]
-    T11 --> M2[Release audit and handoff]
-```
-
-T02–T04 can run in parallel after the contracts are approved. T05 needs T03 for the diagnostic catalogue and T04 for transitions. M1 requires the complete fixture/parser/engine integration. T06–T09 can run in parallel after M1. Limit active workers to the available disjoint tasks. One writer owns each shared file.
+See [developer assignments](../FOR-DEVS.md) for the team phase gate and handoffs. All developers complete the current phase before any developer starts work in the next one.
 
 ## Common task contract
 
@@ -66,21 +43,14 @@ P0 approvals can be staged. An unresolved release limit does not prevent approve
 
 | Field | Task contract |
 |---|---|
-| Scope | Create the minimal React/Vite/strict TypeScript shell and agreed domain contracts. |
-| Assigned model | GPT 6.1 Sol High. Lead reviews contract decisions. |
-| Dependencies | P1 implementation authorization, D10, and setup choices in D11. D06 is required before final identifier constants. |
-| Inputs | Source §§6, 8 and MODULES.md. Installed skill instructions and compatible official setup guidance. |
-| File ownership | Root application/tool configuration, main.tsx, initial App.tsx, App.test.tsx and globals.css shell, engine/types.ts and config.ts, test/setup.ts. CI configuration follows host authorization. |
-| Outputs | Static shell, one lockfile, pinned runtime, required scripts, and typed engine contracts. |
-| Acceptance | Fresh install, strict type check, lint, formatting, and production build succeed. Test runner executes a real application-mount smoke check. Browser resources load locally. CI runs on PRs once the repository host is approved. No unneeded template/demo features remain. |
-| Test expectations | One mount smoke test. Verify scripts use finite test runs for CI. No automaton behavior is claimed. |
-| Completion evidence | Commands and output, dependency/runtime versions, reviewed contract diff, shell screenshot, and installed skill receipts. |
-
-- [ ] T01.1 Check the locked toolchain and all required skills.
-- [ ] T01.2 Create the shell and owned configuration.
-- [ ] T01.3 Define contracts and review index/line conventions.
-- [ ] T01.4 Verify setup and return actual run instructions to the Lead or Vice for docs/README.md.
-- [ ] T01.5 After explicit repository authorization, Argon coordinates Git setup and the approved stable/PR workflow. T01's workhorse supplies CI configuration. Record passing PR checks and engine review history. Until then, repository delivery remains an open release requirement.
+| Scope | Prepare Vite, strict TypeScript, and Vitest. Target under one hour. |
+| Assigned model | GPT 6.1 Sol High. Dev A owns the handoff. |
+| Dependencies | Explicit P1 authorization, D06 identifiers, D10 contracts, and D11 setup and owners. |
+| Inputs | Source §§6 and 8, MODULES.md, approved runtime, and verified workhorse skills. |
+| File ownership | Package manifest, lockfile, runtime pin, ignore file, Vite and TypeScript configuration, engine/config.ts, engine/types.ts, and contract test. |
+| Outputs | Approved constants and domain types. Publish signatures for tokenize, stepTransition, and formatDiagnostic. Distinguish a disabled move, an enabled ε move, and a move into rejection. |
+| Acceptance and tests | Install from the lockfile. Run the strict type check and a finite Vitest contract test against the configured identifiers. |
+| Completion evidence | Give the team the revision, commands, results, and verified environment. |
 
 ## P2 - Formal engine
 
@@ -145,7 +115,7 @@ P0 approvals can be staged. An unresolved release limit does not prevent approve
 |---|---|
 | Scope | Drive typed operations through the rules and report a complete run. |
 | Assigned model | GPT 6.2 Sol High. |
-| Dependencies | T01, T03, and T04. T02 is required for final integrated acceptance. |
+| Dependencies | Start trace and validator work after T01. Use T03 and T04 for integration and T02 for final acceptance. |
 | Inputs | Transition function, golden fixtures, source §§6.2–6.6. |
 | File ownership | engine/validator.ts, trace.ts, index.ts, and their adjacent tests. |
 | Outputs | Public tokenizer/validator exports, trace events, and rule-aligned rejection details. |
@@ -160,6 +130,8 @@ P0 approvals can be staged. An unresolved release limit does not prevent approve
 
 ## P3 - Independently testable UI features
 
+After M1, Dev A leads a 15-minute handoff before parallel panel work. Publish the approved SimulationFrame and callback types in the store contract. Distinguish frameIndex from event.step. Add only the shared UI primitives the panels use.
+
 ### T06 - Enter a sequence and read its result
 
 | Field | Task contract |
@@ -168,7 +140,7 @@ P0 approvals can be staged. An unresolved release limit does not prevent approve
 | Assigned model | GPT 6.1 Sol High. |
 | Dependencies | M1, D06–D07, and approved catalogue/store props. |
 | Inputs | Public engine API, verified samples, Effect instructions for the installed version. |
-| File ownership | components/editor/SequenceEditor.tsx, results/ResultPanel.tsx, data/examples.json and examples.ts, and adjacent tests. |
+| File ownership | React and DOM test setup, local Monaco worker configuration, components/editor/SequenceEditor.tsx, results/ResultPanel.tsx, data/examples.json and examples.ts, and adjacent tests. |
 | Outputs | Source editor, example selection, line diagnostics, four outcome displays, and Effect Schema catalogue decoder. |
 | Acceptance | An integration test can enter input, call the real engine, show the outcome, and focus a diagnostic line. Accepted open scopes show transaction and savepoint counts. A readable text summary is accessible outside Monaco. Bundled data is decoded once. Invalid catalogue data produces a software error. |
 | Test expectations | Accepted closed/open with correct counts, rejection, input error, empty source, example descriptions, readable diagnostics, and a summary usable by screen-reader users. A small test host may connect props while T07 is in parallel. |
@@ -186,7 +158,7 @@ P0 approvals can be staged. An unresolved release limit does not prevent approve
 | Assigned model | GPT 6.2 Sol High. |
 | Dependencies | M1 and approved controller contract. D08 before final limit enforcement. |
 | Inputs | Immutable events, operation lines, and public engine API. |
-| File ownership | stores/simulationStore.ts, trace/PlaybackControls.tsx, and adjacent tests. |
+| File ownership | Used components/ui primitives, stores/simulationStore.ts, trace/PlaybackControls.tsx, and adjacent tests. |
 | Outputs | Edit/load/validate and frame-navigation actions, derived selected snapshot, timer lifecycle. |
 | Acceptance | Correct N+1 frames, frame 0 for empty input, exact next-statement behavior, bounded seek, and no stale result after edit/load/new run. One timer stops on pause, completion, and teardown. |
 | Test expectations | Seek inside ε search, next statement from frame 0 and statement end, reset/previous boundaries, edit during play, new run during play, and unmount cleanup. |
@@ -241,13 +213,13 @@ T08 and T09 share a routing model but remain disjoint tasks. Run them sequential
 | Field | Task contract |
 |---|---|
 | Scope | Connect all owned features to one run and one selected frame. |
-| Assigned model | GPT 6.2 Sol High. Argon coordinates integration. |
+| Assigned model | GPT 6.2 Sol High. The active lead coordinates integration. |
 | Dependencies | T06–T09. D08 before application-limit behavior is finalized. |
 | Inputs | Completed component contracts and source §7 screen interactions. |
-| File ownership | app/App.tsx, styles/globals.css, app integration tests, and used components/ui primitives. |
+| File ownership | Dev B owns index.html, main.tsx, app/App.tsx, styles/globals.css, and app integration tests. In one short session, the other owners fix their own panels. |
 | Outputs | Responsive workspace with keyboard actions, error paths, and matching editor/stack/diagram/trace frames. |
 | Acceptance | Load, validate, step, seek, reset, play/pause, and edit run through the normal app entry. Final verdict is distinct from the current frame. Internal errors surface separately. |
-| Test expectations | G08 closed workflow, G12 partial rejection, empty run, parse failure after valid lines, edit/load invalidation, and shared-frame agreement. |
+| Test expectations | React mount smoke test, G08 closed workflow, G12 partial rejection, empty run, parse failure after valid lines, edit/load invalidation, and shared-frame agreement. |
 | Completion evidence | Integration results, workflow recording or screenshots, and 100-statement navigation measurement. |
 
 - [ ] T10.1 Integrate samples, editor, result, and controller.
@@ -264,7 +236,7 @@ T08 and T09 share a routing model but remain disjoint tasks. Run them sequential
 | Assigned model | GPT 6.2 Sol High. Human release owner remains pending under D11. |
 | Dependencies | T10 and approved limits. Academic conformance claim requires D09. |
 | Inputs | Built static app, requirement matrix, approved demo parameters, source §13 and §15. |
-| File ownership | e2e/*.spec.ts, release test and authorized CI configuration, docs/USER_GUIDE.md and PRESENTATION_NOTES.md through Lead integration. |
+| File ownership | Dev D publishes playwright.config.ts and shared helpers first. Dev D owns playback and offline/accessibility specs, USER_GUIDE.md, lint/format config, and authorized CI. Dev C owns valid/rejected specs and PRESENTATION_NOTES.md. Return both guides for Lead integration. |
 | Outputs | Browser tests, offline assets check, accessibility record, run instructions, and presenter guide. |
 | Acceptance | All release checks in VERIFICATION.md pass. A fresh install produces the demonstrated build. Local production use works with external requests blocked. Teammates can reproduce the five-part demo. Required CI and formal-review PR history identify the stable-branch candidate. Unavailable repository authorization leaves that release requirement open. |
 | Test expectations | Production valid/rejected/playback flows, narrow viewport, keyboard/reduced motion, catalogue loading, Monaco workers, and approved cap edges. |

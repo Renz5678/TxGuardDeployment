@@ -15,7 +15,7 @@ Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase co
 - [x] Define the live-state limits and single-writer update procedure.
 - [x] Check planning links, task/decision references, ownership, source hash, and brain limits. Record results in docs/VERIFICATION.md.
 - [x] Scaffold the directory structure, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides across all 21 project folders (keeping `docs/README.md` as the doc index), and enforce the strict AI-ignore rule under `D12` (no code files created).
-- [x] Create standalone `FOR-DEVS.md` with equal-difficulty 4-developer delegation, overlapping-dependency grouping, and dependency tags, and add the strict cross-developer warning rule under `D13`.
+- [x] Revise the four-developer assignments. Separate start conditions from acceptance checks under D13.
 
 ## Exit checklist
 
@@ -26,4 +26,4 @@ Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase co
 - [ ] Approve a limit policy under D08 before its dependent implementation and release checks.
 - [ ] Record explicit authorization to begin the approved portion of P1.
 
-The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The Lead or Vice replaces this file when the current phase exits.
+The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The designated checkpoint writer replaces this file when the current phase exits.

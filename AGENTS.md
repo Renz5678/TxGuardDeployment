@@ -1,5 +1,9 @@
 # TxGuard Studio agent instructions
 
+## Developer briefing
+
+For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-only developer briefing](FOR-DEVS.md#developer-briefing). If the letter is missing or invalid, ask which role to use. Treat the request as an explanation only.
+
 ## Start here
 
 1. Read `brain/TRACKER.md` for the last verified action and the authorization state.
@@ -43,17 +47,7 @@ Agents rely on `brain/TRACKER.md`, `brain/PHASE.md`, `docs/PLAN.md`, `docs/MODUL
 
 ## Cross-developer dependency rule (strict)
 
-Before starting or continuing any task (`T01` to `T11b`), the AI agent MUST check `FOR-DEVS.md`, `docs/PLAN.md`, `brain/TRACKER.md`, and `brain/PHASE.md` for all upstream task, milestone (`M1`, `M2`), and decision (`D06` to `D11`) dependencies.
-
-If the task has ANY incomplete prerequisite assigned to another developer (`[CROSS-DEV-DEP]`, for example Dev C starting `T11a` before Dev B finishes `T10`, or Dev C starting `T04` before Dev A finishes `T01`), the AI agent MUST stop and explicitly warn the developer before continuing.
-
-The warning MUST name:
-
-1. The requested task and its assigned developer.
-2. Every incomplete upstream task ID and its assigned developer, plus any incomplete milestone or pending decision.
-3. What is blocked versus whether any safe read-only preparation is possible.
-
-The AI agent MUST NOT silently proceed, mock around, or bypass an incomplete cross-developer prerequisite unless the developer explicitly acknowledges the warning and authorizes preparatory work. If an incomplete prerequisite belongs to the same developer (`[SAME-DEV-DEP]`), state it clearly so the developer completes their own tasks in order.
+Check the requested action against the phase authorization, developer assignments, and task contract. If another developer's input is missing, stop the action that needs it. Name the blocked action, task, owner, and missing evidence or approval. Continue authorized independent work. A dependency for final acceptance blocks acceptance only. Never claim integration with a substitute implementation.
 
 ## Effect guidance
 
@@ -61,9 +55,9 @@ The approved plan uses the Effect TypeScript library at external-data boundaries
 
 ## Ownership and checkpoints
 
-Work within the assigned file ownership. Use isolated branches or worktrees when available. Report conflicts to the Vice Orchestrator. Workhorses must not modify central planning documents or merge conflicting changes independently.
+Work within the assigned file ownership. Use isolated branches or worktrees when available. Report conflicts to the active lead. Workhorses must not modify central planning documents or merge conflicting changes independently.
 
-Only the Lead or Vice Orchestrator updates the brain files after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current phase. Keep the complete roadmap in `docs/PLAN.md`.
+Only the designated checkpoint writer updates the brain files after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current phase. Use the team phase gate in FOR-DEVS.md before dispatch. Keep the complete roadmap in `docs/PLAN.md`.
 
 Use the engine and release audit gates in `docs/VERIFICATION.md`. Retain teammate approval. Record actual reviewer identities. Every audit must identify unnecessary workflow or abstraction.
 

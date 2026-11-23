@@ -81,7 +81,7 @@ Golden fixtures plus direct finite rule enumeration provide implementation evide
 | Limits | Test just below, at, and above each approved cap. Display application-limit feedback without a false DPDA rejection. |
 | Documentation | A teammate follows the exact install/demo instructions and can explain G08, G06, G12, and G15. |
 | Folder docs | Every tracked project folder contains `<FOLDER_NAME_UPPERCASE>.md` with Purpose, Files, Connections, and ASD-STE100 pseudocode (`docs/README.md` remains the doc index), zero broken Markdown links, and `AGENTS.md` enforces the strict AI-ignore rule. |
-| Delegation docs | `FOR-DEVS.md` matches `docs/PLAN.md` dependencies with explicit tags, zero broken links, and `AGENTS.md` enforces the strict cross-developer dependency warning rule. |
+| Delegation docs | `FOR-DEVS.md` matches `docs/PLAN.md` start and completion conditions, zero broken links, and `AGENTS.md` enforces the strict cross-developer dependency warning rule. |
 
 Planned script names follow source §8.4. Use `dev`, `build`, `preview`, `lint`, `format:check`, `test`, `test:coverage`, and `test:e2e`. `build` includes strict type checking. Define any standalone type-check script during approved setup. Exact commands are recorded after they run.
 
@@ -89,15 +89,15 @@ Use the approved package manager. An example command is not evidence of executio
 
 ## Two-stage audits
 
-M1 follows the complete engine integration. M2 follows the release candidate. Argon and Astra inspect the same artifacts. A new patch requires affected checks and finding verification again.
+M1 follows the complete engine integration. M2 follows the release candidate. Neon and Astra inspect the same artifacts. A new patch requires affected checks and finding verification again.
 
-### Audit 1 - Argon
+### Audit 1 - Neon
 
 Compare implementation, requirements, approved decisions, file contracts, and tests with the source. Inspect primary code and execute or inspect the relevant checks. Review integration, lifecycle behavior, and task ownership. Report blockers and missing evidence.
 
 ### Audit 2 - Astra
 
-Independently inspect the implementation and primary test artifacts. Check whether Argon's findings are accurate and complete. Look for missed defects, unsupported conclusions, missing tests, and unresolved risks. Record agreement or disagreement with evidence. Identify the actual Astra model and environment used. Another model's review must not be presented as an Astra audit.
+Independently inspect the implementation and primary test artifacts. Check whether Neon's findings are accurate and complete. Look for missed defects, unsupported conclusions, missing tests, and unresolved risks. Record agreement or disagreement with evidence. Identify the actual Astra model and environment used. Another model's review must not be presented as an Astra audit.
 
 ### Findings and pass criteria
 
@@ -120,12 +120,12 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 | Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. Planning approval remains pending. |
 | Folder scaffold (D12) | 21-folder coverage with `<FOLDER_NAME_UPPERCASE>.md` guides, preserved `docs/README.md`, zero code/config files, local link and anchor check, style check, strict AI-ignore rule check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
 | Delegation and dependency guide (D13) | `FOR-DEVS.md` completeness (4 devs, 12 task units, tags, Mermaid graph), zero broken links/anchors, strict cross-dev warning rule in `AGENTS.md` and `docs/WORKFLOW.md`, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
-| M1 engine | Candidate revision, rules, fixtures, coverage, Argon report, Astra report, teammate approval | Pending implementation |
+| M1 engine | Candidate revision, rules, fixtures, coverage, Neon report, Astra report, teammate approval | Pending implementation |
 | M2 release | Production build, full checks, offline/accessibility record, audits, teammate approval | Pending implementation |
 
 ## Planning review record - 23 November 2026
 
-A separate GPT 6.2 Sol High reviewer inspected the planning package. It reported five issues. The Lead session checked and corrected repository-delivery gates, fixture mapping for changed parameters, smoke-test/document ownership, the scope of Effect approval, and explicit open-scope/accessibility checks. These corrections are planning changes. This review is separate from the future Argon/Astra milestone audits.
+A separate GPT 6.2 Sol High reviewer inspected the planning package. It reported five issues. The Lead session checked and corrected repository-delivery gates, fixture mapping for changed parameters, smoke-test/document ownership, the scope of Effect approval, and explicit open-scope/accessibility checks. These corrections are planning changes. This review is separate from the future Neon/Astra milestone audits.
 
 Local checks verified Markdown links and fences, all 11 task contracts and required fields, task/decision references, and the tracker limits. The preserved source SHA-256 is `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Application source, package manifests, and installed dependencies are absent. Runtime behavior, workhorse activation, CI, and certified ASD-STE100 compliance remain unverified.
 
@@ -135,4 +135,4 @@ Under `D12`, the 21-folder project structure holds ASD-STE100 `<FOLDER_NAME_UPPE
 
 ## Developer delegation verification record - 23 November 2026
 
-Under `D13`, `FOR-DEVS.md` defines the equal-difficulty 4-developer assignment (`Dev A` through `Dev D`), overlapping-dependency grouping, tagged dependencies (`[INDEPENDENT-TASK]`, `[INDEPENDENT-IN-WAVE]`, `[SAME-DEV-DEP]`, `[CROSS-DEV-DEP]`, `[DECISION-GATE]`), per-task prerequisite breakdowns, developer handoff checklists, and a Mermaid dependency graph without modifying `docs/PLAN.md`. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, intact 21 `<FOLDER_NAME_UPPERCASE>.md` guides, zero broken local Markdown links or anchors across the repository, zero em dashes or curly quotes in `FOR-DEVS.md`, strict cross-developer warning rule coverage in `AGENTS.md`, `docs/WORKFLOW.md`, `docs/DECISIONS.md`, and `FOR-DEVS.md`, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`.
+The original D13 check covered the guide as first published. That version defined the equal-difficulty 4-developer assignment (`Dev A` through `Dev D`), overlapping-dependency grouping, tagged dependencies (`[INDEPENDENT-TASK]`, `[INDEPENDENT-IN-WAVE]`, `[SAME-DEV-DEP]`, `[CROSS-DEV-DEP]`, `[DECISION-GATE]`), per-task prerequisite breakdowns, developer handoff checklists, and a Mermaid dependency graph without modifying `docs/PLAN.md`. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, intact 21 `<FOLDER_NAME_UPPERCASE>.md` guides, zero broken local Markdown links or anchors across the repository, zero em dashes or curly quotes in `FOR-DEVS.md`, strict cross-developer warning rule coverage in `AGENTS.md`, `docs/WORKFLOW.md`, `docs/DECISIONS.md`, and `FOR-DEVS.md`, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`.
