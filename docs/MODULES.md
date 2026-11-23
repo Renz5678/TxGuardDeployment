@@ -1,18 +1,24 @@
 # Planned file contracts and pseudocode
 
-Every application, test, and configuration path below is PLANNED. Create a file only when its task is authorized. The file layout is a proposal under D10. Read source §6.2 for the trace field definitions.
+All planned directories and their per-folder `README.md` guides are SCAFFOLDED under D12. Every application, test, and configuration file below remains PLANNED. Create a code, test, or config file only when its task is authorized under D10 and D11. Read source §6.2 for the trace field definitions.
 
 ## Proposed layout
 
 ```text
 TxGuard/
+  README.md
   AGENTS.md
   TxGuard_Studio_Source_of_Truth_Audited.md
   docs/                         Durable specifications and evidence
+    README.md
   brain/
+    README.md
     PHASE.md                    Current phase only
     TRACKER.md                  Latest verified checkpoint
-  output/pdf/                   Existing group brief
+  output/                       Team discussion artifacts
+    README.md
+    pdf/                        Existing group brief
+      README.md
   index.html
   package.json
   package-lock.json             If npm is approved
@@ -27,11 +33,17 @@ TxGuard/
   playwright.config.ts
   .github/workflows/ci.yml       Conditional on an approved GitHub repository
   src/
+    README.md
     main.tsx
-    app/App.tsx
-    app/App.test.tsx
-    styles/globals.css
+    app/
+      README.md
+      App.tsx
+      App.test.tsx
+    styles/
+      README.md
+      globals.css
     engine/
+      README.md
       config.ts
       types.ts
       tokenizer.ts
@@ -41,24 +53,43 @@ TxGuard/
       trace.ts
       diagnostics.ts
       index.ts
-    stores/simulationStore.ts
+    stores/
+      README.md
+      simulationStore.ts
     data/
+      README.md
       examples.json
       examples.ts
     components/
-      editor/SequenceEditor.tsx
-      results/ResultPanel.tsx
-      trace/PlaybackControls.tsx
-      trace/TransitionTrace.tsx
-      stack/StackView.tsx
-      diagram/StateDiagram.tsx
-      diagram/FormalRules.tsx
+      README.md
+      editor/
+        README.md
+        SequenceEditor.tsx
+      results/
+        README.md
+        ResultPanel.tsx
+      trace/
+        README.md
+        PlaybackControls.tsx
+        TransitionTrace.tsx
+      stack/
+        README.md
+        StackView.tsx
+      diagram/
+        README.md
+        StateDiagram.tsx
+        FormalRules.tsx
       ui/                       Used shadcn primitives only
+        README.md
     test/
+      README.md
       setup.ts
-      fixtures/golden.ts
-      fixtures/parser.ts
+      fixtures/
+        README.md
+        golden.ts
+        parser.ts
   e2e/
+    README.md
     valid-sequence.spec.ts
     rejected-sequence.spec.ts
     playback.spec.ts
@@ -66,6 +97,12 @@ TxGuard/
 ```
 
 Place unit and component tests next to their target files. Use the suffix `.test.ts` or `.test.tsx`. Exact Vite template support files can follow the approved, locked template. Record any added file in this index. A CI workflow is planned only after a Git host and its authorization are established.
+
+## Strict per-folder README.md rule
+
+Under [AGENTS.md](../AGENTS.md) and `D12` in [DECISIONS.md](DECISIONS.md), every tracked project folder must maintain a `README.md` written in ASD-STE100 controlled English for human readers. Exclude generated, dependency, VCS, and unapproved host folders (`.git/`, `node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`, and conditional `.github/`).
+
+Each folder guide must contain four required sections (`## Purpose`, `## Files in this folder` plus `## Subfolders` where applicable, `## Connections to outside folders`, and `## Workflow pseudocode (ASD-STE100)`). Update owned folder `README.md` guides whenever a task adds, implements, renames, or removes files or changes cross-folder connections, and route parent or central updates through the Lead or Vice Orchestrator.
 
 ## Domain and engine contracts
 

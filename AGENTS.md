@@ -6,6 +6,7 @@
 2. Read `brain/PHASE.md` for the current phase and its exit checklist.
 3. Read the task in `docs/PLAN.md` and its linked requirements and contracts.
 4. Read `TxGuard_Studio_Source_of_Truth_Audited.md` before a formal engine change.
+5. Read the target folder's `README.md` before modifying files in that folder.
 
 Do not read `brain/history.md` during ordinary startup. Read historical records only to investigate a regression or version-specific decision that current documents and Git references cannot resolve.
 
@@ -13,7 +14,7 @@ Do not read `brain/history.md` during ordinary startup. Read historical records 
 
 The user approves product requirements, architecture, technology, and scope changes. Record options, trade-offs, recommendations, status, and an explicit approval reference in `docs/DECISIONS.md`. Agents cannot turn a recommendation or silence into approval.
 
-Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. The current authorization covers planning documents only. Application code, dependency installation, Git initialization, and remote changes require the applicable authorization.
+Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. The current authorization covers planning documents, the directory scaffold, and per-folder `README.md` guides only. Application code, dependency installation, Git initialization, and remote changes require the applicable authorization.
 
 ## Workhorse rules
 
@@ -22,6 +23,19 @@ Before coding, read and activate UB-mode, Ponytail Ultra, TypeScript best practi
 For each new code file, write a short file comment with pseudocode before implementation. Use ASD-STE100 controlled English for explanatory comments. Use short imperative sentences and exact technical identifiers. After verification, retain only comments that explain an important invariant, ordering constraint, or reason. Keep code readable with descriptive names and direct control flow.
 
 Apply Type System Discipline before TypeScript best practices. Validate external data once at its boundary. Use discriminated unions and exhaustive branches. Keep the automaton pure. Correctness, approved requirements, accessibility, and mandatory tests take priority over simplification.
+
+## Folder documentation rule (strict)
+
+Every tracked project folder MUST contain a `README.md` file. Exclude generated, dependency, VCS, and unapproved host folders (`.git/`, `node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`, and conditional `.github/` before host approval).
+
+Each folder `README.md` MUST use ASD-STE100 controlled English for human readers and MUST include these sections:
+
+1. `## Purpose` explaining what belongs and what does not belong in the folder.
+2. `## Files in this folder` (and `## Subfolders` when child project folders exist) listing status, task owner, and role for each entry.
+3. `## Connections to outside folders` detailing inbound inputs, outbound calls or outputs, and boundary rules.
+4. `## Workflow pseudocode (ASD-STE100)` showing how files in the folder work together and connect to outside folders.
+
+Keep `README.md` current whenever an authorized task creates a folder, implements, adds, renames, or removes a file, or changes cross-folder connections. Update owned folder `README.md` files inside the task. Route parent folder or central documentation updates through the Lead or Vice Orchestrator before task completion. Do not claim certified ASD-STE100 compliance.
 
 ## Effect guidance
 

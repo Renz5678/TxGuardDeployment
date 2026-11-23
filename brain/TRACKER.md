@@ -4,14 +4,14 @@ Updated on 23 November 2026.
 
 ## Current state
 
-- Phase P0, planning and approval.
+- Phase P0, planning and folder scaffold (`D12`).
 - Application implementation and dependency installation are awaiting authorization.
-- Last verified action was the planning review and correction of five findings on repository delivery, fixtures, ownership, Effect scope, and UI acceptance.
-- Local checks passed for links, task contracts/references, brain limits, and preservation of the audited source hash.
+- Last verified action was scaffolding all 21 project folders with ASD-STE100 `README.md` guides and adding the strict folder-documentation rule (`D12`) across `AGENTS.md`, planning docs, and `brain/PHASE.md`.
+- Local checks passed for zero code/config files created, 21-folder `README.md` coverage and section structure, local Markdown links, style hygiene, bounded tracker limits, and preserved audited source SHA-256.
 
 ## Next authorized action
 
-Review the proposed docs and pending decisions with the user. Record explicit approval before application scaffolding.
+Review the proposed docs, scaffolded folder structure, and pending decisions (`D06`–`D11`) with the user. Record explicit approval before starting `T01` application implementation.
 
 ## Blockers and decisions
 
@@ -24,7 +24,7 @@ Review the proposed docs and pending decisions with the user. Record explicit ap
 
 ## References
 
-- Durable roadmap and task tracker is docs/PLAN.md.
-- Module contracts are in docs/MODULES.md.
-- Decisions and evidence are in docs/DECISIONS.md and docs/VERIFICATION.md.
-- No Git commit, PR, or release exists in this folder.
+- Durable roadmap and task tracker is [PLAN.md](../docs/PLAN.md).
+- Module contracts and layout are in [MODULES.md](../docs/MODULES.md).
+- Decisions and evidence are in [DECISIONS.md](../docs/DECISIONS.md) and [VERIFICATION.md](../docs/VERIFICATION.md).
+- Strict folder-documentation rule is in [AGENTS.md](../AGENTS.md) and [README.md](../README.md).

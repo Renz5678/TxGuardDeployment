@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 23 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Approval of this planning task authorizes creation of documents. It does not authorize application implementation.
+Updated on 23 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Approval of planning and D12 authorizes planning documents, the directory scaffold, and per-folder `README.md` guides only. It does not authorize application code implementation.
 
 ## D01 - Application architecture
 
@@ -99,7 +99,7 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Question. Should the proposed file contracts and task breakdown be used for implementation?
 - Options. Approve docs/MODULES.md and docs/PLAN.md, or revise their boundaries first.
 - Advantages and disadvantages. Defined file ownership supports parallel work and human navigation. Too many small helpers would increase reading cost.
-- Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. No source skeleton exists yet.
+- Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. The directory tree and per-folder `README.md` guides are scaffolded under D12, while all application, test, and configuration files remain uncreated.
 - Recommendation. Approve after reviewing the engine boundary and task size. Merge adjacent helpers if they cannot justify an independent responsibility.
 - Status. PENDING.
 - Approval reference. None. The latest directive authorizes a plan only.
@@ -113,3 +113,13 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Recommendation. Use npm, pin a supported Node major at setup, and confirm one human owner per workstream. Keep the local demo as the required fallback.
 - Status. PENDING.
 - Approval reference. None for these setup details or human assignments.
+
+## D12 - Folder scaffold and per-folder documentation rule
+
+- Question. Should the codebase directory tree be scaffolded now with a mandatory ASD-STE100 `README.md` guide in every folder before code implementation starts?
+- Options. Scaffold all codebase folders with strict per-folder `README.md` documentation now, or wait until P1 code implementation.
+- Advantages and disadvantages. Scaffolding folders and guides now makes task boundaries, file ownership, and cross-folder connections explicit for developers before delegation. It adds maintenance checks to keep `README.md` files current as code lands.
+- Consequences and dependencies. Creates the 21-folder directory structure with `README.md` guides and zero code files. Adds the strict per-folder `README.md` rule to `AGENTS.md`, `docs/MODULES.md`, `docs/WORKFLOW.md`, `docs/PLAN.md`, and `docs/VERIFICATION.md`. Does not authorize code implementation, package installation, or `.github/` creation.
+- Recommendation. Scaffold all 21 project folders with ASD-STE100 `README.md` guides now and enforce the rule across all tasks.
+- Status. APPROVED.
+- Approval reference. The user explicitly instructed on 23 November 2026 to scaffold the folder structure, document every folder with an ASD-STE100 Markdown guide and pseudocode, enforce this as a strict rule, and not start code implementation.

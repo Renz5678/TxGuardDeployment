@@ -80,6 +80,7 @@ Golden fixtures plus direct finite rule enumeration provide implementation evide
 | Offline | Serve the production directory on localhost. Block external network requests. Verify editor workers, samples, rules, styles, and playback. |
 | Limits | Test just below, at, and above each approved cap. Display application-limit feedback without a false DPDA rejection. |
 | Documentation | A teammate follows the exact install/demo instructions and can explain G08, G06, G12, and G15. |
+| Folder docs | Every tracked project folder contains `README.md` with Purpose, Files, Connections, and ASD-STE100 pseudocode, and zero broken Markdown links. |
 
 Planned script names follow source §8.4. Use `dev`, `build`, `preview`, `lint`, `format:check`, `test`, `test:coverage`, and `test:e2e`. `build` includes strict type checking. Define any standalone type-check script during approved setup. Exact commands are recorded after they run.
 
@@ -116,6 +117,7 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. Planning approval remains pending. |
+| Folder scaffold (D12) | 21-folder coverage, 21 `README.md` section checks, zero code/config files, local link check, style check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
 | M1 engine | Candidate revision, rules, fixtures, coverage, Argon report, Astra report, teammate approval | Pending implementation |
 | M2 release | Production build, full checks, offline/accessibility record, audits, teammate approval | Pending implementation |
 
@@ -124,3 +126,7 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 A separate GPT 6.2 Sol High reviewer inspected the planning package. It reported five issues. The Lead session checked and corrected repository-delivery gates, fixture mapping for changed parameters, smoke-test/document ownership, the scope of Effect approval, and explicit open-scope/accessibility checks. These corrections are planning changes. This review is separate from the future Argon/Astra milestone audits.
 
 Local checks verified Markdown links and fences, all 11 task contracts and required fields, task/decision references, and the tracker limits. The preserved source SHA-256 is `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Application source, package manifests, and installed dependencies are absent. Runtime behavior, workhorse activation, CI, and certified ASD-STE100 compliance remain unverified.
+
+## Folder scaffold verification record - 23 November 2026
+
+Under `D12`, the 21-folder project structure was scaffolded with ASD-STE100 `README.md` guides and no implementation files. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, 21 of 21 expected folders with `README.md` (`## Purpose`, `## Files in this folder`, `## Connections to outside folders`, `## Workflow pseudocode (ASD-STE100)`, fenced `text` blocks, and `## Subfolders` where required), zero broken local Markdown links across the repository, zero em dashes or curly quotes in the 21 guides, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`. Certified ASD-STE100 compliance is not claimed.
