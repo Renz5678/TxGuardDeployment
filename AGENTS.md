@@ -1,5 +1,11 @@
 # TxGuard Studio agent instructions
 
+## Replies to developers
+
+Use ASD-STE100 controlled English in all replies to developers. Start with the answer, next action, or blocker. Use short sentences and active verbs. Give one instruction per step. Use the same term for the same concept. Keep commands, identifiers, and mathematical notation exact.
+
+Explain what a feature does and why it matters to the current task. Define an unfamiliar term at first use. Give one short example when it helps. Keep required checks, evidence, and risks. Omit repeated context. The 250-word briefing limit is a maximum.
+
 ## Developer briefing
 
 For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-only developer briefing](FOR-DEVS.md#developer-briefing). If the letter is missing or invalid, ask which role to use. Treat the request as an explanation only.
