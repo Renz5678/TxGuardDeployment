@@ -1,0 +1,284 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  FORMAL_STATE_COUNT,
+  MAX_OPERATIONS_LIMIT,
+  RULE_IDS,
+  SAVEPOINT_IDS,
+  isSavepointId,
+} from './config.ts';
+import type {
+  AutomatonState,
+  ParseOutcome,
+  StackSnapshot,
+  TransitionEvent,
+  TransitionStepResult,
+  ValidationResult,
+} from './types.ts';
+import type { RunState, SimulationFrame } from '../stores/types.ts';
+
+function describeStepResult(result: TransitionStepResult): string {
+  switch (result.kind) {
+    case 'DISABLED':
+      return 'disabled';
+    case 'INPUT_STEP':
+      return `${result.rule}:${result.explanationCode}:${String(result.consumedInput)}`;
+    case 'EPSILON_STEP':
+      return `${result.rule}:${result.explanationCode}:${String(result.consumedInput)}`;
+    case 'REJECT_STEP':
+      return `${result.rule}:${result.explanationCode}:${String(result.consumedInput)}`;
+    default: {
+      const exhaustive: never = result;
+      return exhaustive;
+    }
+  }
+}
+
+function describeState(state: AutomatonState): string {
+  switch (state.kind) {
+    case 'NORMAL':
+      return 'q₀';
+    case 'ROLLBACK_SEARCH':
+      return `qRB(${state.id})`;
+    case 'RELEASE_SEARCH':
+      return `qRL(${state.id})`;
+    case 'REJECT':
+      return 'qreject';
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
+  }
+}
+
+function describeRunState(runState: RunState): string {
+  switch (runState.status) {
+    case 'IDLE':
+      return 'IDLE';
+    case 'VALIDATED':
+      return runState.result.status === 'ACCEPTED'
+        ? `ACCEPTED:${runState.result.closure}`
+        : `REJECTED:${runState.result.rejection.rule}`;
+    case 'INPUT_ERROR':
+      return `INPUT_ERROR:${runState.diagnostics[0].code}`;
+    case 'APPLICATION_LIMIT':
+      return `APPLICATION_LIMIT:${runState.operationCount}/${runState.limit}`;
+    case 'SOFTWARE_ERROR':
+      return `SOFTWARE_ERROR:${runState.message}`;
+    default: {
+      const exhaustive: never = runState;
+      return exhaustive;
+    }
+  }
+}
+
+describe('T01 shared engine and store contracts', () => {
+  it('defines finite ID = {a,b,c,d,e}, 12 formal states, 15 rule IDs, and 1,000-op cap', () => {
+    expect(SAVEPOINT_IDS).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(FORMAL_STATE_COUNT).toBe(12);
+    expect(RULE_IDS).toEqual([
+      'R1',
+      'R2a',
+      'R2b',
+      'R3',
+      'R4',
+      'R5',
+      'R6',
+      'R7',
+      'R8',
+      'R9',
+      'R10',
+      'R11',
+      'R12',
+      'R13',
+      'R14',
+    ]);
+    expect(new Set(RULE_IDS).size).toBe(15);
+    expect(MAX_OPERATIONS_LIMIT).toBe(1000);
+  });
+
+  it('validates savepoint identifiers strictly against ID', () => {
+    for (const id of SAVEPOINT_IDS) {
+      expect(isSavepointId(id)).toBe(true);
+    }
+
+    for (const invalid of ['A', 'B', 'f', 'z', '', ' a ', 'ab']) {
+      expect(isSavepointId(invalid)).toBe(false);
+    }
+  });
+
+  it('distinguishes disabled, input, epsilon, and rejecting step results exhaustively', () => {
+    const initialStack: StackSnapshot = [
+      { kind: 'BOTTOM' },
+      { kind: 'BOUNDARY' },
+      { kind: 'SAVEPOINT', id: 'a' },
+    ];
+
+    const disabled: TransitionStepResult = { kind: 'DISABLED' };
+    const inputStep: TransitionStepResult = {
+      kind: 'INPUT_STEP',
+      rule: 'R1',
+      consumedInput: true,
+      nextState: { kind: 'NORMAL' },
+      nextStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
+      stackAction: { kind: 'PUSH', symbol: { kind: 'BOUNDARY' } },
+      explanationCode: 'PUSH_TRANSACTION_BOUNDARY',
+    };
+    const epsilonStep: TransitionStepResult = {
+      kind: 'EPSILON_STEP',
+      rule: 'R8',
+      consumedInput: false,
+      nextState: { kind: 'NORMAL' },
+      nextStack: initialStack,
+      stackAction: { kind: 'NONE' },
+      explanationCode: 'ROLLBACK_RETAIN_TARGET',
+    };
+    const rejectInputStep: TransitionStepResult = {
+      kind: 'REJECT_STEP',
+      rule: 'R2b',
+      consumedInput: true,
+      nextState: { kind: 'REJECT' },
+      nextStack: [{ kind: 'BOTTOM' }],
+      stackAction: { kind: 'NONE' },
+      explanationCode: 'NO_ACTIVE_TRANSACTION_FOR_SAVE',
+    };
+    const rejectEpsilonStep: TransitionStepResult = {
+      kind: 'REJECT_STEP',
+      rule: 'R12',
+      consumedInput: false,
+      nextState: { kind: 'REJECT' },
+      nextStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
+      stackAction: { kind: 'NONE' },
+      explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+    };
+
+    expect(describeStepResult(disabled)).toBe('disabled');
+    expect(describeStepResult(inputStep)).toBe(
+      'R1:PUSH_TRANSACTION_BOUNDARY:true',
+    );
+    expect(describeStepResult(epsilonStep)).toBe(
+      'R8:ROLLBACK_RETAIN_TARGET:false',
+    );
+    expect(describeStepResult(rejectInputStep)).toBe(
+      'R2b:NO_ACTIVE_TRANSACTION_FOR_SAVE:true',
+    );
+    expect(describeStepResult(rejectEpsilonStep)).toBe(
+      'R12:ROLLBACK_TARGET_NOT_IN_SCOPE:false',
+    );
+  });
+
+  it('models states, Z₀-anchored stacks, frames, parse outcomes, and run statuses cleanly', () => {
+    const stack: StackSnapshot = [
+      { kind: 'BOTTOM' },
+      { kind: 'BOUNDARY' },
+      { kind: 'SAVEPOINT', id: 'a' },
+    ];
+    expect(stack[0].kind).toBe('BOTTOM');
+
+    expect(describeState({ kind: 'NORMAL' })).toBe('q₀');
+    expect(describeState({ kind: 'ROLLBACK_SEARCH', id: 'a' })).toBe('qRB(a)');
+    expect(describeState({ kind: 'RELEASE_SEARCH', id: 'b' })).toBe('qRL(b)');
+    expect(describeState({ kind: 'REJECT' })).toBe('qreject');
+
+    const event: TransitionEvent = {
+      step: 1,
+      rule: 'R1',
+      input: { kind: 'BEGIN', line: 1, index: 0, raw: 'BEGIN' },
+      consumedInput: true,
+      triggeringLine: 1,
+      beforeState: { kind: 'NORMAL' },
+      afterState: { kind: 'NORMAL' },
+      beforeStack: [{ kind: 'BOTTOM' }],
+      afterStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
+      explanationCode: 'PUSH_TRANSACTION_BOUNDARY',
+    };
+
+    const frame0: SimulationFrame = {
+      frameIndex: 0,
+      totalFrames: 2,
+      state: { kind: 'NORMAL' },
+      stack: [{ kind: 'BOTTOM' }],
+      event: null,
+      activeLine: null,
+      isInitial: true,
+      isFinal: false,
+    };
+
+    const frame1: SimulationFrame = {
+      frameIndex: 1,
+      totalFrames: 2,
+      state: event.afterState,
+      stack: event.afterStack,
+      event,
+      activeLine: event.triggeringLine,
+      isInitial: false,
+      isFinal: true,
+    };
+
+    expect(frame0.event).toBeNull();
+    expect(frame1.event?.step).toBe(1);
+
+    const acceptedResult: ValidationResult = {
+      status: 'ACCEPTED',
+      closure: 'OPEN_SCOPES',
+      finalState: { kind: 'NORMAL' },
+      finalStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
+      processedInputCount: 1,
+      events: [event],
+      rejection: null,
+    };
+
+    const parseError: ParseOutcome = {
+      ok: false,
+      diagnostics: [
+        {
+          line: 2,
+          raw: 'SAVE(z)',
+          code: 'UNSUPPORTED_SAVEPOINT_ID',
+          message: 'Identifier must belong to ID = {a,b,c,d,e}.',
+        },
+      ],
+    };
+    if (parseError.ok) {
+      throw new Error('Expected parse failure');
+    }
+
+    expect(describeRunState({ status: 'IDLE' })).toBe('IDLE');
+    expect(
+      describeRunState({ status: 'VALIDATED', result: acceptedResult }),
+    ).toBe('ACCEPTED:OPEN_SCOPES');
+    expect(
+      describeRunState({
+        status: 'INPUT_ERROR',
+        diagnostics: parseError.diagnostics,
+      }),
+    ).toBe('INPUT_ERROR:UNSUPPORTED_SAVEPOINT_ID');
+    expect(
+      describeRunState({
+        status: 'APPLICATION_LIMIT',
+        operationCount: 1001,
+        limit: MAX_OPERATIONS_LIMIT,
+        message: 'Input exceeds 1,000-operation application limit.',
+      }),
+    ).toBe('APPLICATION_LIMIT:1001/1000');
+    expect(
+      describeRunState({
+        status: 'SOFTWARE_ERROR',
+        message: 'Unexpected invariant failure.',
+      }),
+    ).toBe('SOFTWARE_ERROR:Unexpected invariant failure.');
+  });
+
+  it('keeps engine contract modules free of UI, DOM, timer, and network dependencies', () => {
+    const currentDir = dirname(fileURLToPath(import.meta.url));
+    const forbidden =
+      /\b(react|zustand|monaco|gsap|window|document|fetch|setInterval|setTimeout)\b/i;
+
+    for (const filename of ['config.ts', 'types.ts']) {
+      const source = readFileSync(resolve(currentDir, filename), 'utf8');
+      expect(source).not.toMatch(forbidden);
+    }
+  });
+});
