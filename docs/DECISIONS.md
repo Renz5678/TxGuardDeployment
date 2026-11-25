@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 25 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, D01–D07, D08 (measure-first limit policy), D09 (Studio TypeScript implementation direction with academic-conformance blocker retained), D10, D11 (toolchain and delivery setup), D12, D13, and Phase P1 (T01 scaffold, package installation, and shared engine contracts on a task branch via PR to dev) are approved. Phases P2–P5 require phase-gate authorization.
+Updated on 25 November 2026 (balanced revision). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D13` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
 
 ## D01 - Application architecture
 
@@ -15,125 +15,120 @@ Updated on 25 November 2026. APPROVED means the user explicitly chose the option
 ## D02 - UI and verification libraries
 
 - Question. Which UI and test libraries should the plan use?
-- Options. The audited package, or smaller native controls and React state.
-- Advantages and disadvantages. The audited package supports an editor and interactive diagram with established primitives. It adds dependency and offline-bundling work. Native controls reduce that work but require an approved departure from the earlier selection.
-- Consequences and dependencies. Plan Monaco, React Flow, Zustand, Tailwind, shadcn/ui, Motion, Vitest, Testing Library, and Playwright. Add only the primitives the UI uses. Exact compatible versions will be checked at authorized setup.
-- Recommendation. Retain the audited selection.
-- Status. APPROVED.
-- Approval reference. The user chose “Audited UI and tests” during the planning conversation. The later Vite correction changed the application framework.
+- Options. The full audited library list, or a balanced selection replacing heavy graph/UI-wrapper packages while retaining Monaco, GSAP, and Playwright.
+- Advantages and disadvantages. Keeping `Monaco` preserves VS Code line diagnostics and markers with local worker bundling and an accessible text summary. Replacing `React Flow` with an inline `<svg>` DPDA diagram eliminates layout drag for 12 fixed states while preserving exact textbook shapes. Using `GSAP` for stack push/pop animations (with `gsap.context()` cleanup and `prefers-reduced-motion` bypass) keeps declarative React state clean without `Motion`. Dropping `shadcn/ui` for plain accessible HTML controls with `Tailwind` removes wrapper boilerplate. Keeping `Playwright` inside Docker gives cross-platform E2E evidence without per-laptop browser setup drift.
+- Consequences and dependencies. Use `Monaco`, inline `<svg>`, `Zustand`, `Tailwind` with plain accessible HTML controls, `GSAP`, `Vitest`, `React Testing Library`, and `Playwright`.
+- Recommendation. Adopt this balanced UI and test stack.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. Earlier UI/test baseline amended on 25 November 2026 across Rounds 2–3: keep `Monaco` (`Q2a`), drop `React Flow` for inline `<svg>` (`Q2b`), use `GSAP` instead of `Motion` (`Q2c`), resume with `Playwright` in Docker (`Q3`, `Q9`), and drop `shadcn/ui` for plain accessible Tailwind HTML controls (`Q12`).
 
 ## D03 - Review and tracking policy
 
 - Question. How much orchestration is required?
-- Options. Two full integration audits, or a full audit for each task. One local task list, or duplicated issue systems.
-- Advantages and disadvantages. Two audits reduce repeated review work and keep formal gates. Per-task double audits increase coordination cost. One task source avoids drift.
-- Consequences and dependencies. Keep Neon and Astra audits at M1 and M2. Retain teammate approval. Use docs/PLAN.md task headings as the local tracker. Use brain/PHASE.md and brain/TRACKER.md for current state. The uppercase pair supersedes the earlier lowercase tracker/history layout and 400-word-only limit. Keep TRACKER within both 200 lines and 400 words.
-- Recommendation. One durable plan and two operational brain files.
-- Status. APPROVED.
-- Approval reference. The user chose “Engine and release” and “Use project gates” earlier. The latest directive explicitly requires docs and the uppercase brain files.
-
-- Routing revision. The user assigned the lead to Neon in direct Antigravity sessions and to Astra in Codex sessions that use Astra. Neon performs the first milestone audit. Astra performs the independent second audit.
+- Options. Dual-model (`Neon` + `Astra`) audits and mandatory Codex gates, or `Neon` + `Hydrogen` routing with teammate PR review and optional Codex/OpenAI services.
+- Advantages and disadvantages. Dropping mandatory `Astra` dual-model audits removes cross-vendor coordination drag and lets Codex and OpenAI-related services remain optional. Keeping **Neon** (Lead, core engine, M1/M2 milestone audit) and **Hydrogen** (`Dev D` fixtures and visual UI) plus mandatory teammate PR review preserves correctness without idle waiting.
+- Consequences and dependencies. Retain `Neon` milestone audits at `M1` and `M2`, mandatory teammate PR review against `R1`–`R14` for engine changes, `docs/PLAN.md` task headings as the local tracker, and `brain/PHASE.md` + bounded `brain/TRACKER.md` (`<= 200` lines and `<= 400` words). Remove mandatory `Astra` audits.
+- Recommendation. `Neon` and `Hydrogen` routing, one durable plan, two bounded brain files, and teammate PR reviews.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. On 25 November 2026 (`Q6`, `Q11`), the user dropped the dual-model (`Astra`) audit requirement, kept `Neon` and `Hydrogen` collaboration plus teammate PR review, and made Codex and OpenAI-related services optional.
 
 ## D04 - Workhorse coding discipline
 
 - Question. Which practices must each coding workhorse apply?
-- Options. Apply the four required skills with project checks, or add every auxiliary UB-mode tool as a new project gate.
-- Advantages and disadvantages. Project checks provide direct evidence. Unavailable auxiliary tools can delay work without establishing an additional project requirement.
-- Consequences and dependencies. Activate UB-mode, Ponytail Ultra, TypeScript best practices, and effect-ts before coding. Follow the pseudocode-first file workflow. Record unavailable auxiliary tools. Existing project-gate approval waives skill-only tools, extra logs, and automatic push requirements. Required tests and reviews remain binding.
-- Recommendation. Apply the required skills with the approved project gates.
-- Status. APPROVED.
-- Approval reference. Latest “Strict Rule for Workhorses,” earlier Ponytail Ultra requirement, and the explicit “Use project gates” choice.
+- Options. Require four fixed local skill paths (including `effect-ts`) on every machine, or keep `UB-mode`, `Ponytail` Ultra, and `TypeScript best practices` with warn-and-fallback to `AGENTS.md` core rules.
+- Advantages and disadvantages. Requiring personal-path skill plugins blocks teammates on other machines. Dropping `effect-ts` (following `D05`) and letting missing local skill plugins warn once and fall back to the core coding rules in `AGENTS.md` preserves code quality without blocking developers.
+- Consequences and dependencies. Activate `UB-mode`, `Ponytail` Ultra, and `TypeScript best practices` when available; otherwise warn once and apply the core rules in `AGENTS.md` (pure DPDA engine, Type System Discipline, smallest complete change, pseudocode-first comments pruned after verification, and Vitest behavior tests).
+- Recommendation. Keep the three core coding skills with warn-and-fallback and project verification gates.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. Amended on 25 November 2026 (`Q4`, `Q6`, `Q11`): dropped `effect-ts` and made missing local skill plugins warn-and-fallback to `AGENTS.md` core rules.
 
 ## D05 - Effect adoption
 
-- Question. Where should Effect be used?
-- Options. External-data boundaries, or an Effect program for the complete engine and UI.
-- Advantages and disadvantages. Schema decoding gives the library a defined boundary role and preserves simple transition functions. Using Effect throughout can add indirection to synchronous rules.
-- Consequences and dependencies. Install Effect only during authorized setup. Keep configuration literal when it is compiled code. If configuration later becomes external data, decode it once. Keep formal engine contracts as plain TypeScript data. Bundled example JSON and its Schema decoder are the proposed first use under D10. T01 and T06 must follow installed-version guidance.
-- Recommendation. Effect at external-data boundaries.
-- Status. APPROVED.
-- Approval reference. The user selected “Use Effect at external-data boundaries” in this planning turn.
-- Technical reference. Effect Schema supports data decoding and inferred types. The API must match the locked version. [Effect Schema documentation](https://effect.website/docs/v3/schema/introduction)
+- Question. Should `effect` and `Effect.Schema` be used to decode bundled example data?
+- Options. Keep `effect` + `examples.json` + `Effect.Schema`, or drop `effect` and export a typed `readonly` array in `src/data/examples.ts`.
+- Advantages and disadvantages. Bundled examples are static compile-time data owned by the team, so `effect` adds dependency and learning cost for zero automata or boundary gain. Plain TypeScript `readonly` constants achieve full type safety directly.
+- Consequences and dependencies. Do not install `effect` and do not create `examples.json`. Remove `effect-ts` from required skills. Keep `src/data/examples.ts` as a plain typed `readonly` catalogue.
+- Recommendation. Drop `effect` and `examples.json`; use typed TypeScript constants.
+- Status. SUPERSEDED / DROPPED (25 November 2026).
+- Approval reference. On 25 November 2026 (`Q4`), the user approved dropping the `effect` framework and `examples.json` in favor of typed constants in `src/data/examples.ts`.
 
 ## D06 - Finite identifiers
 
 - Question. Which finite ID set should the demo accept?
 - Options. The audited a–e set, or another explicitly enumerated finite set.
 - Advantages and disadvantages. a–e matches the examples and yields 12 formal states. Another set can fit course needs but changes fixtures, displayed alphabets, and state count.
-- Consequences and dependencies. Blocks final config, named-operation parsing, diagram enumeration, and alphabet coverage expectations. A changed set requires approved fixture mapping under the policy in VERIFICATION.md.
+- Consequences and dependencies. Locks `config.ts`, named-operation parsing, diagram enumeration, and alphabet coverage expectations to `ID = {a,b,c,d,e}`.
 - Recommendation. ID = {a,b,c,d,e}.
 - Status. APPROVED.
-- Approval reference. On 25 November 2026, the user approved the recommended ID = {a,b,c,d,e} ("Finalize everything and push to the dev branch").
+- Approval reference. On 25 November 2026, the user approved `ID = {a,b,c,d,e}` and kept it locked in Round 1.
 
 ## D07 - Editor grammar
 
 - Question. Is source §4 the exact editor grammar?
 - Options. Case-sensitive commands, one per physical line, or a more permissive grammar with explicitly listed additions.
 - Advantages and disadvantages. The strict grammar is small and matches P01–P08. Additional syntax needs approved expectations and help text.
-- Consequences and dependencies. Blocks tokenizer acceptance, parser fixtures, and editor help. The baseline allows surrounding spaces/tabs, blank lines, LF/CRLF, and a final line without a newline. Semicolons and lowercase commands produce input errors. Any departure requires approved revised expectations while preserving the source corpus.
+- Consequences and dependencies. Tokenizer acceptance, parser fixtures, and editor help follow source §4: surrounding spaces/tabs, blank lines, LF/CRLF, and EOF without a trailing newline are accepted; semicolons and lowercase commands produce `INPUT ERROR`.
 - Recommendation. Adopt source §4 as written.
 - Status. APPROVED.
-- Approval reference. On 25 November 2026, the user approved adopting audited source §4 as written ("Finalize everything and push to the dev branch").
+- Approval reference. On 25 November 2026, the user approved adopting audited source §4 as written.
 
 ## D08 - Application limits
 
-- Question. What limits protect the traced browser demo?
-- Options. Approve a fixed demo cap now, or approve one after measuring snapshot memory and navigation.
-- Advantages and disadvantages. A fixed cap is predictable. Measurement provides evidence for the selected number. Both require explicit limit handling and boundary tests.
-- Consequences and dependencies. Blocks final limit configuration and release tests. The theoretical stack remains unbounded. A defensive limit produces an application-limit message. It cannot produce a DPDA rejection.
-- Recommendation. Measure 100-statement use and larger inputs, then approve a documented cap before release.
-- Status. APPROVED (measure-first policy; final numeric cap pending measurement).
-- Approval reference. On 25 November 2026, the user approved measuring 100-statement runs first and locking a documented cap before T07 limit enforcement and release, using 1,000 statements and 1,000 stack entries as the provisional starting baseline ("Finalize everything and push to the dev branch").
+- Question. What limits protect the traced browser demo without conflicting with the audited specification?
+- Options. Defer the cap until a 100-statement benchmark, or lock one fixed `1,000`-operation boundary cap now and verify 100-statement navigation in `T10`.
+- Advantages and disadvantages. Every rule in `R1`–`R14` pushes at most one symbol, so capping input at `1,000` operations at the input/store boundary guarantees `<= 1,000` pushed frames (`<= 1,001` stack symbols including `Z₀`). This satisfies audited source §§6.7 and 12.4 while keeping `validate()` 100% pure with zero limit logic inside the DPDA.
+- Consequences and dependencies. Check the `1,000`-operation limit once in `simulationStore.ts` (`T07`) before calling `validate()`. Label exceeded inputs as `APPLICATION LIMIT`, never `REJECTED`. Verify smooth 100-statement navigation in `T10` and test `999`, `1,000`, and `1,001` operations in `T11b`.
+- Recommendation. Lock the fixed `1,000`-operation boundary cap now.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. On 25 November 2026 (`Q7`), the user approved locking the `1,000`-operation boundary cap without conflicting with audited source §§6.7 and 12.4, keeping `validate()` pure, and adding `Application limit` and `Software error` to `docs/GLOSSARY.md`.
 
 ## D09 - Governing academic proposal
 
 - Question. Which proposal version governs academic conformance?
 - Options. Ratify audited Studio behavior, or approve an amendment after comparison with the course proposal.
 - Advantages and disadvantages. The audited behavior has explicit tests. The available 17-page PDF contains conflicting objectives and rules. Its approval status is unverified.
-- Consequences and dependencies. Studio currently plans R2b/G04, one TypeScript engine, and full-sequence validation. The 17-page PDF allows SAVE(a) on Z₀ and names Python and whole-log/streaming deliverables. Playback does not establish a streaming API. Faculty conformance claims require reconciliation. Preserve the audited file.
-- Recommendation. Obtain the exact governing course version and record the instructor/team resolution.
+- Consequences and dependencies. Studio implements R2b/G04, one TypeScript engine, and full-sequence validation. The 17-page PDF allows SAVE(a) on Z₀ and names Python and whole-log/streaming deliverables. Faculty conformance claims require reconciliation before final grading. Preserve the audited file.
+- Recommendation. Obtain the exact governing course version and record the instructor/team resolution before M1/final grading.
 - Status. APPROVED for Studio implementation direction; PENDING for academic conformance (explicit blocker retained).
-- Approval reference. The user chose “Website in TypeScript” and later reaffirmed alignment with audited v1.0.1. That choice superseded the earlier request to include PDF objectives. On 25 November 2026, the user ratified keeping audited v1.0.1 TypeScript rules for implementation while retaining the academic-conformance blocker until instructor review of the 17-page proposal PDF before final grading.
+- Approval reference. The user chose “Website in TypeScript” and later reaffirmed alignment with audited v1.0.1. On 25 November 2026 (`Q1`), the user reaffirmed building to audited v1.0.1 while verifying the 17-page proposal PDF conflict with the instructor before final grading.
 - Comparison reference. The local comparison used /Users/macbook/Downloads/[Automata] Proposal Paper 1.pdf, pp. 5, 10, 13–15. The baseline cites a different seven-page file. The local path is provenance, not a repository dependency.
 
 ## D10 - Source layout and task contracts
 
 - Question. Should the proposed file contracts and task breakdown be used for implementation?
-- Options. Approve docs/MODULES.md and docs/PLAN.md, or revise their boundaries first.
-- Advantages and disadvantages. Defined file ownership supports parallel work and human navigation. Too many small helpers would increase reading cost.
-- Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. The directory tree and human-only `<FOLDER_NAME_UPPERCASE>.md` guides are scaffolded under D12, while all application, test, and configuration files remain uncreated.
-- Recommendation. Approve after reviewing the engine boundary and task size. Merge adjacent helpers if they cannot justify an independent responsibility.
-- Status. APPROVED.
-- Approval reference. On 25 November 2026, the user approved docs/MODULES.md and docs/PLAN.md file contracts and task ownership as written ("Finalize everything and push to the dev branch").
+- Options. Keep the earlier split, or update `docs/MODULES.md` and `docs/PLAN.md` for Docker, `src/stores/types.ts` (`SimulationFrame` + callbacks), `src/test/setup.ts`, `src/data/examples.ts`, plain Tailwind HTML controls, and balanced 3-task-per-dev ownership.
+- Advantages and disadvantages. Moving Docker setup, shared `SimulationFrame` types, and `src/test/setup.ts` into `T01` eliminates artificial waiting and lets all four teammates start on merged contracts with zero file overlap. Removing `examples.json` and `src/components/ui/` reduces clutter.
+- Consequences and dependencies. Gates `T01`–`T11b` file ownership in `docs/MODULES.md` and `docs/PLAN.md`.
+- Recommendation. Approve the revised layout and balanced task breakdown.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. On 25 November 2026 (`Q12`, `Q14`, `Q15`), the user confirmed the `T01` additions, removal of `examples.json` and `src/components/ui/`, and balanced 3-task-per-developer split.
 
 ## D11 - Setup, ownership, and delivery
 
-- Question. Which package manager, runtime version, human owners, and delivery target should be used?
-- Options. npm with one lockfile and a local static demo, or an explicitly selected alternative and hosting target. Assign named groupmates or confirm the source's proposed split.
-- Advantages and disadvantages. npm follows source examples. Alternatives can fit team tools but change commands. A local static demo supports the classroom requirement. Hosted publication needs a separate target and authorization.
-- Consequences and dependencies. T01 requires the package manager and a compatible runtime major. Source §11 suggests engine owners and leaves UI/release roles open. Current deadlines and teammate availability remain unverified. Git initialization and remote operations need the applicable authorization.
-- Recommendation. Use npm, pin a supported Node major at setup, and confirm one human owner per workstream. Keep the local demo as the required fallback.
-- Status. APPROVED for P1 toolchain and delivery; teammate name-to-role mapping pending confirmation.
-- Approval reference. On 25 November 2026, the user approved npm with one package-lock.json, pinning Node 26 in .nvmrc (verified locally at Node v26.0.0 and npm 11.12.1; verify Vite, Vitest, and Playwright compatibility in T01 or switch to a shared LTS major if required), and a local static classroom demo (npm run build and npm run preview) alongside the existing GitHub dev/main PR workflow ("Finalize everything and push to the dev branch"). Role slots Dev A–Dev D in FOR-DEVS.md govern tasks; exact person-to-letter mapping across Castillo, Carag, Garcia, and Tanting remains to be confirmed by teammates and does not block T01.
+- Question. Which package manager, runtime environment, human owners, and delivery target should be used?
+- Options. Host-only Node, or one Docker Playwright + Node `22` LTS container with host `npm` fallback, plus confirmed team owners.
+- Advantages and disadvantages. One Docker container (`mcr.microsoft.com/playwright` with Node `22` LTS and isolated container `node_modules`) aligns Node, `npm`, `Vitest`, and `Playwright` across every teammate's laptop without macOS/Windows native binary clashes. Retaining host `npm` (`Node >= 22`, `.nvmrc` = `22`) preserves an offline classroom fallback if a demo machine lacks Docker.
+- Consequences and dependencies. `T01` creates `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.nvmrc` (`22`), `package.json` (`engines.node >= 22`), `package-lock.json`, and `.gitignore` (ignoring `.txguard-setup-done`). Local static demo (`npm run build` + `npm run preview`) and GitHub `dev`/`main` PR workflow remain active. Confirmed owners: `Dev A` = Joe The Mark (Joemarc Jr. D. Castillo, Neon), `Dev B` = Ali The Andrei (Ali L. Tanting, Neon), `Dev C` = Renz The Law (Lawrenz Matthew Garcia, Neon), `Dev D` = Bea The Goat (Beatrice R. Carag, Hydrogen only).
+- Recommendation. Use Docker Playwright + Node `22` LTS as the primary team environment with host `npm` fallback and confirmed named owners.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. On 25 November 2026 (`Q3`, `Q8`, `Q9`, `Q12`, `Q13`), the user approved Docker containerization (Playwright + Node `22` LTS in `T01`), host `npm` fallback, and the four named `Dev A`–`Dev D` assignments.
 
 ## D12 - Folder scaffold and per-folder documentation rule
 
-- Question. Should the codebase directory tree be scaffolded now with a mandatory ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guide in every folder, and should AI agents strictly ignore those files by default?
-- Options. Scaffold all codebase folders with human-only `<FOLDER_NAME_UPPERCASE>.md` guides enforced under an AI-ignore rule, or keep `README.md` guides loaded during ordinary AI coding.
-- Advantages and disadvantages. Naming each folder guide after its folder in uppercase letters (`TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, and peers) and enforcing an AI-ignore rule in `AGENTS.md` keeps human onboarding readable without spending extra AI context tokens. It preserves `docs/README.md` as the central documentation index. Updates to uppercase guides occur only when explicitly instructed or during an authorized documentation sync.
-- Consequences and dependencies. Creates the 21-folder directory structure with `<FOLDER_NAME_UPPERCASE>.md` guides and zero code files. Adds the strict folder-guide and AI-ignore rules to `AGENTS.md`, `docs/MODULES.md`, `docs/WORKFLOW.md`, `docs/PLAN.md`, and `docs/VERIFICATION.md`. Does not authorize code implementation, package installation, or `.github/` creation.
-- Recommendation. Scaffold all 21 project folders with uppercase `<FOLDER_NAME_UPPERCASE>.md` human guides and strictly ignore them in AI agent workflows unless explicitly instructed.
-- Status. APPROVED.
-- Approval reference. On 23 November 2026, the user approved scaffolding and ASD-STE100 folder guides with no code implementation, then instructed renaming folder guides to uppercase folder names and adding a strict rule for AI agents to ignore them unless explicitly instructed to read them.
+- Question. Should the 21 `<FOLDER_NAME_UPPERCASE>.md` human folder guides and AI-ignore rule remain?
+- Options. Keep the 21 uppercase folder guides, or delete them and keep one documentation set.
+- Advantages and disadvantages. Maintaining 21 uppercase folder guides duplicates `docs/README.md`, `docs/MODULES.md`, and `FOR-DEVS.md`, creates drift as code evolves, and adds zero project value. Removing them leaves empty scaffold directories out of Git until each task adds real files.
+- Consequences and dependencies. Deletes all 21 `<FOLDER_NAME_UPPERCASE>.md` files (`TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, and peers) and removes the AI-ignore rule from `AGENTS.md` and `docs/`. Keeps `docs/README.md`, `docs/`, `FOR-DEVS.md`, and planned root `README.md` as the single documentation set.
+- Recommendation. Delete the 21 uppercase folder guides and maintain one documentation set.
+- Status. RETIRED / DELETED (25 November 2026).
+- Approval reference. On 25 November 2026 (`Q5`), the user approved deleting all 21 uppercase folder guides and keeping one documentation set.
 
-## D13 - Developer delegation guide and cross-developer dependency rule
+## D13 - Developer delegation, per-task gates, and run-once setup
 
-- Question. How should tasks be delegated across 4 developers with equal difficulty and overlapping dependencies, and how should cross-developer task blockers be enforced?
-- Options. Create a standalone `FOR-DEVS.md` delegation and dependency guide with strict AI warning rules in `AGENTS.md`, or inline developer assignments into `docs/PLAN.md`.
-- Trade-off. A short owner table gives each developer one place to check handoffs. Keep detailed acceptance criteria in PLAN.md.
-- Dependencies. D11 assigns names. A missing prerequisite blocks only the action that needs it.
-- Recommendation. Keep one owner per shared file. Check integration with the real engine and fixtures.
-- Status. APPROVED.
-- Approval reference. On 23 November 2026, the user requested explicit task dependency sections, overlapping-dependency equal-difficulty assignments across 4 developers, a separate `FOR-DEVS.md` delegation file, tagged dependencies and independent tasks, and a strict rule requiring AI agents to warn a developer before continuing a task blocked by another developer's incomplete task.
-- Revision approval. The user requested “Proceed with those changes” after the delegation review. This revises task sequencing and the dependency warning. D06 through D11 and P1 authorization remain pending.
-- Branch workflow approval. On 23 November 2026, the user approved task branches from `dev`, reviewed PRs to `dev`, and a release PR to `main` after verification. See FOR-DEVS.md.
+- Question. How should tasks be divided across 4 developers when Dev D (Bea) uses Hydrogen only, how should waiting be minimized, and how should `setup for dev A/B/C/D` work?
+- Options. Rigid global phase freezes with read-only setup, or a Hydrogen-safe 3-task-per-dev split, per-task dependency gates, and a run-once Docker + Git setup command.
+- Trade-off. Assigning Bea `T02` (`fixtures`), `T08` (`StackView` + `TransitionTrace`), and `T09` (`StateDiagram` + `FormalRules`) keeps all three of her tasks suited to Hydrogen with zero idle waiting after `T01`. Reassigning `T05` and `T11b` to Joe (`Dev A`) and `T07` to Renz (`Dev C`) keeps load equal (3 tasks each, zero file overlap). Per-task gates replace the global freeze while keeping `M1` before `T10` integration and `M2` before `dev` to `main`. Making `setup for dev A/B/C/D` run Docker + Git bootstrap once per machine (tracked via ignored `.txguard-setup-done` storing role and `Dockerfile` + `package-lock.json` hashes) aligns environments automatically before printing the ASD-STE100 briefing.
+- Dependencies. `T01` merges first; downstream tasks start as soon as their direct contract merges.
+- Recommendation. Adopt the Hydrogen-safe 3-task-per-dev split, per-task dependency gates, and run-once Docker + Git setup.
+- Status. APPROVED (revised 25 November 2026).
+- Approval reference. On 25 November 2026 (`Q10`, `Q10a`, `Q14`, `Q15`), the user approved the run-once setup with `.txguard-setup-done`, the Hydrogen-only rebalance for Dev D (Bea), and per-task dependency gates.

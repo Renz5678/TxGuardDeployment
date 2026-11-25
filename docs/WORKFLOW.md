@@ -2,57 +2,44 @@
 
 ## Planning route
 
-ask-matt was used to select the planning route. The existing conversation supplies the project intent. Setup, grill-with-docs, to-spec, and to-tickets informed source alignment, boundary questions, requirements, and task decomposition. writing-for-agents informed the startup instructions and document links.
-
-The user's requested docs and brain structure takes precedence over default skill storage paths. The custom local issue tracker is the task headings in PLAN.md. The specification is REQUIREMENTS.md plus the linked architecture/contracts. DECISIONS.md holds approval records. Use each task ID to fetch and update a ticket. There is no separate publication step or remote issue action in this planning phase. Task contracts are approved under D10; each phase still requires phase-gate authorization before workhorse dispatch.
-
-This adaptation avoids a duplicate .scratch tracker and triage-label system. No triage flow is selected. The complete roadmap fits the current planning package. A separate Wayfinder map is unnecessary unless future questions require a multi-session decision investigation.
+`ask-matt` and `grilling` / `grill-with-docs` shaped the project specification, glossary, and decision register. Task headings in [PLAN.md](PLAN.md) act as the local tracker, [REQUIREMENTS.md](REQUIREMENTS.md) and [MODULES.md](MODULES.md) hold specifications and contracts, and [DECISIONS.md](DECISIONS.md) holds approvals.
 
 ## Model routing
 
-| Role | Requested route | Responsibility |
+| Role | Active route | Responsibility |
 |---|---|---|
-| Lead in Antigravity (direct) | Neon | Coordinate tasks, integration, and approvals. |
-| Lead in Codex with Astra selected | GPT 6.2 Astra Medium/High | Coordinate tasks, integration, and approvals. |
-| Workhorse | GPT 6.1 Sol High | Scaffold, reference fixtures, tokenizer, and editor/result tasks. |
-| Workhorse | GPT 6.2 Sol High | Transitions, validator, controller, integration, and release checks. |
-| Workhorse | Gemini 4 Hydrogen High | Stack/trace and state-diagram presentation tasks. |
+| Lead & core reviews | **Neon** | Coordinate tasks, integration, `M1`/`M2` audits, and `Dev A`/`Dev B`/`Dev C` tasks (`T01`, `T03`–`T07`, `T10`, `T11a`, `T11b`). |
+| Fixtures & visual UI (`Dev D` · Bea) | **Hydrogen** | Own Hydrogen-suitable tasks (`T02` fixtures, `T08` stack/trace UI with `GSAP`, `T09` inline `<svg>` diagram and rules table). |
 
-These are requested routes. They do not certify runtime availability or identify the author of this planning session. Check model listings at dispatch. If the harness or selected model cannot be verified, report the lead as unverified. For each checkpoint, designate one active lead to update the shared brain files. The audit assignments in VERIFICATION.md apply in either harness. Decompose a difficult task before escalating it to the Lead. Escalate if decomposition would compromise correctness.
+Under `D03` (revised 25 November 2026), dual-model (`Astra`) audits are retired, and Codex or OpenAI-related services are completely optional. Teammate PR approval (`R1`–`R14` check on engine PRs) and **Neon** milestone reviews at `M1` and `M2` govern quality.
 
 ## Required skills
 
-The user supplied the following skill locations. Resolve equivalent installed locations in each workhorse environment. Record the loaded version and activation in the task evidence. A path on the Lead's machine does not establish activation elsewhere.
+Check and activate these three skills in the execution environment before coding (`effect-ts` was removed under `D05`):
 
-| Skill | Supplied location | Required application |
+| Skill | Local location (Lead reference) | Required application |
 |---|---|---|
-| UB-mode | /Users/macbook/.codex/skills/ub-mode/SKILL.md | Behavior-first checks, pure boundaries, readable types, root-cause fixes, and evidence. |
-| Ponytail | /Users/macbook/.codex/plugins/cache/ponytail/ponytail/5.3.3/skills/ponytail/SKILL.md | Activate Ultra for coding. Question unnecessary work and keep the smallest complete change. |
-| TypeScript best practices | /Users/macbook/.codex/plugins/cache/pstack-claude/pstack/0.9.143/skills/typescript-best-practices/SKILL.md | Read Type System Discipline first. Use safe variants, exhaustive handling, and boundary narrowing. |
-| effect-ts | /Users/macbook/.agents/skills/effect-ts/SKILL.md | Install Effect only at authorized setup. Read the installed Effect guide before using its APIs. |
+| `UB-mode` | `/Users/macbook/.codex/skills/ub-mode/SKILL.md` (or Antigravity `ub-mode`) | Behavior-first tests, pure boundaries, readable types, root-cause fixes, and real command evidence. |
+| `Ponytail` | `/Users/macbook/.gemini/config/plugins/ponytail/skills/ponytail/SKILL.md` | Activate **Ultra** for coding. Push back on bloat and keep the smallest complete change. |
+| `TypeScript best practices` | `/Users/macbook/.gemini/config/plugins/pstack/skills/typescript-best-practices/SKILL.md` | Apply Type System Discipline first: safe variants, exhaustive branches, and boundary narrowing. |
 
-The earlier session found Ponytail and UB-mode files for Codex and Antigravity. Activation and all four skills in each future worker remain unverified. Crapper, Dryer, and Mutator were unavailable in the earlier tool inventory. The user approved project verification gates instead of mandatory auxiliary tools. Keep an action/reason summary in task evidence and the bounded checkpoint. Automatic push instructions do not override authorization.
+If a teammate's laptop lacks a local skill plugin, warn once in the task output and apply the core rules in [AGENTS.md](../AGENTS.md#workhorse-rules) instead of blocking progress.
 
 ## Dispatch checklist
 
-1. Check phase authorization and the decisions for the requested action. Use `FOR-DEVS.md` for handoffs. Apply the cross-developer dependency rule in [AGENTS.md](../AGENTS.md).
-2. Read its requirements, ownership, inputs, outputs, and acceptance checks from `docs/PLAN.md` and `FOR-DEVS.md`. Strictly ignore `<FOLDER_NAME_UPPERCASE>.md` folder guides unless the user explicitly instructs otherwise.
-3. Verify the selected model and four required skills in that execution environment.
-4. Activate the required skills and record their names, versions, and limitations.
-5. Use an isolated branch/worktree if supported and authorized. Otherwise serialize writers.
-6. Assign only the owned files. Lock shared contracts before parallel tasks begin.
-7. Write the file-comment pseudocode, review the behavior, and write the failing behavior check.
-8. Implement and verify the task. Prune comments to important concepts. Do not read or edit `<FOLDER_NAME_UPPERCASE>.md` guides unless explicitly instructed by the user or during an authorized documentation sync.
-9. Return changed paths, checks and results, observed limitations, and the candidate revision or hashes (plus any explicitly requested folder-guide updates).
-10. The active lead coordinates review and integration. The designated checkpoint writer updates the checkpoint after verification.
+1. Check the per-task dependency gate in [FOR-DEVS.md](../FOR-DEVS.md#per-task-dependency-gates) and apply the cross-developer dependency rule in [AGENTS.md](../AGENTS.md).
+2. Read the task contract, file ownership, and acceptance checks from [PLAN.md](PLAN.md) and [MODULES.md](MODULES.md).
+3. Verify `Neon` or `Hydrogen` assignment and check the three required skills (warn-and-fallback to `AGENTS.md` if missing locally).
+4. Create a short-lived task branch from `origin/dev` (for example, `feat/t01-scaffold`).
+5. Run commands inside Docker (`docker compose run --rm app npm run ...`) or host `npm` (`Node >= 22`) after running `setup for dev A/B/C/D`.
+6. Write short ASD-STE100 pseudocode comments first, write failing behavior tests, then implement and prune obvious comments while retaining key invariants.
+7. Open a PR to `dev`, obtain one teammate review (`R1`–`R14` for engine PRs), merge, and notify the next task owner.
 
-Do not let a workhorse edit another task's contracts, central documents, or brain files. Report integration conflicts to the active lead. A worker may recommend a design change. The user retains decision authority.
+Workhorses edit only their assigned task files and never modify central docs (`docs/`, `brain/`, `FOR-DEVS.md`) independently. Report conflicts to the Lead (**Neon**).
 
 ## Controlled-language file workflow
 
-Write comments as short imperative steps. Use one action per sentence. Keep technical identifiers exact. Use the same term for the same concept. Use positive instructions when possible. Review the prose manually against the ASD-STE100 writing target. Do not claim certified compliance without a suitable review.
-
-Example draft pseudocode for the validator follows.
+Write comments as short imperative steps. Use one action per sentence. Keep technical identifiers exact. Use positive instructions where possible.
 
 ```text
 Read one operation.
@@ -62,22 +49,14 @@ Complete each forced ε move before the next operation.
 Stop when the state reaches qreject.
 ```
 
-After verification, retain the ε-ordering and rejection invariants if the code needs them. Remove line-by-line descriptions that repeat readable code. Review variable names, nesting, and the number of files needed to follow one command.
-
-Under `D12` in [DECISIONS.md](DECISIONS.md) and [AGENTS.md](../AGENTS.md), every tracked project folder maintains a human-only `<FOLDER_NAME_UPPERCASE>.md` guide written in ASD-STE100 controlled English (`Purpose`, `Files in this folder` plus `Subfolders` where present, `Connections to outside folders`, and `Workflow pseudocode (ASD-STE100)`). AI agents strictly ignore these files by default to save context tokens, and update them only when explicitly instructed by the user or during an authorized documentation sync.
+After verification, keep invariants (for example, `B`-boundary stop, ε ordering, `GSAP` context cleanup, `Monaco` worker isolation) and remove redundant step-by-step comments.
 
 ## Brain maintenance
 
-`brain/BRAIN.md` is the human-only static folder guide for `brain/` (ignored by AI agents unless instructed), while `brain/PHASE.md` and `brain/TRACKER.md` remain the only two operational live-state files. TRACKER.md is a checkpoint, not an unlimited action log. Keep it at 200 lines or fewer and 400 words or fewer. Include the current phase/status, last verified action, next authorized action, blockers, and relevant task/revision references. Keep the latest completed evidence concise. Put durable details in the task or verification record before compacting.
-
-PHASE.md contains only the current major phase, its smaller steps, evidence references, and an exit checklist. When a phase passes, the designated checkpoint writer records its evidence in VERIFICATION.md or PLAN.md, then replaces PHASE.md with the next phase's checklist. Preserve approval references in DECISIONS.md. Do not mark a phase complete from generated code alone.
-
-## Repository operations
-
-During workflow and handoff design, commit authorized planning edits directly to `dev`. For implementation, use the [task branch and handoff procedure](../FOR-DEVS.md#start-and-hand-off-a-task). Target `dev` for task PRs and `main` for the verified release.
+`brain/PHASE.md` and `brain/TRACKER.md` are the two live operational files. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer, summarizing current phase, last verified action, next authorized action, open risks, and references. `brain/PHASE.md` tracks only the active milestone focus. Update both only via the designated checkpoint writer after verified evidence.
 
 ## Commit and PR messages
 
-Keep each commit focused on one change. Write a short subject with an action verb. Include the task ID when one applies. Example: `T04: Test R14 for each stack top`. Use the body to explain a reason or constraint when the subject needs context.
+Keep each commit focused on one change. Write a short subject with an action verb and task ID when applicable (example: `T04: Test R14 for each stack top`).
 
-Write PR titles and descriptions in ASD-STE100 controlled English. Name the task and the change in the title. In the description, state what changed, why, and which rules it affects. List the checks you ran and their results. Identify pending checks. Attach a screenshot or video for UI changes.
+Write PR titles and descriptions in ASD-STE100 controlled English. Name the task and change in the title. List what changed, why, affected `R1`–`R14` rules, exact Docker/host checks run, and any pending downstream dependency. Attach a screenshot or short video for UI changes.

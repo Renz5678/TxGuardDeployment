@@ -8,9 +8,16 @@ Explain what a feature does and why it matters to the current task. Define an un
 
 In setup briefings and replies about project files, link to [the project file guide](docs/README.md). Its reading order leads to the module index and file contracts.
 
-## Developer briefing
+## Developer setup and briefing
 
-For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-only developer briefing](FOR-DEVS.md#developer-briefing). If the letter is missing or invalid, ask which role to use. Treat the request as an explanation only.
+For `setup for dev A`, `B`, `C`, or `D`, accept either letter case. If the letter is missing or invalid, ask which role to use (`Dev A` Joe The Mark, `Dev B` Ali The Andrei, `Dev C` Renz The Law, or `Dev D` Bea The Goat).
+
+Setup is no longer read-only. Follow [the developer setup and briefing procedure](FOR-DEVS.md#developer-setup-and-briefing):
+
+1. Check `.txguard-setup-done` (ignored by Git). It stores `role`, `status=ok`, and the SHA-256 hashes of `Dockerfile` and `package-lock.json` (when those files exist).
+2. If `.txguard-setup-done` exists with `status=ok`, matches the current role, and matches the current `Dockerfile` and `package-lock.json` hashes (or both files are not created yet), skip Docker and Git bootstrap and print only the concise ASD-STE100 role briefing.
+3. Otherwise, run the safe idempotent Docker and Git bootstrap once. Never discard uncommitted work, force-reset branches, or write `status=ok` when a step fails. Stop and report exact fix steps if Docker or Git fails.
+4. Print the concise ASD-STE100 role briefing (under 250 words) linking to [the project file guide](docs/README.md).
 
 ## Start here
 
@@ -18,57 +25,42 @@ For `setup for dev A`, B, C, or D, accept either letter case. Give the [read-onl
 2. Read `brain/PHASE.md` for the current phase and its exit checklist.
 3. Read the task in `docs/PLAN.md` and its linked requirements and contracts.
 4. Read `TxGuard_Studio_Source_of_Truth_Audited.md` before a formal engine change.
-5. Read `FOR-DEVS.md` before starting or continuing a delegated task to verify its developer assignment and upstream dependencies.
+5. Read `FOR-DEVS.md` before starting or continuing a delegated task to verify its developer assignment and per-task dependencies.
 
 Do not read `brain/history.md` during ordinary startup. Read historical records only to investigate a regression or version-specific decision that current documents and Git references cannot resolve.
 
-Strictly ignore all per-folder `<FOLDER_NAME_UPPERCASE>.md` human guides (each folder's own basename in capital letters, such as `TXGUARD.md`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, `src/engine/ENGINE.md`, and `e2e/E2E.md`) unless the user explicitly instructs you to read, update, or verify them. Do not open, search inside, or load them during ordinary startup, exploration, planning, coding, or review.
-
 ## Authority
 
-The user approves product requirements, architecture, technology, and scope changes. Record options, trade-offs, recommendations, status, and an explicit approval reference in `docs/DECISIONS.md`. Agents cannot turn a recommendation or silence into approval.
+The user team approves product requirements, architecture, technology, and scope changes. Record options, trade-offs, recommendations, status, and an approval reference in `docs/DECISIONS.md`. Agents cannot turn a recommendation or silence into approval.
 
-Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. The current authorization covers planning documents, the directory scaffold, per-folder `<FOLDER_NAME_UPPERCASE>.md` human guides, `FOR-DEVS.md`, and Phase P1 (`T01` scaffold, package installation, and shared engine contracts on a task branch via PR to `dev`). Later phases (`P2`–`P5`) and release actions require their phase-gate authorization.
+Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. Balanced decisions `D01`–`D13` (with `D05` and `D12` retired) and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Downstream tasks follow the per-task dependency gates in `FOR-DEVS.md`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
+
+## Documentation set
+
+`docs/README.md`, `docs/`, `FOR-DEVS.md`, and planned root `README.md` form the single documentation set. The 21 per-folder `<FOLDER_NAME_UPPERCASE>.md` guides were deleted under `D12`. Do not recreate them.
 
 ## Workhorse rules
 
-Before coding, read and activate UB-mode, Ponytail Ultra, TypeScript best practices, and effect-ts in the execution environment. Verify actual model and skill availability. Report a missing skill before dependent coding. Use the locations and dispatch checklist in `docs/WORKFLOW.md`.
+Before coding, check and activate `UB-mode`, `Ponytail` Ultra, and `TypeScript best practices` in the execution environment (`effect-ts` is removed under `D05`). If a local skill plugin is unavailable on a teammate's machine, warn once in the task output and follow the core coding rules below instead of blocking work. Use the checklist in `docs/WORKFLOW.md`.
 
-For each new code file, write a short file comment with pseudocode before implementation. Use ASD-STE100 controlled English for explanatory comments. Use short imperative sentences and exact technical identifiers. After verification, retain only comments that explain an important invariant, ordering constraint, or reason. Keep code readable with descriptive names and direct control flow.
+Core coding rules when coding directly or falling back:
 
-Apply Type System Discipline before TypeScript best practices. Validate external data once at its boundary. Use discriminated unions and exhaustive branches. Keep the automaton pure. Correctness, approved requirements, accessibility, and mandatory tests take priority over simplification.
-
-## Folder documentation rule (strict)
-
-Every tracked project folder MUST contain a `<FOLDER_NAME_UPPERCASE>.md` file named after that folder's own basename in capital letters (for example, `TXGUARD.md` at root `TxGuard/`, `brain/BRAIN.md`, `docs/DOCS.md`, `src/SRC.md`, `src/engine/ENGINE.md`, and `e2e/E2E.md`). Exclude generated, dependency, VCS, and unapproved host folders (`.git/`, `node_modules/`, `dist/`, `coverage/`, `playwright-report/`, `test-results/`, and conditional `.github/` before host approval). Keep `docs/README.md` as the concise documentation index.
-
-Each `<FOLDER_NAME_UPPERCASE>.md` file MUST use ASD-STE100 controlled English for human readers and MUST include these sections:
-
-1. `## Purpose` explaining what belongs and what does not belong in the folder.
-2. `## Files in this folder` (and `## Subfolders` when child project folders exist) listing status, task owner, and role for each entry.
-3. `## Connections to outside folders` detailing inbound inputs, outbound calls or outputs, and boundary rules.
-4. `## Workflow pseudocode (ASD-STE100)` showing how files in the folder work together and connect to outside folders.
-
-These `<FOLDER_NAME_UPPERCASE>.md` files exist strictly for human readability and task onboarding. AI agents MUST strictly ignore them by default and MUST NOT read, glob-load, or inspect them unless the user explicitly instructs the agent to read, update, or verify them, so they do not consume extra context tokens.
-
-Agents rely on `brain/TRACKER.md`, `brain/PHASE.md`, `docs/PLAN.md`, `docs/MODULES.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, and `TxGuard_Studio_Source_of_Truth_Audited.md` instead. Do not automatically read or edit `<FOLDER_NAME_UPPERCASE>.md` files during ordinary coding tasks. Update them only when the user explicitly instructs a folder-guide update or during an explicitly authorized documentation sync. Do not claim certified ASD-STE100 compliance.
+- Write a short file comment with pseudocode in ASD-STE100 controlled English before implementation. After verification, retain only comments that explain an important invariant, ordering constraint, or reason.
+- Apply Type System Discipline before TypeScript best practices: use discriminated unions, exhaustive branches, and boundary validation. Keep `src/engine/` 100% pure TypeScript with zero UI, DOM, timer, or network imports.
+- Apply Ponytail Ultra: write the smallest complete change that passes real behavior tests (`tokenize`, `validate`, direct `R1`–`R14` transitions, and component/E2E workflows). Keep `GSAP` `gsap.context()` cleanup and `prefers-reduced-motion` handling in `StackView.tsx`, and keep `Monaco` offline workers + accessible text summary in `SequenceEditor.tsx`.
 
 ## Cross-developer dependency rule (strict)
 
-Check the requested action against the phase authorization, developer assignments, and task contract. If another developer's input is missing, stop the action that needs it. Name the blocked action, task, owner, and missing evidence or approval. Continue authorized independent work. A dependency for final acceptance blocks acceptance only. Never claim integration with a substitute implementation.
-
-## Effect guidance
-
-The approved plan uses the Effect TypeScript library at external-data boundaries. Before writing Effect code, read `node_modules/effect/AGENTS.md` completely. Follow its links when required. Search `node_modules/effect/src` for APIs that the guide does not cover. If the installed package lacks the guide, report the mismatch and obtain compatible guidance before dependent work.
+Check the requested action against the active authorization, developer assignments, and per-task dependency gates in `FOR-DEVS.md`. If another developer's prerequisite contract is missing, stop the action that needs it. Name the blocked action, task, owner, and missing PR or input. Continue authorized independent work. A dependency for final acceptance blocks acceptance only. Never claim integration with a substitute implementation.
 
 ## Ownership and checkpoints
 
-Work within the assigned file ownership. Use isolated branches or worktrees when available. Report conflicts to the active lead. Workhorses must not modify central planning documents or merge conflicting changes independently.
+Work within assigned file ownership. Use task branches from `origin/dev` (`feat/...`). Report conflicts to the active lead (**Neon**). Workhorses must not modify central planning documents or merge conflicting changes independently.
 
-Only the designated checkpoint writer updates the brain files after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current phase. Use the team phase gate in FOR-DEVS.md before dispatch. Keep the complete roadmap in `docs/PLAN.md`.
+Only the designated checkpoint writer updates `brain/TRACKER.md` and `brain/PHASE.md` after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current active focus. Keep the complete roadmap in `docs/PLAN.md`.
 
-Use the engine and release audit gates in `docs/VERIFICATION.md`. Retain teammate approval. Record actual reviewer identities. Every audit must identify unnecessary workflow or abstraction.
+Use the `M1` and `M2` Neon audits and teammate PR reviews in `docs/VERIFICATION.md` (`Astra` dual audits and Codex/OpenAI services are optional/removed under `D03`). Retain teammate approval and record actual reviewer identities.
 
 ## Agent skills
 
-Use ask-matt to select a planning flow. Use the local task headings in `docs/PLAN.md` as the custom issue tracker. Task contracts are approved under D10; each phase requires phase-gate authorization before dispatch. `docs/WORKFLOW.md` records the adaptation from setup, to-spec, and to-tickets. Use `docs/GLOSSARY.md` for domain terms and `docs/DECISIONS.md` for decisions. Keep one source for each fact.
+Use `docs/PLAN.md` task headings as the local issue tracker. Task contracts are approved under `D10`; per-task gates in `FOR-DEVS.md` control task readiness. `docs/WORKFLOW.md` records routing and commit rules. Use `docs/GLOSSARY.md` for domain terms and `docs/DECISIONS.md` for decisions. Keep one source for each fact.

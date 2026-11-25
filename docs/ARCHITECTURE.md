@@ -1,75 +1,70 @@
-# Proposed system architecture
+# System architecture
 
-Status is APPROVED under D01, D02, D05, and D10; implementation begins with Phase P1 (T01).
+Status is APPROVED under `D01`, `D02`, `D05` (dropped Effect), `D08`, `D10`, and `D11` on 25 November 2026; implementation begins with Phase `P1` (`T01`).
 
 ## Components and dependency direction
 
 ```mermaid
 flowchart TD
-    Text[Editor text] --> Parse[Pure tokenizer]
-    Parse -->|Operations| Engine[Pure DPDA validator]
+    Text[Monaco editor text] --> Parse[Pure tokenizer]
+    Parse -->|Operations| Cap[1,000-op boundary check]
+    Cap -->|Within limit| Engine[Pure DPDA validator]
+    Cap -->|Exceeded| Limit[Application limit feedback]
     Parse -->|Diagnostics| Result[Result panel]
     Engine --> Run[Immutable result and transition trace]
     Run --> Store[Zustand controller and selected frame]
-    Store --> Views[Stack, state diagram, trace, editor highlight]
+    Store --> Views[GSAP Stack, Inline SVG diagram, Trace, Editor highlight]
     Run --> Result
-    JSON[Bundled examples JSON] --> Decode[Effect Schema boundary]
-    Decode --> Text
+    Samples[Typed examples in examples.ts] --> Text
 ```
 
-The React app runs in the browser. Vite produces static assets. Each input run is deterministic. The engine imports domain types, fixed configuration, stack operations, and transition logic. UI, DOM, timers, networking, and Effect remain outside the formal engine.
+The React app runs in the browser. Vite produces static assets. Each input run is deterministic. `src/engine/` imports only domain types, fixed configuration (`ID = {a,b,c,d,e}`), stack operations, and transition logic. UI, DOM, timers, GSAP, Monaco, and network code stay outside the formal engine.
 
-The tokenizer converts text into operations. The validator accepts typed operations. The controller calls these public entry points. Views receive the selected snapshot and callbacks. Only the controller changes playback position. A separate result summary describes the completed run.
+The tokenizer converts editor text into operations. `simulationStore.ts` enforces the `1,000`-operation boundary cap (`D08`), calls `validate(operations)`, stores the single completed result, and selects `SimulationFrame`. Views read the selected snapshot and invoke store callbacks.
 
 ## Public contracts
 
-Use source §6.2 as the field reference. The proposed API is `tokenize(source) -> ParseOutcome` and `validate(operations) -> ValidationResult`. Expose these through the engine index. A one-transition function supports rule tests, including direct R14 tests. Its result includes the rule, next state, stack, and whether input was consumed. A disabled transition is distinct from a rejecting transition because δ is partial.
+Use source §6.2 field names: `tokenize(source) -> ParseOutcome`, `validate(operations) -> ValidationResult`, and `stepTransition(config, inputOrEpsilon) -> TransitionStepResult`. Expose these from `src/engine/index.ts`. Export `SimulationFrame` and panel callback interfaces from `src/stores/types.ts` (`T01`).
 
-Operations carry `kind`, the required identifier for named operations, `line`, `raw`, and `index`. Stack symbols and states use discriminated unions. Search states carry the target identifier. Every trace event carries its rule, step, input or null, consumed-input flag, triggering line, and before/after snapshots.
+Operations carry `kind`, required `id` on named operations, 1-based physical `line`, `raw`, and 0-based `index`. Stack symbols and states use discriminated unions. Search states carry the concrete target identifier (`qRB(x)` / `qRL(x)`). Every `TransitionEvent` carries 1-based `step`, `rule`, `input` or `null`, `consumedInput`, triggering physical `line`, and before/after stack snapshots.
 
-Refine the illustrative ValidationResult into accepted and rejected variants when contracts are approved. Accepted results require closure and a null rejection. Rejected results require the rejecting rule/line and a null closure. Preserve the source field names. Keep parse diagnostics outside this type. This prevents combinations that contradict the verdict.
-
-Use readonly domain records and stack arrays. Copy snapshot arrays before later transitions can change them. A shared immutable symbol can be reused. A snapshot must remain identical after the next event or a new run. Tests verify this property.
+`ValidationResult` uses discriminated variants: `ACCEPTED` (`CLOSED` for `[Z₀]` or `OPEN_SCOPES` otherwise, null rejection) and `REJECTED` (rejecting rule, physical line, remaining stack, null closure). Keep parse diagnostics separate in `ParseOutcome`. Copy stack snapshots before later transitions mutate arrays so earlier frames stay immutable across future steps and new runs.
 
 ## Run and playback flow
 
-1. Stop active playback when the source changes.
+1. Stop active playback when source text changes or an example loads.
 2. Clear the previous trace, result, and editor diagnostics.
-3. Check approved application limits, then tokenize the full source.
-4. Show input diagnostics if parsing fails.
-5. Validate all operations and exhaust each forced ε search before the next input.
-6. Store the completed result once. Select frame 0.
-7. Render every run view from the same selected frame.
+3. Tokenize the full source (`INPUT ERROR` if any line is malformed).
+4. Enforce the `1,000`-operation cap (`APPLICATION LIMIT` if `operations.length > 1000`; keeps pushed stack frames `<= 1,000` and total symbols `<= 1,001`).
+5. Validate all operations and exhaust every forced ε search before the next input.
+6. Store the completed result once and select Frame `0`.
+7. Render every run view from the same selected `SimulationFrame`.
 
-Frame 0 contains q₀ and [Z₀]. Frame k for k greater than zero renders event k−1 after-state and after-stack. An N-event run has N+1 frames. The overall verdict can be rejected while the selected frame is an earlier normal state. Label both concepts explicitly.
+Frame `0` contains `q₀` and `[Z₀]` (`event = null`). Frame `k` (`k > 0`) renders `trace[k - 1]` after-state and after-stack. An `N`-event run has `N + 1` frames. The overall verdict can be `REJECTED` while the selected frame is an earlier normal state; label both distinctly.
 
-Next statement groups events by triggering physical line. From frame 0 it selects the end of the first statement. From inside a statement it selects the end of that statement. From the last event of a statement it selects the end of the next statement. At the final frame it stops. Previous and Reset select recorded frames. A single playback timer advances the selected frame and is disposed on pause, edit, unmount, or completion.
+`nextStatement` groups events by triggering physical `line`. From Frame `0` it selects the end of the first statement; inside a statement it selects the end of that statement; at statement end it selects the end of the next statement; at the final frame it stops. One playback interval timer advances frames and is disposed on pause, edit, load, unmount, or completion.
 
 ## Formal behavior and failures
 
-BEGIN pushes B. SAVE requires an open scope. COMMIT requires a top B. Rollback retains its target. Release removes its target. Both searches stop at B or Z₀ and resolve the nearest matching name. Source §3.2 remains the exact transition reference.
+`BEGIN` pushes `B`. `SAVE` requires an active scope (`R2b` rejects on `Z₀`). `COMMIT` requires a top `B`. `ROLLBACK(x)` retains the nearest `S(x)`. `RELEASE(x)` removes the nearest `S(x)`. Both ε searches stop at `B` or `Z₀`. Normal validation ends at the first rejection, preserving partial pops. `R14` remains directly testable in `qreject` on real input (no ε move).
 
-Normal validation stops at the first rejection. Already-popped savepoints stay removed. R14 remains implemented and directly testable as an input-consuming absorbing transition. The diagram includes it. The normal trace ends before later trap consumption.
+`INPUT ERROR`, `APPLICATION LIMIT`, and `SOFTWARE ERROR` stay strictly distinct from formal DPDA `REJECTED` verdicts. Treat user input as plain text; never execute it or inject unsanitized HTML.
 
-Malformed input produces INPUT ERROR. A defensive cap produces APPLICATION LIMIT. An internal invariant failure or invalid bundled catalogue produces SOFTWARE ERROR. The UI must not convert these conditions into a formal REJECTED verdict. Render input as text and keep runtime diagnostics out of the editor language.
-
-## Technology trade-offs
+## Technology choices
 
 | Choice | Purpose | Cost or constraint |
 |---|---|---|
-| React, Vite, strict TypeScript | One static workspace and explicit domain contracts | Version compatibility and a locked runtime must be checked at setup. |
-| Monaco | Source lines and editor diagnostics | Bundle editor workers locally and provide readable diagnostic text. |
-| React Flow | State diagram and rule highlighting | Keep edges readable. Provide a complete accessible rule table. |
-| Zustand | One selected frame and run controller | Store authoritative run data once. Derive per-panel views. |
-| Effect Schema | Decode external example JSON once | Derive catalogue types from schema. Avoid a second parser for commands. |
-| Tailwind and shadcn/ui | Responsive layout and accessible controls | Add only used primitives. Check keyboard behavior in the real page. |
-| Motion | Snapshot-driven push/pop transitions | Respect reduced motion. Preserve text explanations. |
-| Vitest, Testing Library, Playwright | Engine, component, and real-browser evidence | Keep tests at stable behavior boundaries. |
-
-Bundled example data is the approved external-data boundary for Effect under D05 and D10. Define only the catalogue shape needed by the UI. Domain rules continue through the tokenizer and validator. Typed constants are an alternative catalogue format. The user approved the boundary-only policy. A broader Effect runtime would add concepts without improving these synchronous rule checks.
+| React + Vite + strict TypeScript | Static offline classroom workspace & exact domain types | Verify strict TS across engine and UI (`T01`). |
+| Monaco (`SequenceEditor.tsx`) | Line-numbered editor and inline diagnostics | Bundle workers locally in Vite (`T06`) and keep an accessible summary outside Monaco. |
+| Inline `<svg>` (`StateDiagram.tsx`) | Textbook DPDA diagram (`q₀` double circle, active rule/target, `R14`) | Fixed layout avoids `React Flow` sizing overhead while keeping exact labels. |
+| Zustand (`simulationStore.ts`) | Single authoritative trace & `SimulationFrame` controller | Keep timers outside immutable engine trace data (`T07`). |
+| Plain HTML + Tailwind | Accessible controls, buttons, and layout | Drop `shadcn/ui` wrapper boilerplate (`D02`). |
+| GSAP (`StackView.tsx`) | Push/pop stack frame transitions | Clean up with `gsap.context()` on rapid seek/unmount and bypass under `prefers-reduced-motion` (`T08`). |
+| Typed `src/data/examples.ts` | Curated sample catalogue (`D05`) | Plain `readonly` TypeScript constants; zero `effect` dependency. |
+| Vitest + Testing Library + Playwright (Docker) | Engine, component, and offline browser verification | Unified in one Playwright + Node `22` LTS Docker image (`T01`, `T11`). |
 
 ## Performance and reproducibility
 
-Full-stack snapshots can require O(T × D) time and memory for T transitions and depth D. Keep the first implementation simple and measure it. Every search either removes a savepoint or exits to q₀/qreject, which gives a finite termination argument for finite input. Repeated successful rollbacks can include non-popping ε moves.
+Full-stack snapshots use `O(T × D)` time and memory for `T` transitions and stack depth `D`. Because every rule in `R1`–`R14` pushes at most one symbol, checking `operations.length <= 1000` at the boundary guarantees `<= 1,000` pushed frames (`<= 1,001` stack symbols including `Z₀`). This preserves a 100% pure DPDA engine while protecting browser memory. Verify smooth 100-statement navigation in `T10`.
 
-Use one package manager and lockfile after D11. Bundle Monaco workers and all runtime assets locally. Avoid runtime font/CDN requirements. Verify the built static site from a local server with external requests blocked. Hosting configuration depends on a separately approved target.
+Use the shared Docker Playwright + Node `22` LTS container (`docker compose run --rm app ...`) as the primary team environment (`D11`), with host `npm` (`package-lock.json`, `Node >= 22`) as an offline classroom fallback. Bundle Monaco workers and all CSS/assets locally with zero runtime CDN calls.

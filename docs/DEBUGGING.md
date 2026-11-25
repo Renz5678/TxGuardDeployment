@@ -2,36 +2,36 @@
 
 ## Current record
 
-There is no implemented application to diagnose. No runtime bug is asserted. The proposal-version conflict is a documented source discrepancy under D09. Anticipated risks are listed below.
+There is no implemented application to diagnose yet. The proposal-version conflict remains tracked under `D09`. Anticipated technical risks under the balanced stack (`Monaco`, inline `<svg>`, `GSAP`, Docker Playwright, `1,000`-op cap) are listed below.
 
 ## Debugging procedure
 
-1. Record the exact source, fixture ID, runtime, and candidate revision or hashes.
-2. Reproduce the failure through tokenize/validate or the normal application entry.
-3. Identify the first differing rule, state, stack, physical line, or selected frame.
-4. Compare that configuration with the formal transition table.
-5. Add a failing behavior check for the verified defect.
-6. Fix the first incorrect operation in the shared owner module.
-7. Run the relevant rule, integration, and browser checks.
-8. Record the observed cause, change, and verification evidence.
+1. Record the exact source input, fixture ID, environment (Docker container or host `Node >= 22`), and candidate commit hash.
+2. Reproduce the failure through `tokenize`/`validate` or the integrated app entry (`App.tsx`).
+3. Identify the first differing rule, state, stack, physical line, or selected `SimulationFrame`.
+4. Compare that configuration with the formal transition table in `TxGuard_Studio_Source_of_Truth_Audited.md`.
+5. Add a failing behavior test for the verified defect.
+6. Fix the root cause once in the owning module.
+7. Run the relevant unit, integration, and Docker Playwright checks.
+8. Record the cause, fix commit, and test evidence.
 
-For a UI mismatch, compare the final verdict with the selected frame first. Verify that the panels use the same frame index. For an ε line mismatch, check the initiating operation's physical line. For a delayed playback change after editing, inspect timer cleanup and run invalidation.
+For a UI mismatch, compare the final verdict with `SimulationFrame.frameIndex` first and check that all panels read the same store snapshot. For an ε line mismatch, check the initiating operation's physical line. For delayed playback after editing, check interval timer disposal.
 
 ## Anticipated technical risks
 
 | Risk | Check or mitigation | Task |
 |---|---|---|
-| SAVE rule copied from the conflicting PDF | Keep R2b/G04 and gate academic claims on D09. | T04, M1 |
-| ε moves hidden inside one input event | Assert full G08/G09 event paths. | T05 |
-| Search restores discarded frames on rejection | Check G11/G12 snapshots and final stack. | T05 |
-| Open scopes shown as a failure | Check G02/G15 result language. | T06 |
-| Source line confused with frame or token index | Include blank lines and multiple ε events in tests. | T03, T05, T07 |
-| Multiple stores or mutable snapshots disagree | Select one immutable run frame for every view. | T07, T10 |
-| Monaco workers or fonts depend on internet access | Block external requests against the production build. | T01, T11 |
-| Snapshot copies grow too large | Measure O(T × D) storage and approve application limits. | T10, T11 |
-| Effect spreads through pure rule code | Review dependency direction and the agreed schema boundary. | M1, M2 |
-| Agent process creates more work than the app | Review handoffs, duplicate records, and unused helpers at both milestones. | M1, M2 |
+| `SAVE` rule copied from conflicting 17-page PDF | Keep `R2b`/`G04` per audited v1.0.1 and reconcile `D09` with the instructor. | T04, M1 |
+| ε moves hidden inside one input event | Assert full `G08`/`G09` event paths. | T05 |
+| Search restores discarded frames on rejection | Check `G11`/`G12` snapshots and final remaining stack. | T05 |
+| Open scopes shown as a failure | Check `G02`/`G15` status and informational counts. | T06 |
+| Source line confused with frame or token index | Include blank lines and multi-ε runs in tests. | T03, T05, T07 |
+| Multiple stores or mutable snapshots disagree | Derive every view from one `SimulationFrame` and copy stack arrays. | T07, T10 |
+| Monaco workers or fonts require network access | Bundle Monaco workers locally in Vite and verify with requests blocked. | T06, T11b |
+| `GSAP` leaves stale tweens on rapid seek or ignores reduced motion | Wrap animations in `gsap.context()` cleanup and bypass under `prefers-reduced-motion`. | T08, M2 |
+| `1,000`-op cap mislabeled or 100-stmt playback lags | Test `999`/`1,000`/`1,001` (`APPLICATION LIMIT` distinct from `REJECTED`) and verify 100-statement navigation. | T07, T10, T11b |
+| Docker image build or host Node version mismatch | Pin Playwright + Node `22` LTS in `Dockerfile` and test host `npm` fallback (`Node >= 22`). | T01, T11b |
 
 ## Verified bug entry format
 
-When a defect is reproduced, record its ID, observed behavior, affected requirement, exact reproduction, first incorrect configuration, root cause, changed paths, regression test, and passing evidence. Link its fixing revision when available. Add a lesson only after the verification confirms it.
+When a defect is reproduced, record its ID, observed behavior, affected requirement, exact reproduction, first incorrect configuration, root cause, changed files, regression test, and passing check output.

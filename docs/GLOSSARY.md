@@ -57,3 +57,11 @@ The one-based line position in the original editor text, including blank lines.
 ## Bottom-to-top stack
 
 The stack order with Z₀ at the left and the top at the right.
+
+## Application limit
+
+A defensive runtime bound (1,000 operations at the input boundary, which keeps pushed stack frames at or below 1,000) that protects browser responsiveness. It is distinct from a formal DPDA rejection because the theoretical stack is unbounded.
+
+## Software error
+
+An unexpected internal invariant violation or unrecoverable application failure. It is reported separately from Input error, Application limit, and formal Rejected verdicts.
