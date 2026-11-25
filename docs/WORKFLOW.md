@@ -30,7 +30,7 @@ If a teammate's laptop lacks a local skill plugin, warn once in the task output 
 1. Check the per-task dependency gate in [FOR-DEVS.md](../FOR-DEVS.md#per-task-dependency-gates) and apply the cross-developer dependency rule in [AGENTS.md](../AGENTS.md).
 2. Read the task contract, file ownership, and acceptance checks from [PLAN.md](PLAN.md) and [MODULES.md](MODULES.md).
 3. Verify `Neon` or `Hydrogen` assignment and check the three required skills (warn-and-fallback to `AGENTS.md` if missing locally).
-4. Create a short-lived task branch from `origin/dev` (for example, `feat/t01-scaffold`).
+4. Create one fresh branch per task from latest `origin/dev` using `<dev>-v1-<TaskID>` (`jm`, `ali`, `renz`, or `bea`; example: `jm-v1-T01`). Never commit directly to `dev` or `main`, and never reuse one branch across two tasks (for example, keep `bea-v1-T08` and `bea-v1-T09` separate).
 5. Run commands inside Docker (`docker compose run --rm app npm run ...`) or host `npm` (`Node >= 22`) after running `setup for dev A/B/C/D`.
 6. Write short ASD-STE100 pseudocode comments first, write failing behavior tests, then implement and prune obvious comments while retaining key invariants.
 7. Open a PR to `dev`, obtain one teammate review (`R1`–`R14` for engine PRs), merge, and notify the next task owner.

@@ -4,12 +4,12 @@ Open the project on `dev`. In the agent chat, run `setup for dev A` (or `B`, `C`
 
 ## Team roster
 
-| Role | Member | Model | Owned tasks |
-|---|---|---|---|
-| **Dev A** | **Joe The Mark** (Joemarc Jr. D. Castillo) | Neon | `T01` → `T05` → `T11b` |
-| **Dev B** | **Ali The Andrei** (Ali L. Tanting) | Neon | `T03` → `T06` → `T10` |
-| **Dev C** | **Renz The Law** (Lawrenz Matthew Garcia) | Neon | `T04` → `T07` → `T11a` |
-| **Dev D** | **Bea The Goat** (Beatrice R. Carag) | **Hydrogen only** | `T02` → `T08` → `T09` |
+| Role | Member | Branch handle | Model | Owned tasks |
+|---|---|---|---|---|
+| **Dev A** | **Joe The Mark** (Joemarc Jr. D. Castillo) | `jm` | Neon | `T01` → `T05` → `T11b` |
+| **Dev B** | **Ali The Andrei** (Ali L. Tanting) | `ali` | Neon | `T03` → `T06` → `T10` |
+| **Dev C** | **Renz The Law** (Lawrenz Matthew Garcia) | `renz` | Neon | `T04` → `T07` → `T11a` |
+| **Dev D** | **Bea The Goat** (Beatrice R. Carag) | `bea` | **Hydrogen only** | `T02` → `T08` → `T09` |
 
 `Dev D` owns **Hydrogen-only** tasks (`T02`, `T08`, `T09`). Codex and OpenAI-related services are optional under `D03`.
 
@@ -31,7 +31,7 @@ Setup is no longer read-only. When a teammate sends `setup for dev A/B/C/D`:
    1. Name active phase/checkpoint (`brain/PHASE.md`, `brain/TRACKER.md`) and active lead (**Neon**).
    2. List the developer's 3 tasks in order, highlighting the next task, deliverables, owned files, and required inputs.
    3. State what the developer can do today based on merged PRs in `dev`, separating start conditions from final acceptance dependencies.
-   4. State verification commands (Docker primary + host `npm` fallback), skill status (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices` — warn-and-fallback to `AGENTS.md`), and task-branch PR instructions.
+   4. State verification commands (Docker primary + host `npm` fallback), skill status (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices` — warn-and-fallback to `AGENTS.md`), and one-branch-per-task PR instructions (`<dev>-v1-<TaskID>`, never commit directly to `dev` or `main`, never reuse a branch across two tasks).
    5. End with the 1-sentence handoff message to send after merging the next PR.
 
 ## Per-task dependency gates
@@ -80,7 +80,7 @@ flowchart LR
 For coding tasks, check the three [required skills](docs/WORKFLOW.md#required-skills) (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`). If a skill plugin is missing on your machine, note the warning once and apply the core rules in [AGENTS.md](AGENTS.md#workhorse-rules). Follow the [commit and PR message rules](docs/WORKFLOW.md#commit-and-pr-messages).
 
 1. Check your task's prerequisite PRs in `dev`.
-2. Create a short-lived branch from latest `origin/dev` (for example, `feat/t01-scaffold`).
+2. Create one fresh branch per task from latest `origin/dev` using `<dev>-v1-<TaskID>` (`jm`, `ali`, `renz`, or `bea`; examples: `jm-v1-T01`, `bea-v1-T02`, `ali-v1-T03`, `renz-v1-T04`; increment to `v2` only for a clean retry of the same task). Never commit directly to `dev` or `main`, and never reuse or combine one branch across two tasks (for example, keep `bea-v1-T08` and `bea-v1-T09` on separate branches).
 3. Run tests and builds inside Docker (`docker compose run --rm app npm run ...`) or host `npm` (`Node >= 22`) if Docker is unavailable offline.
 4. Open one PR to `dev`. List changes, affected `R1`–`R14` rules, and test results. Attach a screenshot or recording for UI changes.
 5. Obtain one teammate PR review and passing checks. For engine changes, the reviewer verifies affected `R1`–`R14` rules against `TxGuard_Studio_Source_of_Truth_Audited.md`. Re-run checks after conflict fixes.

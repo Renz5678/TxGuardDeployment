@@ -17,7 +17,7 @@ See [FOR-DEVS.md](../FOR-DEVS.md#per-task-dependency-gates) for the per-task dep
 
 ## Common task contract
 
-`T01` (Phase `P1`) is AUTHORIZED for dispatch on a task branch from `origin/dev`. Downstream tasks `T02`–`T11b` start as their per-task gates in [FOR-DEVS.md](../FOR-DEVS.md) clear. Verify `Neon` or `Hydrogen` model assignment and the three core skills (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`, with warn-and-fallback to `AGENTS.md`) at dispatch. A task is complete only after its acceptance criteria pass, one teammate reviews the PR (checking `R1`–`R14` for engine PRs), and the PR merges into `dev`.
+`T01` (Phase `P1`) is AUTHORIZED for dispatch on `jm-v1-T01` from latest `origin/dev`. Every task (`T01`–`T11b`) must use one fresh `<dev>-v1-<TaskID>` branch (`jm`, `ali`, `renz`, `bea`); never commit directly to `dev` or `main`, and never reuse one branch across two tasks. Downstream tasks `T02`–`T11b` start as their per-task gates in [FOR-DEVS.md](../FOR-DEVS.md) clear. Verify `Neon` or `Hydrogen` model assignment and the three core skills (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`, with warn-and-fallback to `AGENTS.md`) at dispatch. A task is complete only after its acceptance criteria pass, one teammate reviews the PR (checking `R1`–`R14` for engine PRs), and the PR merges into `dev`.
 
 Each task starts with per-file pseudocode comments in ASD-STE100 controlled English. Implement only after reviewing input, output, and failure behavior. Prune redundant comments after verification while keeping important invariants. Keep tests at real boundaries (`tokenize`, `validate`, direct `R1`–`R14` transitions, React Testing Library, and Docker Playwright).
 

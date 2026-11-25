@@ -55,7 +55,7 @@ Check the requested action against the active authorization, developer assignmen
 
 ## Ownership and checkpoints
 
-Work within assigned file ownership. Use task branches from `origin/dev` (`feat/...`). Report conflicts to the active lead (**Neon**). Workhorses must not modify central planning documents or merge conflicting changes independently.
+Work within assigned file ownership. Create one fresh task branch per task from latest `origin/dev` using `<dev>-v1-<TaskID>` (`Dev A`: `jm`, `Dev B`: `ali`, `Dev C`: `renz`, `Dev D`: `bea`; example: `jm-v1-T01`). Never commit task changes directly to `dev` or `main`, and never reuse one branch across two tasks (for example, keep `T08` and `T09` on separate branches). Report conflicts to the active lead (**Neon**). Workhorses must not modify central planning documents or merge conflicting changes independently.
 
 Only the designated checkpoint writer updates `brain/TRACKER.md` and `brain/PHASE.md` after checking evidence. Keep `brain/TRACKER.md` at 200 lines or fewer and 400 words or fewer. Replace stale detail with a concise checkpoint. `brain/PHASE.md` contains only the current active focus. Keep the complete roadmap in `docs/PLAN.md`.
 

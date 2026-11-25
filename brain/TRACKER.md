@@ -12,7 +12,7 @@ Updated on 25 November 2026.
 
 ## Next authorized action
 
-Dev A (Joe) creates `feat/t01-scaffold` from `origin/dev`, executes `T01` (Docker, toolchain, engine/store contracts, `test/setup.ts`), and merges a teammate-reviewed PR to `dev` to unblock `T02`–`T05`, `T07`, and `T08`–`T09`.
+Dev A (Joe) creates `jm-v1-T01` from `origin/dev` (one `<dev>-v1-<TaskID>` branch per task; no direct commits to `dev`/`main`, no multi-task branches), executes `T01` (Docker, toolchain, engine/store contracts, `test/setup.ts`), and merges a teammate-reviewed PR to `dev` to unblock `T02`–`T05`, `T07`, and `T08`–`T09`.
 
 ## Open follow-up
 

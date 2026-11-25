@@ -11,7 +11,7 @@ Status is AUTHORIZED on 25 November 2026 under balanced decisions `D01`–`D13`.
 ## Exit checklist
 
 - [ ] Check the three coding skills (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`) or log warn-and-fallback to `AGENTS.md` core rules (`effect-ts` retired).
-- [ ] Create a task branch from `origin/dev` (for example, `feat/t01-scaffold`).
+- [ ] Create a fresh task branch `jm-v1-T01` from latest `origin/dev` (never commit directly to `dev` or `main`, and never reuse one branch across two tasks).
 - [ ] Build the Playwright + Node `22` LTS Docker container and verify `npm ci`, strict TypeScript, and finite contract tests in both Docker and host `Node >= 22` fallback.
 - [ ] Publish `src/engine/config.ts` (`ID = {a,b,c,d,e}`), `src/engine/types.ts`, `src/stores/types.ts`, and `src/test/setup.ts`.
 - [ ] Merge the teammate-reviewed PR into `dev` and notify `Dev B` (Ali), `Dev C` (Renz), and `Dev D` (Bea) to unlock `T02`–`T05`, `T07`, and `T08`–`T09`.
