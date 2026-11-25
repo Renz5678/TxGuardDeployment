@@ -4,7 +4,7 @@
 
 ask-matt was used to select the planning route. The existing conversation supplies the project intent. Setup, grill-with-docs, to-spec, and to-tickets informed source alignment, boundary questions, requirements, and task decomposition. writing-for-agents informed the startup instructions and document links.
 
-The user's requested docs and brain structure takes precedence over default skill storage paths. The custom local issue tracker is the task headings in PLAN.md. The specification is REQUIREMENTS.md plus the linked architecture/contracts. DECISIONS.md holds approval records. Use each task ID to fetch and update a ticket. There is no separate publication step or remote issue action in this planning phase. Task proposals await approval under D10.
+The user's requested docs and brain structure takes precedence over default skill storage paths. The custom local issue tracker is the task headings in PLAN.md. The specification is REQUIREMENTS.md plus the linked architecture/contracts. DECISIONS.md holds approval records. Use each task ID to fetch and update a ticket. There is no separate publication step or remote issue action in this planning phase. Task contracts are approved under D10; each phase still requires phase-gate authorization before workhorse dispatch.
 
 This adaptation avoids a duplicate .scratch tracker and triage-label system. No triage flow is selected. The complete roadmap fits the current planning package. A separate Wayfinder map is unnecessary unless future questions require a multi-session decision investigation.
 

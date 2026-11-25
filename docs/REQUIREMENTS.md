@@ -59,4 +59,4 @@ The canonical transition table stays in the source. R1–R14 contain 15 labeled 
 
 ## Open parameters
 
-The default identifier set, exact editor grammar, and demo cap require approval under D06–D08. The requirements above describe the baseline proposal. Parameter-dependent tasks remain gated. The Python, SAVE, and streaming conflict is tracked under D09.
+`D06` (`ID = {a,b,c,d,e}`) and `D07` (source §4 exact grammar) are approved on 25 November 2026. `D08` approves a measure-first limit policy with a provisional 1,000-statement / 1,000-stack baseline; the final numeric cap awaits 100-statement measurement. The Python, SAVE, and streaming conflict remains open for academic conformance under D09.

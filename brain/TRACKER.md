@@ -1,25 +1,23 @@
 # Operational checkpoint
 
-Updated on 23 November 2026.
+Updated on 25 November 2026.
 
 ## Current state
 
-- Phase P0, planning, folder scaffold (`D12`), and 4-developer delegation (`D13`).
-- Application implementation and dependency installation are awaiting authorization.
-- Added role briefings and the shared phase gate to delegation PR #1. P0 remains active.
+- Phase P1 (`T01` scaffold and shared engine contracts) is active and authorized.
+- Phase P0 exited on 25 November 2026 on `dev` (`D06`, `D07`, `D10` approved; `D08` measure-first policy approved; `D09` audited v1.0.1 direction kept with academic-conformance blocker retained; `D11` `npm`, Node `26`, and local static demo approved).
+- No application source files or installed dependencies exist yet.
 
 ## Next authorized action
 
-Review the proposed docs, scaffolded folder structure, `FOR-DEVS.md` delegation split, and pending decisions (`D06`–`D11`) with the user. Record explicit approval before starting `T01` application implementation.
+Dev A creates a task branch from `origin/dev` (for example, `feat/t01-scaffold`), verifies the four required skills and Node `26` tool compatibility, executes `T01`, and opens a PR to `dev` for teammate review.
 
-## Blockers and decisions
+## Open follow-ups and risks
 
-- D06 finite identifiers and D07 command grammar are pending.
-- D08 application-limit policy is pending.
-- D09 governing academic proposal is pending for conformance claims.
-- D10 detailed file contracts and task breakdown are pending approval.
-- D11 package manager, runtime, human names for Dev A–Dev D, and delivery details are pending.
-- Future workhorse model availability and four-skill activation need dispatch checks.
+- `D11`: confirm person-to-letter mapping (`Castillo`, `Carag`, `Garcia`, `Tanting` -> `Dev A`–`Dev D`) and verify Vite, Vitest, and Playwright compatibility on Node `26` (verified locally: `v26.0.0`, `npm 11.12.1`).
+- `D08`: measure 100-statement navigation before locking the final numeric cap (provisional baseline: `1,000` statements and `1,000` stack entries).
+- `D09`: confirm 17-page proposal PDF differences with the instructor before claiming academic conformance.
+- Workhorse model availability and four-skill activation require verification at `T01` dispatch.
 
 ## References
 

@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 23 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Approval of planning, D12, and D13 authorizes planning documents, the directory scaffold, human-only per-folder `<FOLDER_NAME_UPPERCASE>.md` guides, and the `FOR-DEVS.md` delegation guide only. It does not authorize application code implementation.
+Updated on 25 November 2026. APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, D01–D07, D08 (measure-first limit policy), D09 (Studio TypeScript implementation direction with academic-conformance blocker retained), D10, D11 (toolchain and delivery setup), D12, D13, and Phase P1 (T01 scaffold, package installation, and shared engine contracts on a task branch via PR to dev) are approved. Phases P2–P5 require phase-gate authorization.
 
 ## D01 - Application architecture
 
@@ -62,8 +62,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. a–e matches the examples and yields 12 formal states. Another set can fit course needs but changes fixtures, displayed alphabets, and state count.
 - Consequences and dependencies. Blocks final config, named-operation parsing, diagram enumeration, and alphabet coverage expectations. A changed set requires approved fixture mapping under the policy in VERIFICATION.md.
 - Recommendation. ID = {a,b,c,d,e}.
-- Status. PENDING.
-- Approval reference. None. The user previously chose to leave these parameters pending.
+- Status. APPROVED.
+- Approval reference. On 25 November 2026, the user approved the recommended ID = {a,b,c,d,e} ("Finalize everything and push to the dev branch").
 
 ## D07 - Editor grammar
 
@@ -72,8 +72,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. The strict grammar is small and matches P01–P08. Additional syntax needs approved expectations and help text.
 - Consequences and dependencies. Blocks tokenizer acceptance, parser fixtures, and editor help. The baseline allows surrounding spaces/tabs, blank lines, LF/CRLF, and a final line without a newline. Semicolons and lowercase commands produce input errors. Any departure requires approved revised expectations while preserving the source corpus.
 - Recommendation. Adopt source §4 as written.
-- Status. PENDING.
-- Approval reference. None.
+- Status. APPROVED.
+- Approval reference. On 25 November 2026, the user approved adopting audited source §4 as written ("Finalize everything and push to the dev branch").
 
 ## D08 - Application limits
 
@@ -82,8 +82,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. A fixed cap is predictable. Measurement provides evidence for the selected number. Both require explicit limit handling and boundary tests.
 - Consequences and dependencies. Blocks final limit configuration and release tests. The theoretical stack remains unbounded. A defensive limit produces an application-limit message. It cannot produce a DPDA rejection.
 - Recommendation. Measure 100-statement use and larger inputs, then approve a documented cap before release.
-- Status. PENDING.
-- Approval reference. None. The earlier example of 1,000 statements is a proposal.
+- Status. APPROVED (measure-first policy; final numeric cap pending measurement).
+- Approval reference. On 25 November 2026, the user approved measuring 100-statement runs first and locking a documented cap before T07 limit enforcement and release, using 1,000 statements and 1,000 stack entries as the provisional starting baseline ("Finalize everything and push to the dev branch").
 
 ## D09 - Governing academic proposal
 
@@ -92,8 +92,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. The audited behavior has explicit tests. The available 17-page PDF contains conflicting objectives and rules. Its approval status is unverified.
 - Consequences and dependencies. Studio currently plans R2b/G04, one TypeScript engine, and full-sequence validation. The 17-page PDF allows SAVE(a) on Z₀ and names Python and whole-log/streaming deliverables. Playback does not establish a streaming API. Faculty conformance claims require reconciliation. Preserve the audited file.
 - Recommendation. Obtain the exact governing course version and record the instructor/team resolution.
-- Status. PENDING for academic conformance. The Studio implementation direction is APPROVED.
-- Approval reference. The user chose “Website in TypeScript” and later reaffirmed alignment with audited v1.0.1. That choice superseded the earlier request to include PDF objectives.
+- Status. APPROVED for Studio implementation direction; PENDING for academic conformance (explicit blocker retained).
+- Approval reference. The user chose “Website in TypeScript” and later reaffirmed alignment with audited v1.0.1. That choice superseded the earlier request to include PDF objectives. On 25 November 2026, the user ratified keeping audited v1.0.1 TypeScript rules for implementation while retaining the academic-conformance blocker until instructor review of the 17-page proposal PDF before final grading.
 - Comparison reference. The local comparison used /Users/macbook/Downloads/[Automata] Proposal Paper 1.pdf, pp. 5, 10, 13–15. The baseline cites a different seven-page file. The local path is provenance, not a repository dependency.
 
 ## D10 - Source layout and task contracts
@@ -103,8 +103,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. Defined file ownership supports parallel work and human navigation. Too many small helpers would increase reading cost.
 - Consequences and dependencies. Gates implementation dispatch and shared contract creation. The current documents are concrete proposals. The directory tree and human-only `<FOLDER_NAME_UPPERCASE>.md` guides are scaffolded under D12, while all application, test, and configuration files remain uncreated.
 - Recommendation. Approve after reviewing the engine boundary and task size. Merge adjacent helpers if they cannot justify an independent responsibility.
-- Status. PENDING.
-- Approval reference. None. The latest directive authorizes a plan only.
+- Status. APPROVED.
+- Approval reference. On 25 November 2026, the user approved docs/MODULES.md and docs/PLAN.md file contracts and task ownership as written ("Finalize everything and push to the dev branch").
 
 ## D11 - Setup, ownership, and delivery
 
@@ -113,8 +113,8 @@ Updated on 23 November 2026. APPROVED means the user explicitly chose the option
 - Advantages and disadvantages. npm follows source examples. Alternatives can fit team tools but change commands. A local static demo supports the classroom requirement. Hosted publication needs a separate target and authorization.
 - Consequences and dependencies. T01 requires the package manager and a compatible runtime major. Source §11 suggests engine owners and leaves UI/release roles open. Current deadlines and teammate availability remain unverified. Git initialization and remote operations need the applicable authorization.
 - Recommendation. Use npm, pin a supported Node major at setup, and confirm one human owner per workstream. Keep the local demo as the required fallback.
-- Status. PENDING.
-- Approval reference. None for these setup details or human assignments.
+- Status. APPROVED for P1 toolchain and delivery; teammate name-to-role mapping pending confirmation.
+- Approval reference. On 25 November 2026, the user approved npm with one package-lock.json, pinning Node 26 in .nvmrc (verified locally at Node v26.0.0 and npm 11.12.1; verify Vite, Vitest, and Playwright compatibility in T01 or switch to a shared LTS major if required), and a local static classroom demo (npm run build and npm run preview) alongside the existing GitHub dev/main PR workflow ("Finalize everything and push to the dev branch"). Role slots Dev A–Dev D in FOR-DEVS.md govern tasks; exact person-to-letter mapping across Castillo, Carag, Garcia, and Tanting remains to be confirmed by teammates and does not block T01.
 
 ## D12 - Folder scaffold and per-folder documentation rule
 

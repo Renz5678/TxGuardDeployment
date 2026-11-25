@@ -1,6 +1,6 @@
 # Proposed system architecture
 
-Status is PLANNED. D01, D02, and D05 approve the stack direction. D10 gates the detailed module contracts.
+Status is APPROVED under D01, D02, D05, and D10; implementation begins with Phase P1 (T01).
 
 ## Components and dependency direction
 
@@ -66,7 +66,7 @@ Malformed input produces INPUT ERROR. A defensive cap produces APPLICATION LIMIT
 | Motion | Snapshot-driven push/pop transitions | Respect reduced motion. Preserve text explanations. |
 | Vitest, Testing Library, Playwright | Engine, component, and real-browser evidence | Keep tests at stable behavior boundaries. |
 
-Bundled example data is the proposed external-data boundary for Effect under D10. Define only the catalogue shape needed by the UI. Domain rules continue through the tokenizer and validator. Typed constants are an alternative catalogue format. The user approved the boundary-only policy. The specific JSON/decoder contract still requires plan approval. A broader Effect runtime would add concepts without improving these synchronous rule checks.
+Bundled example data is the approved external-data boundary for Effect under D05 and D10. Define only the catalogue shape needed by the UI. Domain rules continue through the tokenizer and validator. Typed constants are an alternative catalogue format. The user approved the boundary-only policy. A broader Effect runtime would add concepts without improving these synchronous rule checks.
 
 ## Performance and reproducibility
 

@@ -1,29 +1,23 @@
 # Current phase
 
-## P0 - Planning and approval
+## P1 - Reproducible scaffold
 
-Status is awaiting plan review and explicit implementation authorization.
+Status is AUTHORIZED on 25 November 2026. Phase P0 exited with D06–D11 approvals recorded in [DECISIONS.md](../docs/DECISIONS.md) and [VERIFICATION.md](../docs/VERIFICATION.md).
 
-Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase context. This file contains the current phase only.
+Read [PLAN.md](../docs/PLAN.md#p1---reproducible-scaffold) for the T01 contract and [FOR-DEVS.md](../FOR-DEVS.md) for the task branch and handoff rules. This file contains the current phase only.
 
-## Completed planning work
+## Assigned work
 
-- [x] Review the audited v1.0.1 source and prior user decisions.
-- [x] Define the proposed architecture and file contracts in docs.
-- [x] Break the roadmap into tasks with dependencies, ownership, and evidence requirements.
-- [x] Record Effect boundaries and all required workhorse skills.
-- [x] Define the live-state limits and single-writer update procedure.
-- [x] Check planning links, task/decision references, ownership, source hash, and brain limits. Record results in docs/VERIFICATION.md.
-- [x] Scaffold the directory structure, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides across all 21 project folders (keeping `docs/README.md` as the doc index), and enforce the strict AI-ignore rule under `D12` (no code files created).
-- [x] Revise the four-developer assignments. Separate start conditions from acceptance checks under D13.
+- `T01` (Dev A): Set up Vite, strict TypeScript, Vitest, npm lockfile (`package-lock.json`), `.nvmrc` (Node 26), `.gitignore`, `src/engine/config.ts`, `src/engine/types.ts`, and a finite contract test.
 
 ## Exit checklist
 
-- [ ] Approve the detailed layout, interfaces, and tasks under D10.
-- [ ] Approve D06 identifiers and D07 grammar before parameter-dependent implementation.
-- [ ] Confirm the setup choices and human ownership needed for P1 under D11.
-- [ ] Resolve the governing academic proposal or retain an explicit academic-conformance blocker under D09.
-- [ ] Approve a limit policy under D08 before its dependent implementation and release checks.
-- [ ] Record explicit authorization to begin the approved portion of P1.
+- [ ] Verify the four required coding skills (UB-mode, Ponytail Ultra, TypeScript best practices, effect-ts) and workhorse model in the execution environment.
+- [ ] Create a task branch from `origin/dev` (for example, `feat/t01-scaffold`).
+- [ ] Set up Vite, strict TypeScript, Vitest, npm lockfile (`package-lock.json`), `.nvmrc` (Node 26, verifying Vite/Vitest/Playwright compatibility), and `.gitignore`.
+- [ ] Publish `src/engine/config.ts` (`ID = {a,b,c,d,e}`) and `src/engine/types.ts` with `tokenize`, `stepTransition`, and `formatDiagnostic` signatures.
+- [ ] Pass a fresh lockfile install, strict TypeScript type check, and finite Vitest contract test.
+- [ ] Open a PR to `dev`, get one teammate review, merge into `dev`, and share the verified revision, commands, and environment.
+- [ ] Record P1 exit evidence in `docs/VERIFICATION.md` and authorize Phase P2 (`T02`–`T05`).
 
-The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The designated checkpoint writer replaces this file when the current phase exits.
+Note: Confirm Dev A–Dev D teammate names (`D11`), measure 100-statement runs before locking the final `D08` cap, and resolve `D09` with the instructor before final grading.

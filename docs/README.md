@@ -1,6 +1,6 @@
 # TxGuard Studio documentation
 
-Prepared on 23 November 2026. Status is a proposed engineering plan with the directory scaffold and human-only uppercase folder guides approved under `D12`. Application code implementation and dependency installation remain awaiting authorization.
+Updated on 25 November 2026. Phase P0 decisions (`D06`–`D11` policy and setup) and Phase P1 (`T01` scaffold and package installation) are approved. Phases P2–P5 remain gated on prior phase exits.
 
 TxGuard Studio will let a learner enter abstract transaction commands and inspect a deterministic pushdown automaton. The learner can see the active rule, source line, state, and stack at every transition.
 

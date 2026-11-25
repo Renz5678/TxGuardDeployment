@@ -28,7 +28,7 @@ Strictly ignore all per-folder `<FOLDER_NAME_UPPERCASE>.md` human guides (each f
 
 The user approves product requirements, architecture, technology, and scope changes. Record options, trade-offs, recommendations, status, and an explicit approval reference in `docs/DECISIONS.md`. Agents cannot turn a recommendation or silence into approval.
 
-Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. The current authorization covers planning documents, the directory scaffold, per-folder `<FOLDER_NAME_UPPERCASE>.md` human guides, and `FOR-DEVS.md` delegation guide only. Application code, dependency installation, Git initialization, and remote changes require the applicable authorization.
+Preserve the audited source. Report contradictions. Reconcile proposal conflicts before claiming academic conformance. The current authorization covers planning documents, the directory scaffold, per-folder `<FOLDER_NAME_UPPERCASE>.md` human guides, `FOR-DEVS.md`, and Phase P1 (`T01` scaffold, package installation, and shared engine contracts on a task branch via PR to `dev`). Later phases (`P2`–`P5`) and release actions require their phase-gate authorization.
 
 ## Workhorse rules
 
@@ -71,4 +71,4 @@ Use the engine and release audit gates in `docs/VERIFICATION.md`. Retain teammat
 
 ## Agent skills
 
-Use ask-matt to select a planning flow. Use the local task headings in `docs/PLAN.md` as the custom issue tracker. These headings remain proposals until approved. `docs/WORKFLOW.md` records the adaptation from setup, to-spec, and to-tickets. Use `docs/GLOSSARY.md` for domain terms and `docs/DECISIONS.md` for decisions. Keep one source for each fact.
+Use ask-matt to select a planning flow. Use the local task headings in `docs/PLAN.md` as the custom issue tracker. Task contracts are approved under D10; each phase requires phase-gate authorization before dispatch. `docs/WORKFLOW.md` records the adaptation from setup, to-spec, and to-tickets. Use `docs/GLOSSARY.md` for domain terms and `docs/DECISIONS.md` for decisions. Keep one source for each fact.

@@ -1,6 +1,6 @@
 # Scaffold and implementation plan
 
-Status is PROPOSED. Current authorization covers planning documents, the directory scaffold, and human-only per-folder `<FOLDER_NAME_UPPERCASE>.md` guides under `D12` only (no application code implementation). This file is the complete roadmap and custom local task tracker. It supersedes the earlier suggested `plan/` location. Read [DECISIONS.md](DECISIONS.md) before approving a phase. Read [MODULES.md](MODULES.md) for file ownership and pseudocode.
+Status is APPROVED for P0 decisions (D06–D11 policy/setup) and Phase P1 (T01) authorization as of 25 November 2026. Phases P2–P5 remain gated on prior phase exits and phase-gate authorization. This file is the complete roadmap and custom local task tracker. It supersedes the earlier suggested `plan/` location. Read [DECISIONS.md](DECISIONS.md) before approving a phase. Read [MODULES.md](MODULES.md) for file ownership and pseudocode.
 
 ## Major phases
 
@@ -17,7 +17,7 @@ See [developer assignments](../FOR-DEVS.md) for the team phase gate and handoffs
 
 ## Common task contract
 
-Every task below is PENDING. Model names are routing policies. Verify availability and required skills at dispatch. A task is complete only after its acceptance criteria pass, its reviewer checks the primary artifacts, and its result is integrated at a known revision. Record the command, outcome, revision or file hash, and remaining concerns. Source §13.4 also requires stable-branch integration and demonstration when Git collaboration is established.
+T01 (Phase P1) is AUTHORIZED for dispatch on a task branch from origin/dev. Tasks T02–T11 remain PENDING prior phase exits. Model names are routing policies. Verify availability and required skills at dispatch. A task is complete only after its acceptance criteria pass, its reviewer checks the primary artifacts, and its result is integrated at a known revision. Record the command, outcome, revision or file hash, and remaining concerns. Source §13.4 also requires stable-branch integration and demonstration when Git collaboration is established.
 
 Each task starts with per-file pseudocode comments in ASD-STE100 controlled English. Implement only after reviewing the file's input, output, and failure behavior. Keep important concepts after verification. Workhorse code must be readable by a groupmate following the file index.
 
@@ -28,12 +28,12 @@ The directory tree and human-only `<FOLDER_NAME_UPPERCASE>.md` folder guides are
 ## P0 - Planning and approval
 
 - [x] P0.0 Scaffold the directory tree, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides (preserving `docs/README.md`), and record the strict folder-documentation and AI-ignore rules under `D12` (no code implementation).
-- [ ] P0.1 Review requirements, contracts, file layout, and task size under D10.
-- [ ] P0.2 Confirm identifiers and editor grammar under D06–D07.
-- [ ] P0.3 Confirm setup choices and human owners under D11.
-- [ ] P0.4 Obtain the governing proposal or record the outstanding academic claim under D09.
-- [ ] P0.5 Select a limit policy under D08 before limit-dependent UI and release work.
-- [ ] P0.6 Record explicit authorization before starting P1.
+- [x] P0.1 Review requirements, contracts, file layout, and task size under D10 (approved 25 November 2026).
+- [x] P0.2 Confirm identifiers and editor grammar under D06–D07 (`ID = {a,b,c,d,e}` and source §4 approved 25 November 2026).
+- [x] P0.3 Confirm setup choices and human owners under D11 (`npm`, Node `26`, local static demo, and `Dev A`–`Dev D` role slots approved 25 November 2026; exact person-to-letter names pending teammate confirmation).
+- [x] P0.4 Obtain the governing proposal or record the outstanding academic claim under D09 (audited v1.0.1 direction ratified; academic-conformance blocker retained 25 November 2026).
+- [x] P0.5 Select a limit policy under D08 before limit-dependent UI and release work (measure-first policy with provisional 1,000/1,000 baseline approved 25 November 2026; numeric cap locked after 100-statement measurement).
+- [x] P0.6 Record explicit authorization before starting P1 (Phase P1 / `T01` authorized 25 November 2026).
 
 P0 approvals can be staged. An unresolved release limit does not prevent approved tooling work. The proposal discrepancy blocks a claim of academic conformance. It does not authorize a change to the Studio baseline.
 

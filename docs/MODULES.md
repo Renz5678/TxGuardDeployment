@@ -1,6 +1,6 @@
 # Planned file contracts and pseudocode
 
-All planned directories and their human-only `<FOLDER_NAME_UPPERCASE>.md` folder guides are SCAFFOLDED under D12. Every application, test, and configuration file below remains PLANNED. Create a code, test, or config file only when its task is authorized under D10 and D11. Read source §6.2 for the trace field definitions.
+All planned directories and their human-only `<FOLDER_NAME_UPPERCASE>.md` folder guides are SCAFFOLDED under D12. File contracts are APPROVED under D10, and Phase P1 (`T01`) is authorized on 25 November 2026. Create files only within an authorized phase and task. Read source §6.2 for the trace field definitions.
 
 ## Proposed layout
 

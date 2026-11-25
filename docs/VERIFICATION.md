@@ -117,9 +117,9 @@ At both audits, report unnecessary abstractions, duplicated task/doc stores, exc
 
 | Checkpoint | Evidence | Status |
 |---|---|---|
-| Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. Planning approval remains pending. |
-| Folder scaffold (D12) | 21-folder coverage with `<FOLDER_NAME_UPPERCASE>.md` guides, preserved `docs/README.md`, zero code/config files, local link and anchor check, style check, strict AI-ignore rule check, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
-| Delegation and dependency guide (D13) | `FOR-DEVS.md` completeness (4 devs, 12 task units, tags, Mermaid graph), zero broken links/anchors, strict cross-dev warning rule in `AGENTS.md` and `docs/WORKFLOW.md`, and preserved source SHA-256 on 23 November 2026 | Passed. Implementation awaits P1 and D06–D11 approvals. |
+| Planning files | Local Markdown/link/task checks, bounded brain state, and baseline SHA-256 on 23 November 2026 | Passed. P0 exited on 25 November 2026; D06–D11 policy/setup and Phase P1 authorized. |
+| Folder scaffold (D12) | 21-folder coverage with `<FOLDER_NAME_UPPERCASE>.md` guides, preserved `docs/README.md`, zero code/config files, local link and anchor check, style check, strict AI-ignore rule check, and preserved source SHA-256 on 23 November 2026 | Passed. Phase P1 (T01) authorized on 25 November 2026. |
+| Delegation and dependency guide (D13) | `FOR-DEVS.md` completeness (4 devs, 12 task units, tags, Mermaid graph), zero broken links/anchors, strict cross-dev warning rule in `AGENTS.md` and `docs/WORKFLOW.md`, and preserved source SHA-256 on 23 November 2026 | Passed. Phase P1 (T01) authorized on 25 November 2026. |
 | M1 engine | Candidate revision, rules, fixtures, coverage, Neon report, Astra report, teammate approval | Pending implementation |
 | M2 release | Production build, full checks, offline/accessibility record, audits, teammate approval | Pending implementation |
 
@@ -136,3 +136,14 @@ Under `D12`, the 21-folder project structure holds ASD-STE100 `<FOLDER_NAME_UPPE
 ## Developer delegation verification record - 23 November 2026
 
 The original D13 check covered the guide as first published. That version defined the equal-difficulty 4-developer assignment (`Dev A` through `Dev D`), overlapping-dependency grouping, tagged dependencies (`[INDEPENDENT-TASK]`, `[INDEPENDENT-IN-WAVE]`, `[SAME-DEV-DEP]`, `[CROSS-DEV-DEP]`, `[DECISION-GATE]`), per-task prerequisite breakdowns, developer handoff checklists, and a Mermaid dependency graph without modifying `docs/PLAN.md`. Automated checks verified zero non-`.md`/`.pdf` files outside hidden directories, intact 21 `<FOLDER_NAME_UPPERCASE>.md` guides, zero broken local Markdown links or anchors across the repository, zero em dashes or curly quotes in `FOR-DEVS.md`, strict cross-developer warning rule coverage in `AGENTS.md`, `docs/WORKFLOW.md`, `docs/DECISIONS.md`, and `FOR-DEVS.md`, bounded `brain/TRACKER.md` size, and preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`.
+
+## P0 exit approval record - 25 November 2026
+
+On 25 November 2026, the user approved all pending P0 recommendations and authorized Phase P1 (`T01`) on `dev`:
+
+- `D06`, `D07`, and `D10` approved (`ID = {a,b,c,d,e}`, audited source §4 exact grammar, and `docs/MODULES.md` / `docs/PLAN.md` contracts).
+- `D08` approved as a measure-first limit policy using `1,000` statements and `1,000` stack entries as a provisional baseline until 100-statement navigation is measured.
+- `D09` ratified audited v1.0.1 TypeScript rules for implementation while retaining the academic-conformance blocker pending instructor review of the 17-page proposal PDF before final grading.
+- `D11` approved `npm` (`package-lock.json`), Node `26` in `.nvmrc`, and a local static classroom demo alongside the existing GitHub `dev`/`main` PR workflow. Teammate name-to-letter mapping (`Castillo`, `Carag`, `Garcia`, `Tanting` -> `Dev A`–`Dev D`) and Vite/Vitest/Playwright compatibility on Node `26` remain to confirm in `T01`.
+- Local runtime check recorded `node v26.0.0` (`/opt/homebrew/bin/node`) and `npm 11.12.1`.
+- Preserved audited source SHA-256 `debfc3ad5f0813875ad1e387d203842599ec3ee1f559d37d743ab73395a129d1`, bounded `brain/TRACKER.md` size, and zero broken local Markdown links across updated docs.
