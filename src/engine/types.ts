@@ -62,27 +62,40 @@ export type ParseDiagnosticCode =
   | 'INVALID_STATEMENT_NOTATION'
   | 'UNSUPPORTED_SAVEPOINT_ID';
 
-export type RejectionDiagnosticCode =
+export type InputRejectionExplanationCode =
   | 'NO_ACTIVE_TRANSACTION_FOR_SAVE'
   | 'OPEN_SAVEPOINT_BLOCKS_COMMIT'
-  | 'NO_ACTIVE_TRANSACTION_FOR_COMMIT'
+  | 'NO_ACTIVE_TRANSACTION_FOR_COMMIT';
+
+export type SearchRejectionExplanationCode =
   | 'ROLLBACK_TARGET_NOT_IN_SCOPE'
   | 'RELEASE_TARGET_NOT_IN_SCOPE';
 
+export type RejectionDiagnosticCode =
+  | InputRejectionExplanationCode
+  | SearchRejectionExplanationCode;
+
 export type DiagnosticCode = ParseDiagnosticCode | RejectionDiagnosticCode;
 
-export type TransitionExplanationCode =
-  | RejectionDiagnosticCode
+export type InputTransitionExplanationCode =
   | 'PUSH_TRANSACTION_BOUNDARY'
   | 'PUSH_SAVEPOINT'
   | 'COMMIT_POP_BOUNDARY'
   | 'ENTER_ROLLBACK_SEARCH'
   | 'ENTER_RELEASE_SEARCH'
+  | InputRejectionExplanationCode
+  | 'REJECT_ABSORB_INPUT';
+
+export type EpsilonTransitionExplanationCode =
   | 'ROLLBACK_RETAIN_TARGET'
   | 'ROLLBACK_POP_NEWER_SAVEPOINT'
   | 'RELEASE_POP_TARGET'
   | 'RELEASE_POP_NEWER_SAVEPOINT'
-  | 'REJECT_ABSORB_INPUT';
+  | SearchRejectionExplanationCode;
+
+export type TransitionExplanationCode =
+  | InputTransitionExplanationCode
+  | EpsilonTransitionExplanationCode;
 
 export type Configuration = {
   readonly state: AutomatonState;
@@ -101,14 +114,21 @@ export type TransitionStackAction =
 export type RejectTransitionStep =
   | {
       readonly kind: 'REJECT_STEP';
-      readonly rule: 'R2b' | 'R4' | 'R5' | 'R14';
+      readonly rule: 'R2b' | 'R4' | 'R5';
       readonly consumedInput: true;
       readonly nextState: RejectState;
       readonly nextStack: StackSnapshot;
       readonly stackAction: { readonly kind: 'NONE' };
-      readonly explanationCode:
-        | RejectionDiagnosticCode
-        | 'REJECT_ABSORB_INPUT';
+      readonly explanationCode: InputRejectionExplanationCode;
+    }
+  | {
+      readonly kind: 'REJECT_STEP';
+      readonly rule: 'R14';
+      readonly consumedInput: true;
+      readonly nextState: RejectState;
+      readonly nextStack: StackSnapshot;
+      readonly stackAction: { readonly kind: 'NONE' };
+      readonly explanationCode: 'REJECT_ABSORB_INPUT';
     }
   | {
       readonly kind: 'REJECT_STEP';
@@ -117,9 +137,7 @@ export type RejectTransitionStep =
       readonly nextState: RejectState;
       readonly nextStack: StackSnapshot;
       readonly stackAction: { readonly kind: 'NONE' };
-      readonly explanationCode:
-        | 'ROLLBACK_TARGET_NOT_IN_SCOPE'
-        | 'RELEASE_TARGET_NOT_IN_SCOPE';
+      readonly explanationCode: SearchRejectionExplanationCode;
     };
 
 export type TransitionStepResult =
@@ -165,7 +183,7 @@ export type InputTransitionEvent = {
   readonly afterState: AutomatonState;
   readonly beforeStack: StackSnapshot;
   readonly afterStack: StackSnapshot;
-  readonly explanationCode: TransitionExplanationCode;
+  readonly explanationCode: InputTransitionExplanationCode;
 };
 
 export type EpsilonTransitionEvent = {
@@ -178,13 +196,7 @@ export type EpsilonTransitionEvent = {
   readonly afterState: AutomatonState;
   readonly beforeStack: StackSnapshot;
   readonly afterStack: StackSnapshot;
-  readonly explanationCode:
-    | 'ROLLBACK_RETAIN_TARGET'
-    | 'ROLLBACK_POP_NEWER_SAVEPOINT'
-    | 'RELEASE_POP_TARGET'
-    | 'RELEASE_POP_NEWER_SAVEPOINT'
-    | 'ROLLBACK_TARGET_NOT_IN_SCOPE'
-    | 'RELEASE_TARGET_NOT_IN_SCOPE';
+  readonly explanationCode: EpsilonTransitionExplanationCode;
 };
 
 export type TransitionEvent = InputTransitionEvent | EpsilonTransitionEvent;

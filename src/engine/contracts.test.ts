@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   FORMAL_STATE_COUNT,
@@ -12,12 +9,29 @@ import {
 import type {
   AutomatonState,
   ParseOutcome,
+  RejectionInfo,
+  RejectTransitionStep,
   StackSnapshot,
   TransitionEvent,
   TransitionStepResult,
   ValidationResult,
 } from './types.ts';
 import type { RunState, SimulationFrame } from '../stores/types.ts';
+
+function toRejectionInfo(
+  step: RejectTransitionStep,
+  line: number,
+): RejectionInfo | null {
+  if (step.rule === 'R14') {
+    return null;
+  }
+
+  return {
+    rule: step.rule,
+    line,
+    code: step.explanationCode,
+  };
+}
 
 function describeStepResult(result: TransitionStepResult): string {
   switch (result.kind) {
@@ -135,7 +149,7 @@ describe('T01 shared engine and store contracts', () => {
       stackAction: { kind: 'NONE' },
       explanationCode: 'ROLLBACK_RETAIN_TARGET',
     };
-    const rejectInputStep: TransitionStepResult = {
+    const rejectInputStep: RejectTransitionStep = {
       kind: 'REJECT_STEP',
       rule: 'R2b',
       consumedInput: true,
@@ -144,7 +158,7 @@ describe('T01 shared engine and store contracts', () => {
       stackAction: { kind: 'NONE' },
       explanationCode: 'NO_ACTIVE_TRANSACTION_FOR_SAVE',
     };
-    const rejectEpsilonStep: TransitionStepResult = {
+    const rejectEpsilonStep: RejectTransitionStep = {
       kind: 'REJECT_STEP',
       rule: 'R12',
       consumedInput: false,
@@ -152,6 +166,15 @@ describe('T01 shared engine and store contracts', () => {
       nextStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
       stackAction: { kind: 'NONE' },
       explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+    };
+    const rejectAbsorbStep: RejectTransitionStep = {
+      kind: 'REJECT_STEP',
+      rule: 'R14',
+      consumedInput: true,
+      nextState: { kind: 'REJECT' },
+      nextStack: [{ kind: 'BOTTOM' }],
+      stackAction: { kind: 'NONE' },
+      explanationCode: 'REJECT_ABSORB_INPUT',
     };
 
     expect(describeStepResult(disabled)).toBe('disabled');
@@ -167,6 +190,20 @@ describe('T01 shared engine and store contracts', () => {
     expect(describeStepResult(rejectEpsilonStep)).toBe(
       'R12:ROLLBACK_TARGET_NOT_IN_SCOPE:false',
     );
+    expect(describeStepResult(rejectAbsorbStep)).toBe(
+      'R14:REJECT_ABSORB_INPUT:true',
+    );
+    expect(toRejectionInfo(rejectInputStep, 1)).toEqual({
+      rule: 'R2b',
+      line: 1,
+      code: 'NO_ACTIVE_TRANSACTION_FOR_SAVE',
+    });
+    expect(toRejectionInfo(rejectEpsilonStep, 3)).toEqual({
+      rule: 'R12',
+      line: 3,
+      code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+    });
+    expect(toRejectionInfo(rejectAbsorbStep, 4)).toBeNull();
   });
 
   it('models states, Z₀-anchored stacks, frames, parse outcomes, and run statuses cleanly', () => {
@@ -271,13 +308,31 @@ describe('T01 shared engine and store contracts', () => {
     ).toBe('SOFTWARE_ERROR:Unexpected invariant failure.');
   });
 
+  it('resolves browser timer IDs to numbers cleanly', () => {
+    const toBrowserTimerId = (id: ReturnType<typeof setInterval>): number =>
+      id;
+    expect(toBrowserTimerId(1)).toBe(1);
+  });
+
   it('keeps engine contract modules free of UI, DOM, timer, and network dependencies', () => {
-    const currentDir = dirname(fileURLToPath(import.meta.url));
+    const engineSources = import.meta.glob<string>(
+      ['./config.ts', './types.ts'],
+      {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      },
+    );
     const forbidden =
       /\b(react|zustand|monaco|gsap|window|document|fetch|setInterval|setTimeout)\b/i;
 
-    for (const filename of ['config.ts', 'types.ts']) {
-      const source = readFileSync(resolve(currentDir, filename), 'utf8');
+    expect(Object.keys(engineSources).sort()).toEqual([
+      './config.ts',
+      './types.ts',
+    ]);
+
+    for (const source of Object.values(engineSources)) {
+      expect(source.length).toBeGreaterThan(0);
       expect(source).not.toMatch(forbidden);
     }
   });
