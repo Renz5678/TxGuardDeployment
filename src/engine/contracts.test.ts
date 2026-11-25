@@ -8,6 +8,7 @@ import {
 } from './config.ts';
 import type {
   AutomatonState,
+  FormatDiagnosticFn,
   ParseOutcome,
   RejectionInfo,
   RejectTransitionStep,
@@ -16,7 +17,16 @@ import type {
   TransitionStepResult,
   ValidationResult,
 } from './types.ts';
-import type { RunState, SimulationFrame } from '../stores/types.ts';
+import type {
+  EditorFocusRequest,
+  RunState,
+  SequenceEditorProps,
+  SimulationFrame,
+  SimulationStoreActions,
+  SimulationStoreState,
+  StackViewProps,
+  StateDiagramProps,
+} from '../stores/types.ts';
 
 function toRejectionInfo(
   step: RejectTransitionStep,
@@ -32,6 +42,34 @@ function toRejectionInfo(
     code: step.explanationCode,
   };
 }
+
+const formatDiagnosticContract: FormatDiagnosticFn = (context) => {
+  switch (context.code) {
+    case 'INVALID_STATEMENT_NOTATION':
+    case 'UNSUPPORTED_SAVEPOINT_ID':
+      return {
+        code: context.code,
+        line: context.line,
+        origin: 'Input notation',
+        message: `Line ${context.line}: invalid notation.`,
+      };
+    case 'NO_ACTIVE_TRANSACTION_FOR_SAVE':
+    case 'OPEN_SAVEPOINT_BLOCKS_COMMIT':
+    case 'NO_ACTIVE_TRANSACTION_FOR_COMMIT':
+    case 'ROLLBACK_TARGET_NOT_IN_SCOPE':
+    case 'RELEASE_TARGET_NOT_IN_SCOPE':
+      return {
+        code: context.code,
+        line: context.line,
+        origin: context.rule,
+        message: `Line ${context.line} (${context.rule}): formal rejection.`,
+      };
+    default: {
+      const exhaustive: never = context;
+      return exhaustive;
+    }
+  }
+};
 
 function describeStepResult(result: TransitionStepResult): string {
   switch (result.kind) {
@@ -309,9 +347,105 @@ describe('T01 shared engine and store contracts', () => {
   });
 
   it('resolves browser timer IDs to numbers cleanly', () => {
-    const toBrowserTimerId = (id: ReturnType<typeof setInterval>): number =>
-      id;
+    const toBrowserTimerId = (id: ReturnType<typeof setInterval>): number => id;
     expect(toBrowserTimerId(1)).toBe(1);
+  });
+
+  it('produces distinct focusRequest objects with incrementing nonces for repeated line requests', () => {
+    const state: { focusRequest: SimulationStoreState['focusRequest'] } = {
+      focusRequest: null,
+    };
+    let nextNonce = 0;
+
+    const requestFocusLine: SimulationStoreActions['requestFocusLine'] = (
+      line,
+    ) => {
+      nextNonce += 1;
+      state.focusRequest = { line, nonce: nextNonce };
+    };
+
+    requestFocusLine(3);
+    const first: EditorFocusRequest | null = state.focusRequest;
+    const firstProp: SequenceEditorProps['focusRequest'] = first;
+
+    requestFocusLine(3);
+    const second: EditorFocusRequest | null = state.focusRequest;
+    const secondProp: SequenceEditorProps['focusRequest'] = second;
+
+    expect(firstProp).toEqual({ line: 3, nonce: 1 });
+    expect(secondProp).toEqual({ line: 3, nonce: 2 });
+    expect(!Object.is(first, second)).toBe(true);
+  });
+
+  it('models unvalidated diagram state as null and rejected editor state via RejectionInfo', () => {
+    const idleDiagram: StateDiagramProps = {
+      activeState: null,
+      activeRule: null,
+    };
+    const frame0Diagram: StateDiagramProps = {
+      activeState: { kind: 'NORMAL' },
+      activeRule: null,
+    };
+
+    const rejection: RejectionInfo = {
+      rule: 'R4',
+      line: 3,
+      code: 'OPEN_SAVEPOINT_BLOCKS_COMMIT',
+    };
+    const rejectedProp: SequenceEditorProps['rejection'] = rejection;
+    const clearedProp: SequenceEditorProps['rejection'] = null;
+
+    expect(idleDiagram).toEqual({ activeState: null, activeRule: null });
+    expect(frame0Diagram).toEqual({
+      activeState: { kind: 'NORMAL' },
+      activeRule: null,
+    });
+    expect(rejectedProp).toEqual(rejection);
+    expect(clearedProp).toBeNull();
+  });
+
+  it('narrows DiagnosticContext origins and requires frameIndex on StackViewProps', () => {
+    const parseDiagnostic = formatDiagnosticContract({
+      code: 'UNSUPPORTED_SAVEPOINT_ID',
+      line: 2,
+      raw: 'SAVE(z)',
+      targetId: 'z',
+    });
+    const rejectDiagnostic = formatDiagnosticContract({
+      code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+      line: 4,
+      rule: 'R12',
+      targetId: 'a',
+    });
+
+    const initialStackProps: StackViewProps = {
+      frameIndex: 0,
+      stack: [{ kind: 'BOTTOM' }],
+      event: null,
+    };
+    const transitionEvent: TransitionEvent = {
+      step: 1,
+      rule: 'R1',
+      input: { kind: 'BEGIN', line: 1, index: 0, raw: 'BEGIN' },
+      consumedInput: true,
+      triggeringLine: 1,
+      beforeState: { kind: 'NORMAL' },
+      afterState: { kind: 'NORMAL' },
+      beforeStack: [{ kind: 'BOTTOM' }],
+      afterStack: [{ kind: 'BOTTOM' }, { kind: 'BOUNDARY' }],
+      explanationCode: 'PUSH_TRANSACTION_BOUNDARY',
+    };
+    const transitionStackProps: StackViewProps = {
+      frameIndex: 1,
+      stack: transitionEvent.afterStack,
+      event: transitionEvent,
+    };
+
+    expect(parseDiagnostic.origin).toBe('Input notation');
+    expect(rejectDiagnostic.origin).toBe('R12');
+    expect(initialStackProps.frameIndex).toBe(0);
+    expect(transitionStackProps.frameIndex).toBe(1);
+    expect(transitionStackProps.event?.step).toBe(1);
   });
 
   it('keeps engine contract modules free of UI, DOM, timer, and network dependencies', () => {

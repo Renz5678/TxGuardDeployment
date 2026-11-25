@@ -1,12 +1,14 @@
 services:
   app:
     build: .
-    working_dir: /workspace
+    user: pwuser
+    working_dir: /opt/txguard/workspace
     init: true
     ipc: host
     ports:
       - "5173:5173"
       - "4173:4173"
     volumes:
-      - .:/workspace
-      - /workspace/node_modules
+      - .:/opt/txguard/workspace
+    tmpfs:
+      - /opt/txguard/workspace/node_modules:uid=1001,gid=1001

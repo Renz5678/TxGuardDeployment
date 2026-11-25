@@ -7,10 +7,7 @@ afterEach(() => {
 });
 
 // jsdom omits window.matchMedia by default; provide a non-mutating fallback for reduced-motion queries.
-if (
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia !== 'function'
-) {
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     configurable: true,

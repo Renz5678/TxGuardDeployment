@@ -37,10 +37,7 @@ export type StackFrameSymbol = BoundaryStackSymbol | SavepointStackSymbol;
 export type StackSymbol = BottomStackSymbol | StackFrameSymbol;
 
 /** Bottom-to-top immutable stack: Z₀ stays at index 0 and the rightmost item is the top. */
-export type StackSnapshot = readonly [
-  BottomStackSymbol,
-  ...StackFrameSymbol[],
-];
+export type StackSnapshot = readonly [BottomStackSymbol, ...StackFrameSymbol[]];
 
 export type NormalState = { readonly kind: 'NORMAL' };
 export type RollbackSearchState = {
@@ -59,8 +56,7 @@ export type RuleId = (typeof RULE_IDS)[number];
 export type RejectionRuleId = 'R2b' | 'R4' | 'R5' | 'R12' | 'R13';
 
 export type ParseDiagnosticCode =
-  | 'INVALID_STATEMENT_NOTATION'
-  | 'UNSUPPORTED_SAVEPOINT_ID';
+  'INVALID_STATEMENT_NOTATION' | 'UNSUPPORTED_SAVEPOINT_ID';
 
 export type InputRejectionExplanationCode =
   | 'NO_ACTIVE_TRANSACTION_FOR_SAVE'
@@ -68,12 +64,10 @@ export type InputRejectionExplanationCode =
   | 'NO_ACTIVE_TRANSACTION_FOR_COMMIT';
 
 export type SearchRejectionExplanationCode =
-  | 'ROLLBACK_TARGET_NOT_IN_SCOPE'
-  | 'RELEASE_TARGET_NOT_IN_SCOPE';
+  'ROLLBACK_TARGET_NOT_IN_SCOPE' | 'RELEASE_TARGET_NOT_IN_SCOPE';
 
 export type RejectionDiagnosticCode =
-  | InputRejectionExplanationCode
-  | SearchRejectionExplanationCode;
+  InputRejectionExplanationCode | SearchRejectionExplanationCode;
 
 export type DiagnosticCode = ParseDiagnosticCode | RejectionDiagnosticCode;
 
@@ -94,8 +88,7 @@ export type EpsilonTransitionExplanationCode =
   | SearchRejectionExplanationCode;
 
 export type TransitionExplanationCode =
-  | InputTransitionExplanationCode
-  | EpsilonTransitionExplanationCode;
+  InputTransitionExplanationCode | EpsilonTransitionExplanationCode;
 
 export type Configuration = {
   readonly state: AutomatonState;
@@ -175,7 +168,8 @@ export type TransitionStepResult =
 
 export type InputTransitionEvent = {
   readonly step: number;
-  readonly rule: 'R1' | 'R2a' | 'R2b' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R14';
+  readonly rule:
+    'R1' | 'R2a' | 'R2b' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R14';
   readonly input: Operation;
   readonly consumedInput: true;
   readonly triggeringLine: number;
@@ -230,8 +224,7 @@ export type RejectedValidationResult = {
 };
 
 export type ValidationResult =
-  | AcceptedValidationResult
-  | RejectedValidationResult;
+  AcceptedValidationResult | RejectedValidationResult;
 
 export type ParseDiagnostic = {
   readonly line: number;
@@ -250,18 +243,29 @@ export type ParseOutcome =
       readonly diagnostics: readonly [ParseDiagnostic, ...ParseDiagnostic[]];
     };
 
-export type DiagnosticContext = {
-  readonly code: DiagnosticCode;
+export type ParseDiagnosticContext = {
+  readonly code: ParseDiagnosticCode;
   readonly line: number;
-  readonly rule?: RuleId;
   readonly raw?: string;
   readonly targetId?: string;
 };
 
+export type RejectionDiagnosticContext = {
+  readonly code: RejectionDiagnosticCode;
+  readonly line: number;
+  readonly rule: RejectionRuleId;
+  readonly targetId?: SavepointId;
+};
+
+export type DiagnosticContext =
+  ParseDiagnosticContext | RejectionDiagnosticContext;
+
+export type DiagnosticOrigin = 'Input notation' | RejectionRuleId;
+
 export type FormattedDiagnostic = {
   readonly code: DiagnosticCode;
   readonly line: number;
-  readonly origin: string;
+  readonly origin: DiagnosticOrigin;
   readonly message: string;
 };
 

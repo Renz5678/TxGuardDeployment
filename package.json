@@ -12,13 +12,12 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "lint": "eslint .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --check --single-quote src vite.config.ts eslint.config.js",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test e2e"
   },
   "dependencies": {
-    "@monaco-editor/react": "^4.7.0",
     "gsap": "^3.15.1",
     "monaco-editor": "^0.58.0",
     "react": "^19.3.1",

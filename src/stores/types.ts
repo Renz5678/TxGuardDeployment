@@ -2,6 +2,7 @@ import type {
   AutomatonState,
   NormalState,
   ParseDiagnostic,
+  RejectionInfo,
   RuleId,
   StackSnapshot,
   TransitionEvent,
@@ -33,8 +34,7 @@ export type TransitionSimulationFrame = {
 };
 
 export type SimulationFrame =
-  | InitialSimulationFrame
-  | TransitionSimulationFrame;
+  InitialSimulationFrame | TransitionSimulationFrame;
 
 export type RunState =
   | { readonly status: 'IDLE' }
@@ -58,10 +58,7 @@ export type RunState =
 export type RunStatus = RunState['status'];
 
 export type ExampleCategory =
-  | 'ACCEPTED_CLOSED'
-  | 'ACCEPTED_OPEN'
-  | 'REJECTED'
-  | 'NESTED_BOUNDARY';
+  'ACCEPTED_CLOSED' | 'ACCEPTED_OPEN' | 'REJECTED' | 'NESTED_BOUNDARY';
 
 export type ExampleSequence = {
   readonly id: string;
@@ -88,12 +85,18 @@ export type PlaybackControlsProps = PlaybackCallbacks & {
   readonly canStepForward: boolean;
 };
 
+/** Nonce increments per click so repeated clicks on one line re-trigger editor focus. */
+export type EditorFocusRequest = {
+  readonly line: number;
+  readonly nonce: number;
+};
+
 export type SequenceEditorProps = {
   readonly source: string;
   readonly activeLine: number | null;
-  readonly focusLine: number | null;
+  readonly focusRequest: EditorFocusRequest | null;
   readonly diagnostics: readonly ParseDiagnostic[];
-  readonly rejectionLine: number | null;
+  readonly rejection: RejectionInfo | null;
   readonly onChangeSource: (nextSource: string) => void;
   readonly onValidate: () => void;
 };
@@ -105,6 +108,7 @@ export type ResultPanelProps = {
 };
 
 export type StackViewProps = {
+  readonly frameIndex: number;
   readonly stack: StackSnapshot;
   readonly event: TransitionEvent | null;
 };
@@ -116,7 +120,7 @@ export type TransitionTraceProps = {
 };
 
 export type StateDiagramProps = {
-  readonly activeState: AutomatonState;
+  readonly activeState: AutomatonState | null;
   readonly activeRule: RuleId | null;
 };
 
@@ -129,7 +133,7 @@ export type SimulationStoreState = {
   readonly selectedExampleId: string | null;
   readonly runState: RunState;
   readonly selectedFrameIndex: number;
-  readonly focusLine: number | null;
+  readonly focusRequest: EditorFocusRequest | null;
   readonly isPlaying: boolean;
   readonly playbackIntervalMs: number;
 };
@@ -140,7 +144,7 @@ export type SimulationStoreActions = PlaybackCallbacks & {
   readonly validateSource: () => void;
   readonly pause: () => void;
   readonly stopPlaybackTimer: () => void;
-  readonly setFocusLine: (line: number | null) => void;
+  readonly requestFocusLine: (line: number) => void;
 };
 
 export type SimulationStore = SimulationStoreState & SimulationStoreActions;
