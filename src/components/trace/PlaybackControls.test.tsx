@@ -126,7 +126,7 @@ describe('PlaybackControls', () => {
     expect(callbacks.onSeekFrame).toHaveBeenCalledWith(3);
   });
 
-  it('shows Pause with aria-pressed when playing and wires Previous and Reset', async () => {
+  it('shows Pause without aria-pressed when playing and wires Previous and Reset', async () => {
     const user = userEvent.setup();
     const callbacks = renderControls({
       frame: makeTransitionFrame(2, 7),
@@ -137,7 +137,7 @@ describe('PlaybackControls', () => {
 
     expect(screen.getByText('Frame 2 / 6')).toHaveAttribute('aria-live', 'off');
     const pauseButton = screen.getByRole('button', { name: 'Pause' });
-    expect(pauseButton).toHaveAttribute('aria-pressed', 'true');
+    expect(pauseButton).not.toHaveAttribute('aria-pressed');
     expect(pauseButton).toBeEnabled();
 
     await user.click(pauseButton);

@@ -70,7 +70,6 @@ export function PlaybackControls({
       <button
         type="button"
         className={BUTTON_CLASS}
-        aria-pressed={isPlaying}
         disabled={!canTogglePlay}
         onClick={onTogglePlay}
       >

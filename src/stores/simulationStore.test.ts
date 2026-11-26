@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_OPERATIONS_LIMIT } from '../engine/config.ts';
+import { tokenize } from '../engine/tokenizer.ts';
 import type {
   Operation,
   ParseOutcome,
+  RejectedValidationResult,
   StackSnapshot,
   TransitionEvent,
+  ValidateFn,
   ValidationResult,
 } from '../engine/types.ts';
 import {
@@ -489,5 +492,126 @@ describe('simulationStore', () => {
     expect(first).toEqual({ line: 4, nonce: 1 });
     expect(second).toEqual({ line: 4, nonce: 2 });
     expect(Object.is(first, second)).toBe(false);
+  });
+
+  it('works with real tokenize and navigates a REJECTED search trace without restoring popped savepoints', () => {
+    const g12Source = 'BEGIN\nSAVE(a)\nBEGIN\nSAVE(b)\nROLLBACK(a)';
+    const outerAndInnerBoundary: StackSnapshot = [
+      { kind: 'BOTTOM' },
+      { kind: 'BOUNDARY' },
+      { kind: 'SAVEPOINT', id: 'a' },
+      { kind: 'BOUNDARY' },
+    ];
+    const withInnerSavepoint: StackSnapshot = [
+      ...outerAndInnerBoundary,
+      { kind: 'SAVEPOINT', id: 'b' },
+    ];
+    const rollbackOp: Operation = {
+      kind: 'ROLLBACK',
+      id: 'a',
+      line: 5,
+      index: 4,
+      raw: 'ROLLBACK(a)',
+    };
+    const rejectedResult: RejectedValidationResult = {
+      status: 'REJECTED',
+      closure: null,
+      finalState: { kind: 'REJECT' },
+      finalStack: outerAndInnerBoundary,
+      processedInputCount: 5,
+      events: [
+        {
+          step: 1,
+          rule: 'R6',
+          input: rollbackOp,
+          consumedInput: true,
+          triggeringLine: 5,
+          beforeState: { kind: 'NORMAL' },
+          afterState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
+          beforeStack: withInnerSavepoint,
+          afterStack: withInnerSavepoint,
+          explanationCode: 'ENTER_ROLLBACK_SEARCH',
+        },
+        {
+          step: 2,
+          rule: 'R9',
+          input: null,
+          consumedInput: false,
+          triggeringLine: 5,
+          beforeState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
+          afterState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
+          beforeStack: withInnerSavepoint,
+          afterStack: outerAndInnerBoundary,
+          explanationCode: 'ROLLBACK_POP_NEWER_SAVEPOINT',
+        },
+        {
+          step: 3,
+          rule: 'R12',
+          input: null,
+          consumedInput: false,
+          triggeringLine: 5,
+          beforeState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
+          afterState: { kind: 'REJECT' },
+          beforeStack: outerAndInnerBoundary,
+          afterStack: outerAndInnerBoundary,
+          explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+        },
+      ],
+      rejection: {
+        rule: 'R12',
+        line: 5,
+        code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+      },
+    };
+    const validateSpy = vi.fn<ValidateFn>(() => rejectedResult);
+    const useStore = createSimulationStore({ tokenize, validate: validateSpy });
+
+    useStore.getState().setSource(g12Source);
+    useStore.getState().validateSource();
+    expect(validateSpy).toHaveBeenCalledTimes(1);
+    expect(validateSpy.mock.calls[0]?.[0]).toHaveLength(5);
+
+    // Next statement jumps across R6 -> R9 -> R12 to the terminal rejection frame.
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(3);
+    expect(
+      selectSimulationFrame(useStore.getState().runState, 3)?.stack,
+    ).toEqual(outerAndInnerBoundary);
+
+    // Stepping back inspects earlier snapshots without restoring the rejected finalStack.
+    useStore.getState().onPrevious();
+    useStore.getState().onPrevious();
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+    expect(
+      selectSimulationFrame(useStore.getState().runState, 1)?.stack,
+    ).toEqual(withInnerSavepoint);
+    const runState = useStore.getState().runState;
+    expect(runState.status).toBe('VALIDATED');
+    if (runState.status === 'VALIDATED') {
+      expect(runState.result.finalStack).toEqual(outerAndInnerBoundary);
+    }
+
+    // Next statement from inside line 5 search jumps back to R12.
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(3);
+
+    // Reset returns to Frame 0 while keeping editor source and REJECTED verdict.
+    useStore.getState().onReset();
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+    expect(useStore.getState().source).toBe(g12Source);
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+
+    // Real tokenize enforces INPUT_ERROR and APPLICATION_LIMIT before validate().
+    useStore.getState().setSource('BEGIN\nSAVE(z)');
+    useStore.getState().validateSource();
+    expect(useStore.getState().runState.status).toBe('INPUT_ERROR');
+    expect(validateSpy).toHaveBeenCalledTimes(1);
+
+    useStore
+      .getState()
+      .setSource(Array.from({ length: 1001 }, () => 'BEGIN').join('\n'));
+    useStore.getState().validateSource();
+    expect(useStore.getState().runState.status).toBe('APPLICATION_LIMIT');
+    expect(validateSpy).toHaveBeenCalledTimes(1);
   });
 });
