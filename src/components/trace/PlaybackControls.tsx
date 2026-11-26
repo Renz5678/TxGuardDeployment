@@ -77,25 +77,27 @@ export function PlaybackControls({
         {isPlaying ? 'Pause' : 'Play'}
       </button>
 
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <span aria-live="polite">
-          {frame
-            ? `Frame ${currentFrameIndex} / ${maxFrameIndex}`
-            : 'No active run'}
-        </span>
-        <input
-          type="range"
-          aria-label="Seek frame"
-          min={0}
-          max={maxFrameIndex}
-          value={currentFrameIndex}
-          disabled={!canSeek}
-          onChange={(event) => {
-            onSeekFrame(Number(event.target.value));
-          }}
-          className="w-28 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
-        />
-      </label>
+      <span
+        aria-live={isPlaying ? 'off' : 'polite'}
+        className="text-sm text-slate-700"
+      >
+        {frame
+          ? `Frame ${currentFrameIndex} / ${maxFrameIndex}`
+          : 'No active run'}
+      </span>
+
+      <input
+        type="range"
+        aria-label="Seek frame"
+        min={0}
+        max={maxFrameIndex}
+        value={currentFrameIndex}
+        disabled={!canSeek}
+        onChange={(event) => {
+          onSeekFrame(Number(event.target.value));
+        }}
+        className="w-28 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+      />
     </div>
   );
 }

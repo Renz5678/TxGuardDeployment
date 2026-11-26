@@ -387,11 +387,92 @@ describe('simulationStore', () => {
     vi.advanceTimersByTime(500);
     expect(useStore.getState().selectedFrameIndex).toBe(0);
 
-    // Explicit pause and stopPlaybackTimer clean up cleanly.
+    // Explicit pause, second onTogglePlay() pause, and unmount stopPlaybackTimer() clean up cleanly.
     useStore.getState().onTogglePlay();
-    useStore.getState().pause();
+    expect(useStore.getState().isPlaying).toBe(true);
+    useStore.getState().onTogglePlay();
     expect(useStore.getState().isPlaying).toBe(false);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+
+    // Seeking or stepping manually while playing stops the active timer immediately.
+    useStore.getState().onTogglePlay();
+    vi.advanceTimersByTime(100);
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+    useStore.getState().onSeekFrame(6);
+    expect(useStore.getState().selectedFrameIndex).toBe(6);
+    expect(useStore.getState().isPlaying).toBe(false);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(6);
+
+    useStore.getState().onReset();
+    useStore.getState().onTogglePlay();
+    vi.advanceTimersByTime(100);
+    useStore.getState().onPrevious();
+    expect(useStore.getState().isPlaying).toBe(false);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+
+    // Unmount cleanup via stopPlaybackTimer while actively playing.
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(true);
     useStore.getState().stopPlaybackTimer();
+    expect(useStore.getState().isPlaying).toBe(false);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+  });
+
+  it('safely ignores navigation when not VALIDATED, handles empty nextStatement, clamps NaN/Infinity, and captures non-Error throws', () => {
+    const emptyStore = createSimulationStore({
+      tokenize: () => ({ ok: true, operations: [] }),
+      validate: () => makeAcceptedResult([]),
+    });
+
+    // All playback/navigation actions are no-ops before validation.
+    emptyStore.getState().onPrevious();
+    emptyStore.getState().onNextTransition();
+    emptyStore.getState().onNextStatement();
+    emptyStore.getState().onSeekFrame(3);
+    emptyStore.getState().onTogglePlay();
+    expect(emptyStore.getState().selectedFrameIndex).toBe(0);
+    expect(emptyStore.getState().isPlaying).toBe(false);
+
+    // Validated empty run: onNextStatement stays at Frame 0.
+    emptyStore.getState().validateSource();
+    emptyStore.getState().onNextStatement();
+    expect(emptyStore.getState().selectedFrameIndex).toBe(0);
+
+    // NaN / +/-Infinity clamping in onSeekFrame and selectSimulationFrame.
+    const events = makeSampleEvents();
+    const runStore = createSimulationStore({
+      tokenize: () => ({ ok: true, operations: makeOperations(3) }),
+      validate: () => makeAcceptedResult(events),
+    });
+    runStore.getState().validateSource();
+    runStore.getState().onSeekFrame(NaN);
+    expect(runStore.getState().selectedFrameIndex).toBe(0);
+    expect(
+      selectSimulationFrame(runStore.getState().runState, NaN)?.frameIndex,
+    ).toBe(0);
+    runStore.getState().onSeekFrame(Infinity);
+    expect(runStore.getState().selectedFrameIndex).toBe(6);
+    runStore.getState().onSeekFrame(-Infinity);
+    expect(runStore.getState().selectedFrameIndex).toBe(0);
+
+    // Non-Error exception captured as SOFTWARE_ERROR detail.
+    const nonErrorCrashStore = createSimulationStore({
+      tokenize: () => ({ ok: true, operations: makeOperations(1) }),
+      validate: () => {
+        throw 'unexpected string failure';
+      },
+    });
+    nonErrorCrashStore.getState().validateSource();
+    expect(nonErrorCrashStore.getState().runState).toEqual({
+      status: 'SOFTWARE_ERROR',
+      message: 'Internal validation error.',
+      detail: 'unexpected string failure',
+    });
   });
 
   it('increments focusRequest nonce on repeated requests for the same line', () => {

@@ -36,6 +36,9 @@ const INITIAL_STACK: StackSnapshot = Object.freeze([
 const IDLE_RUN_STATE: RunState = Object.freeze({ status: 'IDLE' });
 
 function clampFrameIndex(frameIndex: number, maxFrame: number): number {
+  if (!Number.isFinite(frameIndex)) {
+    return frameIndex === Infinity ? maxFrame : 0;
+  }
   return Math.max(0, Math.min(maxFrame, Math.trunc(frameIndex)));
 }
 
@@ -229,7 +232,11 @@ export function createSimulationStore(
       if (runState.status !== 'VALIDATED') {
         return;
       }
-      set({ selectedFrameIndex: Math.max(0, selectedFrameIndex - 1) });
+      clearActiveTimer();
+      set({
+        selectedFrameIndex: Math.max(0, selectedFrameIndex - 1),
+        isPlaying: false,
+      });
     },
 
     onNextTransition: () => {
@@ -237,8 +244,12 @@ export function createSimulationStore(
       if (runState.status !== 'VALIDATED') {
         return;
       }
+      clearActiveTimer();
       const maxFrame = runState.result.events.length;
-      set({ selectedFrameIndex: Math.min(maxFrame, selectedFrameIndex + 1) });
+      set({
+        selectedFrameIndex: Math.min(maxFrame, selectedFrameIndex + 1),
+        isPlaying: false,
+      });
     },
 
     onNextStatement: () => {
@@ -246,11 +257,12 @@ export function createSimulationStore(
       if (runState.status !== 'VALIDATED') {
         return;
       }
+      clearActiveTimer();
       const nextIndex = findNextStatementFrameIndex(
         runState.result.events,
         selectedFrameIndex,
       );
-      set({ selectedFrameIndex: nextIndex });
+      set({ selectedFrameIndex: nextIndex, isPlaying: false });
     },
 
     onReset: () => {
@@ -263,11 +275,13 @@ export function createSimulationStore(
       if (runState.status !== 'VALIDATED') {
         return;
       }
+      clearActiveTimer();
       set({
         selectedFrameIndex: clampFrameIndex(
           frameIndex,
           runState.result.events.length,
         ),
+        isPlaying: false,
       });
     },
 

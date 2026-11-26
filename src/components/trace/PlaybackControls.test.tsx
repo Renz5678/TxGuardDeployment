@@ -106,7 +106,10 @@ describe('PlaybackControls', () => {
       canStepForward: true,
     });
 
-    expect(screen.getByText('Frame 0 / 6')).toBeInTheDocument();
+    expect(screen.getByText('Frame 0 / 6')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
     expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
 
@@ -132,7 +135,7 @@ describe('PlaybackControls', () => {
       canStepForward: true,
     });
 
-    expect(screen.getByText('Frame 2 / 6')).toBeInTheDocument();
+    expect(screen.getByText('Frame 2 / 6')).toHaveAttribute('aria-live', 'off');
     const pauseButton = screen.getByRole('button', { name: 'Pause' });
     expect(pauseButton).toHaveAttribute('aria-pressed', 'true');
     expect(pauseButton).toBeEnabled();
