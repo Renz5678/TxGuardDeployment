@@ -1,6 +1,6 @@
 /**
  * Invariants: Z0 stays at index 0 and appears once, rightmost symbol is top,
- * and every helper returns an unaliased StackSnapshot.
+ * and every mutating helper returns one unaliased StackSnapshot.
  */
 import type {
   BottomStackSymbol,
@@ -18,22 +18,24 @@ export const BOUNDARY_SYMBOL: BoundaryStackSymbol = Object.freeze({
   kind: 'BOUNDARY',
 });
 
-function readValidFrames(stack: StackSnapshot): StackFrameSymbol[] {
+function validateAndReadTop(stack: StackSnapshot): StackSymbol {
   if (stack.length === 0 || stack[0].kind !== 'BOTTOM') {
     throw new Error('Stack invariant violated: Z0 must be at index 0.');
   }
 
-  const frames: StackFrameSymbol[] = [];
-  for (const symbol of stack.slice(1)) {
-    if (symbol.kind === 'BOTTOM') {
+  let top: StackSymbol = stack[0];
+  let index = 0;
+  for (const symbol of stack) {
+    if (index > 0 && symbol.kind === 'BOTTOM') {
       throw new Error(
         'Stack invariant violated: Z0 must appear once at index 0.',
       );
     }
-    frames.push(symbol);
+    top = symbol;
+    index += 1;
   }
 
-  return frames;
+  return top;
 }
 
 export function createInitialStack(): StackSnapshot {
@@ -41,33 +43,35 @@ export function createInitialStack(): StackSnapshot {
 }
 
 export function cloneStack(stack: StackSnapshot): StackSnapshot {
-  return [BOTTOM_SYMBOL, ...readValidFrames(stack)];
+  validateAndReadTop(stack);
+  return [...stack];
 }
 
 export function topSymbol(stack: StackSnapshot): StackSymbol {
-  const frames = readValidFrames(stack);
-  return frames[frames.length - 1] ?? BOTTOM_SYMBOL;
+  return validateAndReadTop(stack);
 }
 
 export function pushSymbol(
   stack: StackSnapshot,
   symbol: StackFrameSymbol,
 ): StackSnapshot {
-  return [BOTTOM_SYMBOL, ...readValidFrames(stack), symbol];
+  validateAndReadTop(stack);
+  return [...stack, symbol];
 }
 
 export function popSymbol(stack: StackSnapshot): {
   readonly stack: StackSnapshot;
   readonly popped: StackFrameSymbol;
 } {
-  const frames = readValidFrames(stack);
-  const popped = frames.pop();
-  if (!popped) {
+  const top = validateAndReadTop(stack);
+  if (top.kind === 'BOTTOM') {
     throw new Error('Stack invariant violated: cannot pop Z0.');
   }
 
+  const nextStack: [BottomStackSymbol, ...StackFrameSymbol[]] = [...stack];
+  nextStack.pop();
   return {
-    stack: [BOTTOM_SYMBOL, ...frames],
-    popped,
+    stack: nextStack,
+    popped: top,
   };
 }

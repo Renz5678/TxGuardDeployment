@@ -720,6 +720,59 @@ describe('DPDA one-step transitions: search and reject states (R8-R14)', () => {
     ).toThrow(/Z0|bottom/i);
   });
 
+  it('freezes shared state/action singletons and does not alias search states in R9 or R11', () => {
+    const disabled = stepTransition(
+      { state: NORMAL_STATE, stack: createInitialStack() },
+      { kind: 'EPSILON' },
+    );
+    expect(Object.isFrozen(disabled)).toBe(true);
+
+    const r5 = stepTransition(
+      { state: NORMAL_STATE, stack: createInitialStack() },
+      inputStep({ kind: 'COMMIT' }),
+    );
+    if (r5.kind !== 'REJECT_STEP') {
+      throw new Error('Expected R5');
+    }
+    expect(Object.isFrozen(r5.nextState)).toBe(true);
+    expect(Object.isFrozen(r5.stackAction)).toBe(true);
+
+    const r1 = stepTransition(
+      { state: NORMAL_STATE, stack: createInitialStack() },
+      inputStep({ kind: 'BEGIN' }),
+    );
+    if (r1.kind !== 'INPUT_STEP') {
+      throw new Error('Expected R1');
+    }
+    expect(Object.isFrozen(r1.nextState)).toBe(true);
+
+    const rollbackState: AutomatonState = { kind: 'ROLLBACK_SEARCH', id: 'a' };
+    const r9 = stepTransition(
+      {
+        state: rollbackState,
+        stack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint('a'), savepoint('b')],
+      },
+      { kind: 'EPSILON' },
+    );
+    if (r9.kind !== 'EPSILON_STEP') {
+      throw new Error('Expected R9');
+    }
+    expect(Object.is(rollbackState, r9.nextState)).toBe(false);
+
+    const releaseState: AutomatonState = { kind: 'RELEASE_SEARCH', id: 'a' };
+    const r11 = stepTransition(
+      {
+        state: releaseState,
+        stack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint('a'), savepoint('b')],
+      },
+      { kind: 'EPSILON' },
+    );
+    if (r11.kind !== 'EPSILON_STEP') {
+      throw new Error('Expected R11');
+    }
+    expect(Object.is(releaseState, r11.nextState)).toBe(false);
+  });
+
   it('keeps stack.ts and transitions.ts 100% pure with zero UI, DOM, timer, or network references', () => {
     const engineSources = import.meta.glob<string>(
       ['./stack.ts', './transitions.ts'],

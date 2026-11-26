@@ -22,10 +22,10 @@ import type {
   TransitionStepResult,
 } from './types.ts';
 
-const DISABLED_STEP: TransitionStepResult = { kind: 'DISABLED' };
-const NORMAL_STATE: NormalState = { kind: 'NORMAL' };
-const REJECT_STATE: RejectState = { kind: 'REJECT' };
-const NO_STACK_ACTION = { kind: 'NONE' } as const;
+const DISABLED_STEP: TransitionStepResult = Object.freeze({ kind: 'DISABLED' });
+const NORMAL_STATE: NormalState = Object.freeze({ kind: 'NORMAL' });
+const REJECT_STATE: RejectState = Object.freeze({ kind: 'REJECT' });
+const NO_STACK_ACTION = Object.freeze({ kind: 'NONE' } as const);
 
 function stepCommit(
   stack: StackSnapshot,
@@ -173,7 +173,7 @@ function stepRollbackSearch(
     kind: 'EPSILON_STEP',
     rule: 'R9',
     consumedInput: false,
-    nextState: state,
+    nextState: { kind: 'ROLLBACK_SEARCH', id: state.id },
     nextStack,
     stackAction: { kind: 'POP', popped: top },
     explanationCode: 'ROLLBACK_POP_NEWER_SAVEPOINT',
@@ -214,7 +214,7 @@ function stepReleaseSearch(
     kind: 'EPSILON_STEP',
     rule: 'R11',
     consumedInput: false,
-    nextState: state,
+    nextState: { kind: 'RELEASE_SEARCH', id: state.id },
     nextStack,
     stackAction: { kind: 'POP', popped: top },
     explanationCode: 'RELEASE_POP_NEWER_SAVEPOINT',
