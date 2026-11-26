@@ -1,16 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { SAVEPOINT_IDS } from './config.ts';
+import { FORMAL_STATE_COUNT, RULE_IDS, SAVEPOINT_IDS } from './config.ts';
 import { BOTTOM_SYMBOL, BOUNDARY_SYMBOL, createInitialStack } from './stack.ts';
 import { stepTransition } from './transitions.ts';
 import type {
   AutomatonState,
   InputSymbol,
+  RuleId,
   SavepointId,
   StackSnapshot,
+  StackSymbol,
+  TransitionStepInput,
 } from './types.ts';
 
 const NORMAL_STATE: AutomatonState = { kind: 'NORMAL' };
 const REJECT_STATE: AutomatonState = { kind: 'REJECT' };
+
+const ALL_STATES: readonly AutomatonState[] = [
+  NORMAL_STATE,
+  REJECT_STATE,
+  ...SAVEPOINT_IDS.map((id): AutomatonState => ({
+    kind: 'ROLLBACK_SEARCH',
+    id,
+  })),
+  ...SAVEPOINT_IDS.map((id): AutomatonState => ({
+    kind: 'RELEASE_SEARCH',
+    id,
+  })),
+];
+
+const ALL_INPUT_SYMBOLS: readonly InputSymbol[] = [
+  { kind: 'BEGIN' },
+  { kind: 'COMMIT' },
+  ...SAVEPOINT_IDS.map((id): InputSymbol => ({ kind: 'SAVE', id })),
+  ...SAVEPOINT_IDS.map((id): InputSymbol => ({ kind: 'ROLLBACK', id })),
+  ...SAVEPOINT_IDS.map((id): InputSymbol => ({ kind: 'RELEASE', id })),
+];
+
+const ALL_STEP_INPUTS: readonly TransitionStepInput[] = [
+  { kind: 'EPSILON' },
+  ...ALL_INPUT_SYMBOLS.map((symbol): TransitionStepInput => ({
+    kind: 'INPUT',
+    symbol,
+  })),
+];
 
 function savepoint(id: SavepointId) {
   return { kind: 'SAVEPOINT', id } as const;
@@ -252,6 +284,462 @@ describe('DPDA one-step transitions: normal state (R1-R7)', () => {
       expect(
         stepTransition({ state: NORMAL_STATE, stack }, { kind: 'EPSILON' }),
       ).toEqual({ kind: 'DISABLED' });
+    }
+  });
+});
+
+describe('DPDA one-step transitions: search and reject states (R8-R14)', () => {
+  it('R8: retains matching target S(x) on rollback epsilon search and returns to q0', () => {
+    for (const id of SAVEPOINT_IDS) {
+      const stack: StackSnapshot = [
+        BOTTOM_SYMBOL,
+        BOUNDARY_SYMBOL,
+        savepoint(id),
+      ];
+      const result = stepTransition(
+        { state: { kind: 'ROLLBACK_SEARCH', id }, stack },
+        { kind: 'EPSILON' },
+      );
+
+      expect(result).toEqual({
+        kind: 'EPSILON_STEP',
+        rule: 'R8',
+        consumedInput: false,
+        nextState: NORMAL_STATE,
+        nextStack: stack,
+        stackAction: { kind: 'NONE' },
+        explanationCode: 'ROLLBACK_RETAIN_TARGET',
+      });
+      if (result.kind !== 'DISABLED') {
+        expect(Object.is(stack, result.nextStack)).toBe(false);
+      }
+    }
+
+    const duplicateStack: StackSnapshot = [
+      BOTTOM_SYMBOL,
+      BOUNDARY_SYMBOL,
+      savepoint('a'),
+      savepoint('a'),
+    ];
+    const duplicateResult = stepTransition(
+      { state: { kind: 'ROLLBACK_SEARCH', id: 'a' }, stack: duplicateStack },
+      { kind: 'EPSILON' },
+    );
+
+    expect(duplicateResult).toEqual({
+      kind: 'EPSILON_STEP',
+      rule: 'R8',
+      consumedInput: false,
+      nextState: NORMAL_STATE,
+      nextStack: duplicateStack,
+      stackAction: { kind: 'NONE' },
+      explanationCode: 'ROLLBACK_RETAIN_TARGET',
+    });
+  });
+
+  it('R9: pops newer non-matching savepoint S(y) and stays in qRB(x)', () => {
+    for (const target of SAVEPOINT_IDS) {
+      for (const newer of SAVEPOINT_IDS) {
+        if (newer === target) {
+          continue;
+        }
+
+        const stack: StackSnapshot = [
+          BOTTOM_SYMBOL,
+          BOUNDARY_SYMBOL,
+          savepoint(target),
+          savepoint(newer),
+        ];
+        const result = stepTransition(
+          { state: { kind: 'ROLLBACK_SEARCH', id: target }, stack },
+          { kind: 'EPSILON' },
+        );
+
+        expect(result).toEqual({
+          kind: 'EPSILON_STEP',
+          rule: 'R9',
+          consumedInput: false,
+          nextState: { kind: 'ROLLBACK_SEARCH', id: target },
+          nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint(target)],
+          stackAction: { kind: 'POP', popped: savepoint(newer) },
+          explanationCode: 'ROLLBACK_POP_NEWER_SAVEPOINT',
+        });
+        if (result.kind !== 'DISABLED') {
+          expect(Object.is(stack, result.nextStack)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('R10: pops matching target S(x) on release epsilon search, removing only nearest duplicate', () => {
+    for (const id of SAVEPOINT_IDS) {
+      const stack: StackSnapshot = [
+        BOTTOM_SYMBOL,
+        BOUNDARY_SYMBOL,
+        savepoint(id),
+      ];
+      const result = stepTransition(
+        { state: { kind: 'RELEASE_SEARCH', id }, stack },
+        { kind: 'EPSILON' },
+      );
+
+      expect(result).toEqual({
+        kind: 'EPSILON_STEP',
+        rule: 'R10',
+        consumedInput: false,
+        nextState: NORMAL_STATE,
+        nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL],
+        stackAction: { kind: 'POP', popped: savepoint(id) },
+        explanationCode: 'RELEASE_POP_TARGET',
+      });
+      if (result.kind !== 'DISABLED') {
+        expect(Object.is(stack, result.nextStack)).toBe(false);
+      }
+    }
+
+    const duplicateStack: StackSnapshot = [
+      BOTTOM_SYMBOL,
+      BOUNDARY_SYMBOL,
+      savepoint('a'),
+      savepoint('a'),
+    ];
+    const duplicateResult = stepTransition(
+      { state: { kind: 'RELEASE_SEARCH', id: 'a' }, stack: duplicateStack },
+      { kind: 'EPSILON' },
+    );
+
+    expect(duplicateResult).toEqual({
+      kind: 'EPSILON_STEP',
+      rule: 'R10',
+      consumedInput: false,
+      nextState: NORMAL_STATE,
+      nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint('a')],
+      stackAction: { kind: 'POP', popped: savepoint('a') },
+      explanationCode: 'RELEASE_POP_TARGET',
+    });
+  });
+
+  it('R11: pops newer non-matching savepoint S(y) and stays in qRL(x)', () => {
+    for (const target of SAVEPOINT_IDS) {
+      for (const newer of SAVEPOINT_IDS) {
+        if (newer === target) {
+          continue;
+        }
+
+        const stack: StackSnapshot = [
+          BOTTOM_SYMBOL,
+          BOUNDARY_SYMBOL,
+          savepoint(target),
+          savepoint(newer),
+        ];
+        const result = stepTransition(
+          { state: { kind: 'RELEASE_SEARCH', id: target }, stack },
+          { kind: 'EPSILON' },
+        );
+
+        expect(result).toEqual({
+          kind: 'EPSILON_STEP',
+          rule: 'R11',
+          consumedInput: false,
+          nextState: { kind: 'RELEASE_SEARCH', id: target },
+          nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint(target)],
+          stackAction: { kind: 'POP', popped: savepoint(newer) },
+          explanationCode: 'RELEASE_POP_NEWER_SAVEPOINT',
+        });
+        if (result.kind !== 'DISABLED') {
+          expect(Object.is(stack, result.nextStack)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('R12: rejects rollback search at Z0 or B without crossing into outer scope', () => {
+    for (const id of SAVEPOINT_IDS) {
+      const blockedStacks: readonly StackSnapshot[] = [
+        createInitialStack(),
+        [BOTTOM_SYMBOL, BOUNDARY_SYMBOL],
+        [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint(id), BOUNDARY_SYMBOL],
+      ];
+
+      for (const stack of blockedStacks) {
+        const result = stepTransition(
+          { state: { kind: 'ROLLBACK_SEARCH', id }, stack },
+          { kind: 'EPSILON' },
+        );
+
+        expect(result).toEqual({
+          kind: 'REJECT_STEP',
+          rule: 'R12',
+          consumedInput: false,
+          nextState: REJECT_STATE,
+          nextStack: stack,
+          stackAction: { kind: 'NONE' },
+          explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+        });
+        if (result.kind !== 'DISABLED') {
+          expect(Object.is(stack, result.nextStack)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('R13: rejects release search at Z0 or B without crossing into outer scope', () => {
+    for (const id of SAVEPOINT_IDS) {
+      const blockedStacks: readonly StackSnapshot[] = [
+        createInitialStack(),
+        [BOTTOM_SYMBOL, BOUNDARY_SYMBOL],
+        [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint(id), BOUNDARY_SYMBOL],
+      ];
+
+      for (const stack of blockedStacks) {
+        const result = stepTransition(
+          { state: { kind: 'RELEASE_SEARCH', id }, stack },
+          { kind: 'EPSILON' },
+        );
+
+        expect(result).toEqual({
+          kind: 'REJECT_STEP',
+          rule: 'R13',
+          consumedInput: false,
+          nextState: REJECT_STATE,
+          nextStack: stack,
+          stackAction: { kind: 'NONE' },
+          explanationCode: 'RELEASE_TARGET_NOT_IN_SCOPE',
+        });
+        if (result.kind !== 'DISABLED') {
+          expect(Object.is(stack, result.nextStack)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('R14: absorbs every symbol in Sigma on every legal stack top in qreject and disables epsilon', () => {
+    for (const stack of legalTopStacks()) {
+      expect(
+        stepTransition({ state: REJECT_STATE, stack }, { kind: 'EPSILON' }),
+      ).toEqual({ kind: 'DISABLED' });
+
+      for (const symbol of ALL_INPUT_SYMBOLS) {
+        const result = stepTransition(
+          { state: REJECT_STATE, stack },
+          inputStep(symbol),
+        );
+
+        expect(result).toEqual({
+          kind: 'REJECT_STEP',
+          rule: 'R14',
+          consumedInput: true,
+          nextState: REJECT_STATE,
+          nextStack: stack,
+          stackAction: { kind: 'NONE' },
+          explanationCode: 'REJECT_ABSORB_INPUT',
+        });
+        if (result.kind !== 'DISABLED') {
+          expect(Object.is(stack, result.nextStack)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('chains R6->R9->R8, R7->R11->R10, and R6->R9->R12 preserving partial pops at rejection', () => {
+    const startStack: StackSnapshot = [
+      BOTTOM_SYMBOL,
+      BOUNDARY_SYMBOL,
+      savepoint('a'),
+      savepoint('b'),
+    ];
+
+    const r6 = stepTransition(
+      { state: NORMAL_STATE, stack: startStack },
+      inputStep({ kind: 'ROLLBACK', id: 'a' }),
+    );
+    expect(r6.kind).toBe('INPUT_STEP');
+    if (r6.kind !== 'INPUT_STEP') {
+      throw new Error('Expected R6');
+    }
+    const r9 = stepTransition(
+      { state: r6.nextState, stack: r6.nextStack },
+      { kind: 'EPSILON' },
+    );
+    expect(r9.kind).toBe('EPSILON_STEP');
+    if (r9.kind !== 'EPSILON_STEP') {
+      throw new Error('Expected R9');
+    }
+    const r8 = stepTransition(
+      { state: r9.nextState, stack: r9.nextStack },
+      { kind: 'EPSILON' },
+    );
+    expect(r8).toMatchObject({
+      kind: 'EPSILON_STEP',
+      rule: 'R8',
+      nextState: NORMAL_STATE,
+      nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL, savepoint('a')],
+    });
+
+    const r7 = stepTransition(
+      { state: NORMAL_STATE, stack: startStack },
+      inputStep({ kind: 'RELEASE', id: 'a' }),
+    );
+    expect(r7.kind).toBe('INPUT_STEP');
+    if (r7.kind !== 'INPUT_STEP') {
+      throw new Error('Expected R7');
+    }
+    const r11 = stepTransition(
+      { state: r7.nextState, stack: r7.nextStack },
+      { kind: 'EPSILON' },
+    );
+    expect(r11.kind).toBe('EPSILON_STEP');
+    if (r11.kind !== 'EPSILON_STEP') {
+      throw new Error('Expected R11');
+    }
+    const r10 = stepTransition(
+      { state: r11.nextState, stack: r11.nextStack },
+      { kind: 'EPSILON' },
+    );
+    expect(r10).toMatchObject({
+      kind: 'EPSILON_STEP',
+      rule: 'R10',
+      nextState: NORMAL_STATE,
+      nextStack: [BOTTOM_SYMBOL, BOUNDARY_SYMBOL],
+    });
+
+    const nestedStack: StackSnapshot = [
+      BOTTOM_SYMBOL,
+      BOUNDARY_SYMBOL,
+      savepoint('a'),
+      BOUNDARY_SYMBOL,
+      savepoint('b'),
+    ];
+    const nestedR6 = stepTransition(
+      { state: NORMAL_STATE, stack: nestedStack },
+      inputStep({ kind: 'ROLLBACK', id: 'a' }),
+    );
+    if (nestedR6.kind !== 'INPUT_STEP') {
+      throw new Error('Expected nested R6');
+    }
+    const nestedR9 = stepTransition(
+      { state: nestedR6.nextState, stack: nestedR6.nextStack },
+      { kind: 'EPSILON' },
+    );
+    if (nestedR9.kind !== 'EPSILON_STEP') {
+      throw new Error('Expected nested R9');
+    }
+    const nestedR12 = stepTransition(
+      { state: nestedR9.nextState, stack: nestedR9.nextStack },
+      { kind: 'EPSILON' },
+    );
+    expect(nestedR12).toMatchObject({
+      kind: 'REJECT_STEP',
+      rule: 'R12',
+      nextState: REJECT_STATE,
+      nextStack: [
+        BOTTOM_SYMBOL,
+        BOUNDARY_SYMBOL,
+        savepoint('a'),
+        BOUNDARY_SYMBOL,
+      ],
+    });
+  });
+
+  it('satisfies finite determinism, mutual exclusion, stack invariants, and full 15-rule coverage across all 1,512 combinations', () => {
+    const tops = legalTopStacks();
+    expect(ALL_STATES.length).toBe(FORMAL_STATE_COUNT);
+    expect(tops.length).toBe(7);
+    expect(ALL_INPUT_SYMBOLS.length).toBe(17);
+    expect(ALL_STEP_INPUTS.length).toBe(18);
+
+    const observedRules = new Set<RuleId>();
+    let evaluatedCount = 0;
+
+    for (const state of ALL_STATES) {
+      for (const stack of tops) {
+        let enabledInputs = 0;
+        let enabledEpsilons = 0;
+
+        for (const stepInput of ALL_STEP_INPUTS) {
+          evaluatedCount += 1;
+          const snapshotBefore = [...stack];
+          const first = stepTransition({ state, stack }, stepInput);
+          const second = stepTransition({ state, stack }, stepInput);
+
+          expect(first).toEqual(second);
+          expect(stack).toEqual(snapshotBefore);
+
+          if (first.kind === 'DISABLED') {
+            continue;
+          }
+
+          observedRules.add(first.rule);
+          expect(Object.is(stack, first.nextStack)).toBe(false);
+          expect(first.nextStack[0]).toEqual(BOTTOM_SYMBOL);
+          expect(
+            first.nextStack.filter((s) => s.kind === 'BOTTOM').length,
+          ).toBe(1);
+
+          if (stepInput.kind === 'EPSILON') {
+            enabledEpsilons += 1;
+            expect(first.consumedInput).toBe(false);
+          } else {
+            enabledInputs += 1;
+            expect(first.consumedInput).toBe(true);
+          }
+        }
+
+        if (state.kind === 'NORMAL' || state.kind === 'REJECT') {
+          expect(enabledInputs).toBe(ALL_INPUT_SYMBOLS.length);
+          expect(enabledEpsilons).toBe(0);
+        } else {
+          expect(enabledInputs).toBe(0);
+          expect(enabledEpsilons).toBe(1);
+        }
+      }
+    }
+
+    expect(evaluatedCount).toBe(1512);
+    expect([...observedRules].sort()).toEqual([...RULE_IDS].sort());
+  });
+
+  it('rejects malformed runtime stacks in stepTransition even for disabled moves', () => {
+    const malformed = [] as unknown as StackSnapshot;
+    const duplicateBottom = [
+      BOTTOM_SYMBOL,
+      BOTTOM_SYMBOL,
+    ] as readonly StackSymbol[] as unknown as StackSnapshot;
+
+    expect(() =>
+      stepTransition(
+        { state: NORMAL_STATE, stack: malformed },
+        { kind: 'EPSILON' },
+      ),
+    ).toThrow(/Z0|bottom/i);
+    expect(() =>
+      stepTransition(
+        { state: REJECT_STATE, stack: duplicateBottom },
+        inputStep({ kind: 'BEGIN' }),
+      ),
+    ).toThrow(/Z0|bottom/i);
+  });
+
+  it('keeps stack.ts and transitions.ts 100% pure with zero UI, DOM, timer, or network references', () => {
+    const engineSources = import.meta.glob<string>(
+      ['./stack.ts', './transitions.ts'],
+      {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      },
+    );
+    const forbidden =
+      /\b(react|zustand|monaco|gsap|window|document|fetch|setInterval|setTimeout)\b/i;
+
+    expect(Object.keys(engineSources).sort()).toEqual([
+      './stack.ts',
+      './transitions.ts',
+    ]);
+
+    for (const source of Object.values(engineSources)) {
+      expect(source.length).toBeGreaterThan(0);
+      expect(source).not.toMatch(forbidden);
     }
   });
 });

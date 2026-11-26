@@ -1,12 +1,7 @@
 /**
- * Pure one-step DPDA transition evaluator for R1-R14.
- *
- * Pseudocode:
- * Validate the stack and read the rightmost top symbol.
- * In q0, disable epsilon moves and apply R1-R7 for input symbols.
- * In qRB(x) and qRL(x), disable input moves and apply R8-R13 on epsilon.
- * In qreject, disable epsilon moves and apply R14 on any input symbol.
- * Return a fresh unaliased nextStack on every enabled transition.
+ * Pure one-step DPDA transition evaluator for R1-R14 (source §3.2).
+ * Invariants: q0 and qreject consume input only, search states take epsilon
+ * only and never cross B or Z0, and every enabled step returns an unaliased stack.
  */
 import {
   BOUNDARY_SYMBOL,
@@ -19,6 +14,8 @@ import type {
   InputSymbol,
   NormalState,
   RejectState,
+  ReleaseSearchState,
+  RollbackSearchState,
   StackSnapshot,
   StackSymbol,
   StepTransitionFn,
@@ -141,15 +138,122 @@ function stepNormal(
   }
 }
 
+function stepRollbackSearch(
+  state: RollbackSearchState,
+  stack: StackSnapshot,
+  top: StackSymbol,
+): TransitionStepResult {
+  // Search stops at transaction boundary B or bottom marker Z0 without popping.
+  if (top.kind !== 'SAVEPOINT') {
+    return {
+      kind: 'REJECT_STEP',
+      rule: 'R12',
+      consumedInput: false,
+      nextState: REJECT_STATE,
+      nextStack: cloneStack(stack),
+      stackAction: NO_STACK_ACTION,
+      explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+    };
+  }
+
+  if (top.id === state.id) {
+    return {
+      kind: 'EPSILON_STEP',
+      rule: 'R8',
+      consumedInput: false,
+      nextState: NORMAL_STATE,
+      nextStack: cloneStack(stack),
+      stackAction: NO_STACK_ACTION,
+      explanationCode: 'ROLLBACK_RETAIN_TARGET',
+    };
+  }
+
+  const { stack: nextStack } = popSymbol(stack);
+  return {
+    kind: 'EPSILON_STEP',
+    rule: 'R9',
+    consumedInput: false,
+    nextState: state,
+    nextStack,
+    stackAction: { kind: 'POP', popped: top },
+    explanationCode: 'ROLLBACK_POP_NEWER_SAVEPOINT',
+  };
+}
+
+function stepReleaseSearch(
+  state: ReleaseSearchState,
+  stack: StackSnapshot,
+  top: StackSymbol,
+): TransitionStepResult {
+  if (top.kind !== 'SAVEPOINT') {
+    return {
+      kind: 'REJECT_STEP',
+      rule: 'R13',
+      consumedInput: false,
+      nextState: REJECT_STATE,
+      nextStack: cloneStack(stack),
+      stackAction: NO_STACK_ACTION,
+      explanationCode: 'RELEASE_TARGET_NOT_IN_SCOPE',
+    };
+  }
+
+  const { stack: nextStack } = popSymbol(stack);
+  if (top.id === state.id) {
+    return {
+      kind: 'EPSILON_STEP',
+      rule: 'R10',
+      consumedInput: false,
+      nextState: NORMAL_STATE,
+      nextStack,
+      stackAction: { kind: 'POP', popped: top },
+      explanationCode: 'RELEASE_POP_TARGET',
+    };
+  }
+
+  return {
+    kind: 'EPSILON_STEP',
+    rule: 'R11',
+    consumedInput: false,
+    nextState: state,
+    nextStack,
+    stackAction: { kind: 'POP', popped: top },
+    explanationCode: 'RELEASE_POP_NEWER_SAVEPOINT',
+  };
+}
+
 export const stepTransition: StepTransitionFn = (config, stepInput) => {
   const top = topSymbol(config.stack);
 
-  if (config.state.kind === 'NORMAL') {
-    if (stepInput.kind === 'EPSILON') {
-      return DISABLED_STEP;
-    }
-    return stepNormal(config.stack, top, stepInput.symbol);
-  }
+  switch (config.state.kind) {
+    case 'NORMAL':
+      return stepInput.kind === 'INPUT'
+        ? stepNormal(config.stack, top, stepInput.symbol)
+        : DISABLED_STEP;
 
-  return DISABLED_STEP;
+    case 'ROLLBACK_SEARCH':
+      return stepInput.kind === 'EPSILON'
+        ? stepRollbackSearch(config.state, config.stack, top)
+        : DISABLED_STEP;
+
+    case 'RELEASE_SEARCH':
+      return stepInput.kind === 'EPSILON'
+        ? stepReleaseSearch(config.state, config.stack, top)
+        : DISABLED_STEP;
+
+    case 'REJECT':
+      // R14 absorbs only real input symbols (a in Sigma), never epsilon.
+      if (stepInput.kind === 'EPSILON') {
+        return DISABLED_STEP;
+      }
+
+      return {
+        kind: 'REJECT_STEP',
+        rule: 'R14',
+        consumedInput: true,
+        nextState: REJECT_STATE,
+        nextStack: cloneStack(config.stack),
+        stackAction: NO_STACK_ACTION,
+        explanationCode: 'REJECT_ABSORB_INPUT',
+      };
+  }
 };
