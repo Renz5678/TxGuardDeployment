@@ -1,0 +1,314 @@
+/**
+ * Zustand simulation controller for TxGuard Studio.
+ * Invariants: enforces MAX_OPERATIONS_LIMIT (D08) before validate(), clears
+ * stale runs on edit/load, and owns at most one active playback interval timer.
+ */
+import { create } from 'zustand';
+import { MAX_OPERATIONS_LIMIT } from '../engine/config.ts';
+import type {
+  NormalState,
+  StackSnapshot,
+  TokenizeFn,
+  TransitionEvent,
+  ValidateFn,
+} from '../engine/types.ts';
+import type {
+  ExampleSequence,
+  RunState,
+  SimulationFrame,
+  SimulationStore,
+} from './types.ts';
+
+export type SimulationStoreDeps = {
+  readonly tokenize: TokenizeFn;
+  readonly validate: ValidateFn;
+};
+
+export type SimulationStoreOptions = {
+  readonly playbackIntervalMs?: number;
+};
+
+const DEFAULT_PLAYBACK_INTERVAL_MS = 650;
+const INITIAL_STATE: NormalState = Object.freeze({ kind: 'NORMAL' });
+const INITIAL_STACK: StackSnapshot = Object.freeze([
+  Object.freeze({ kind: 'BOTTOM' }),
+]);
+const IDLE_RUN_STATE: RunState = Object.freeze({ status: 'IDLE' });
+
+function clampFrameIndex(frameIndex: number, maxFrame: number): number {
+  return Math.max(0, Math.min(maxFrame, Math.trunc(frameIndex)));
+}
+
+function findNextStatementFrameIndex(
+  events: readonly TransitionEvent[],
+  currentFrameIndex: number,
+): number {
+  const maxFrame = events.length;
+  if (maxFrame === 0 || currentFrameIndex >= maxFrame) {
+    return maxFrame;
+  }
+
+  // Group consecutive transitions by their initiating physical source line (§7.2).
+  let index = currentFrameIndex;
+  const targetEvent = events[index];
+  if (!targetEvent) {
+    return maxFrame;
+  }
+
+  const targetLine = targetEvent.triggeringLine;
+  while (
+    index + 1 < maxFrame &&
+    events[index + 1]?.triggeringLine === targetLine
+  ) {
+    index += 1;
+  }
+
+  return index + 1;
+}
+
+export function selectSimulationFrame(
+  runState: RunState,
+  selectedFrameIndex: number,
+): SimulationFrame | null {
+  if (runState.status !== 'VALIDATED') {
+    return null;
+  }
+
+  const { events } = runState.result;
+  const totalFrames = events.length + 1;
+  const frameIndex = clampFrameIndex(selectedFrameIndex, events.length);
+
+  if (frameIndex === 0) {
+    return {
+      frameIndex: 0,
+      totalFrames,
+      state: INITIAL_STATE,
+      stack: INITIAL_STACK,
+      event: null,
+      activeLine: null,
+      isInitial: true,
+      isFinal: events.length === 0,
+    };
+  }
+
+  const event = events[frameIndex - 1];
+  if (!event) {
+    return null;
+  }
+
+  return {
+    frameIndex,
+    totalFrames,
+    state: event.afterState,
+    stack: event.afterStack,
+    event,
+    activeLine: event.triggeringLine,
+    isInitial: false,
+    isFinal: frameIndex === events.length,
+  };
+}
+
+export function createSimulationStore(
+  deps: SimulationStoreDeps,
+  options?: SimulationStoreOptions,
+) {
+  const playbackIntervalMs =
+    options?.playbackIntervalMs ?? DEFAULT_PLAYBACK_INTERVAL_MS;
+  let timerId: number | null = null;
+  let focusNonce = 0;
+
+  const clearActiveTimer = (): void => {
+    if (timerId !== null) {
+      globalThis.clearInterval(timerId);
+      timerId = null;
+    }
+  };
+
+  return create<SimulationStore>((set, get) => ({
+    source: '',
+    selectedExampleId: null,
+    runState: IDLE_RUN_STATE,
+    selectedFrameIndex: 0,
+    focusRequest: null,
+    isPlaying: false,
+    playbackIntervalMs,
+
+    stopPlaybackTimer: () => {
+      clearActiveTimer();
+      if (get().isPlaying) {
+        set({ isPlaying: false });
+      }
+    },
+
+    pause: () => {
+      get().stopPlaybackTimer();
+    },
+
+    setSource: (nextSource: string) => {
+      clearActiveTimer();
+      set({
+        source: nextSource,
+        selectedExampleId: null,
+        runState: IDLE_RUN_STATE,
+        selectedFrameIndex: 0,
+        focusRequest: null,
+        isPlaying: false,
+      });
+    },
+
+    loadExample: (example: ExampleSequence) => {
+      clearActiveTimer();
+      set({
+        source: example.source,
+        selectedExampleId: example.id,
+        runState: IDLE_RUN_STATE,
+        selectedFrameIndex: 0,
+        focusRequest: null,
+        isPlaying: false,
+      });
+    },
+
+    validateSource: () => {
+      clearActiveTimer();
+      const { source } = get();
+
+      try {
+        const parsed = deps.tokenize(source);
+        if (!parsed.ok) {
+          set({
+            runState: {
+              status: 'INPUT_ERROR',
+              diagnostics: parsed.diagnostics,
+            },
+            selectedFrameIndex: 0,
+            focusRequest: null,
+            isPlaying: false,
+          });
+          return;
+        }
+
+        if (parsed.operations.length > MAX_OPERATIONS_LIMIT) {
+          set({
+            runState: {
+              status: 'APPLICATION_LIMIT',
+              operationCount: parsed.operations.length,
+              limit: MAX_OPERATIONS_LIMIT,
+              message: `Input has ${parsed.operations.length.toLocaleString('en-US')} operations, exceeding the ${MAX_OPERATIONS_LIMIT.toLocaleString('en-US')}-operation application limit (not a formal DPDA rejection).`,
+            },
+            selectedFrameIndex: 0,
+            focusRequest: null,
+            isPlaying: false,
+          });
+          return;
+        }
+
+        const result = deps.validate(parsed.operations);
+        set({
+          runState: { status: 'VALIDATED', result },
+          selectedFrameIndex: 0,
+          focusRequest: null,
+          isPlaying: false,
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        set({
+          runState: {
+            status: 'SOFTWARE_ERROR',
+            message: 'Internal validation error.',
+            detail,
+          },
+          selectedFrameIndex: 0,
+          focusRequest: null,
+          isPlaying: false,
+        });
+      }
+    },
+
+    onPrevious: () => {
+      const { runState, selectedFrameIndex } = get();
+      if (runState.status !== 'VALIDATED') {
+        return;
+      }
+      set({ selectedFrameIndex: Math.max(0, selectedFrameIndex - 1) });
+    },
+
+    onNextTransition: () => {
+      const { runState, selectedFrameIndex } = get();
+      if (runState.status !== 'VALIDATED') {
+        return;
+      }
+      const maxFrame = runState.result.events.length;
+      set({ selectedFrameIndex: Math.min(maxFrame, selectedFrameIndex + 1) });
+    },
+
+    onNextStatement: () => {
+      const { runState, selectedFrameIndex } = get();
+      if (runState.status !== 'VALIDATED') {
+        return;
+      }
+      const nextIndex = findNextStatementFrameIndex(
+        runState.result.events,
+        selectedFrameIndex,
+      );
+      set({ selectedFrameIndex: nextIndex });
+    },
+
+    onReset: () => {
+      clearActiveTimer();
+      set({ selectedFrameIndex: 0, isPlaying: false });
+    },
+
+    onSeekFrame: (frameIndex: number) => {
+      const { runState } = get();
+      if (runState.status !== 'VALIDATED') {
+        return;
+      }
+      set({
+        selectedFrameIndex: clampFrameIndex(
+          frameIndex,
+          runState.result.events.length,
+        ),
+      });
+    },
+
+    onTogglePlay: () => {
+      const { isPlaying, runState, selectedFrameIndex } = get();
+      if (isPlaying) {
+        get().pause();
+        return;
+      }
+
+      if (
+        runState.status !== 'VALIDATED' ||
+        selectedFrameIndex >= runState.result.events.length
+      ) {
+        return;
+      }
+
+      clearActiveTimer();
+      set({ isPlaying: true });
+      timerId = globalThis.setInterval(() => {
+        const current = get();
+        if (current.runState.status !== 'VALIDATED') {
+          current.stopPlaybackTimer();
+          return;
+        }
+
+        const maxFrame = current.runState.result.events.length;
+        const nextFrame = current.selectedFrameIndex + 1;
+        if (nextFrame >= maxFrame) {
+          clearActiveTimer();
+          set({ selectedFrameIndex: maxFrame, isPlaying: false });
+          return;
+        }
+
+        set({ selectedFrameIndex: nextFrame });
+      }, playbackIntervalMs);
+    },
+
+    requestFocusLine: (line: number) => {
+      focusNonce += 1;
+      set({ focusRequest: { line, nonce: focusNonce } });
+    },
+  }));
+}
