@@ -685,4 +685,118 @@ describe('simulationStore', () => {
       expect(singletonState.result.closure).toBe('CLOSED');
     }
   });
+
+  it('clears the playback timer on pause even when paused synchronously from a subscriber', () => {
+    vi.useFakeTimers();
+    const events = makeSampleEvents();
+    const useStore = createSimulationStore(
+      {
+        tokenize: () => ({ ok: true, operations: makeOperations(3) }),
+        validate: () => makeAcceptedResult(events),
+      },
+      { playbackIntervalMs: 100 },
+    );
+
+    useStore.getState().validateSource();
+
+    // Pause during active playback clears the interval timer completely.
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(true);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+
+    useStore.getState().pause();
+    expect(useStore.getState().isPlaying).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+
+    // Synchronous pause() inside a subscriber reacting to isPlaying: true leaves zero timers.
+    useStore.getState().onReset();
+    const unsubscribe = useStore.subscribe((state, prev) => {
+      if (state.isPlaying && !prev.isPlaying) {
+        useStore.getState().pause();
+      }
+    });
+
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+    unsubscribe();
+  });
+
+  it('clears stale run state before revalidation and ignores superseded results on re-entrant edits', () => {
+    const events = makeSampleEvents();
+    const observedDuringTokenize: Array<{
+      status: string;
+      frameIndex: number;
+      hasFocusRequest: boolean;
+      isPlaying: boolean;
+    }> = [];
+    const observedDuringValidate: Array<{
+      status: string;
+      frameIndex: number;
+      hasFocusRequest: boolean;
+      isPlaying: boolean;
+    }> = [];
+    let shouldEditDuringValidate = false;
+
+    const useStore = createSimulationStore({
+      tokenize: () => {
+        const snapshot = useStore.getState();
+        observedDuringTokenize.push({
+          status: snapshot.runState.status,
+          frameIndex: snapshot.selectedFrameIndex,
+          hasFocusRequest: snapshot.focusRequest !== null,
+          isPlaying: snapshot.isPlaying,
+        });
+        return { ok: true, operations: makeOperations(3) };
+      },
+      validate: () => {
+        const snapshot = useStore.getState();
+        observedDuringValidate.push({
+          status: snapshot.runState.status,
+          frameIndex: snapshot.selectedFrameIndex,
+          hasFocusRequest: snapshot.focusRequest !== null,
+          isPlaying: snapshot.isPlaying,
+        });
+        if (shouldEditDuringValidate) {
+          useStore.getState().setSource('EDITED_MID_RUN');
+        }
+        return makeAcceptedResult(events);
+      },
+    });
+
+    useStore.getState().validateSource();
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+    useStore.getState().onSeekFrame(2);
+    useStore.getState().requestFocusLine(2);
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(true);
+
+    // Second validateSource() must clear stale runState, frame, focusRequest, and isPlaying first.
+    useStore.getState().validateSource();
+    expect(observedDuringTokenize[1]).toEqual({
+      status: 'IDLE',
+      frameIndex: 0,
+      hasFocusRequest: false,
+      isPlaying: false,
+    });
+    expect(observedDuringValidate[1]).toEqual({
+      status: 'IDLE',
+      frameIndex: 0,
+      hasFocusRequest: false,
+      isPlaying: false,
+    });
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+
+    // A re-entrant edit during validateSource() supersedes the in-flight validation verdict.
+    shouldEditDuringValidate = true;
+    useStore.getState().validateSource();
+    expect(useStore.getState().source).toBe('EDITED_MID_RUN');
+    expect(useStore.getState().runState).toEqual({ status: 'IDLE' });
+  });
 });
