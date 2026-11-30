@@ -240,6 +240,14 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     expect(monacoSpies.registeredLanguages).toEqual([{ id: 'txguard' }]);
     expect(monacoSpies.monarchProviders).toHaveLength(1);
     expect(monacoSpies.editorCreateOptions[0]?.tabFocusMode).toBe(true);
+    expect(monacoSpies.editorCreateOptions[0]?.quickSuggestions).toBe(false);
+    expect(monacoSpies.editorCreateOptions[0]?.suggestOnTriggerCharacters).toBe(
+      false,
+    );
+    expect(monacoSpies.editorCreateOptions[0]?.wordBasedSuggestions).toBe(
+      'off',
+    );
+    expect(monacoSpies.editorCreateOptions[0]?.tabCompletion).toBe('off');
     expect(monacoSpies.editorCreateOptions[0]?.ariaLabel).toBe(
       'Transaction sequence editor',
     );
@@ -306,6 +314,45 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     );
 
     expect(monacoSpies.focus).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: 0, nonce: 3 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+    expect(monacoSpies.revealLineInCenter).toHaveBeenLastCalledWith(1);
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: 999, nonce: 4 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+    expect(monacoSpies.revealLineInCenter).toHaveBeenLastCalledWith(3);
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: Number.NaN, nonce: 5 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+    expect(monacoSpies.revealLineInCenter).toHaveBeenLastCalledWith(1);
 
     unmount();
     expect(monacoSpies.subscriptionDispose).toHaveBeenCalled();

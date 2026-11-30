@@ -246,8 +246,14 @@ export function ResultPanel({
           rule: result.rejection.rule,
           targetId,
         });
-        const isPartialSearchReject =
-          result.rejection.rule === 'R12' || result.rejection.rule === 'R13';
+        const hadPartialSearchPops =
+          (result.rejection.rule === 'R12' ||
+            result.rejection.rule === 'R13') &&
+          result.events.some(
+            (event) =>
+              event.triggeringLine === result.rejection.line &&
+              (event.rule === 'R9' || event.rule === 'R11'),
+          );
 
         return (
           <div className="rounded-md border border-rose-300 bg-rose-50 p-3 text-rose-950">
@@ -274,7 +280,7 @@ export function ResultPanel({
               <span className="font-mono">
                 {formatStackSnapshot(result.finalStack)}
               </span>
-              {isPartialSearchReject
+              {hadPartialSearchPops
                 ? ' (partial pops remain removed after rejection)'
                 : ''}
             </p>

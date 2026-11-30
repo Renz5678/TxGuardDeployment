@@ -220,6 +220,57 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     expect(validateButton).toHaveFocus();
   });
 
+  it('clamps out-of-range and NaN focusRequest lines cleanly in fallback mode', () => {
+    const { rerender } = render(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)'}
+        activeLine={null}
+        focusRequest={{ line: 0, nonce: 1 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={() => {}}
+        onValidate={() => {}}
+      />,
+    );
+
+    const textbox = screen.getByRole('textbox', {
+      name: /Transaction sequence editor/i,
+    }) as HTMLTextAreaElement;
+    expect(
+      textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
+    ).toBe('BEGIN');
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)'}
+        activeLine={null}
+        focusRequest={{ line: 999, nonce: 2 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={() => {}}
+        onValidate={() => {}}
+      />,
+    );
+    expect(
+      textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
+    ).toBe('SAVE(a)');
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)'}
+        activeLine={null}
+        focusRequest={{ line: Number.NaN, nonce: 3 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={() => {}}
+        onValidate={() => {}}
+      />,
+    );
+    expect(
+      textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
+    ).toBe('BEGIN');
+  });
+
   it('renders markup text safely outside Monaco without HTML or script injection', async () => {
     const user = userEvent.setup();
     const payload = '<script>alert(1)</script>';

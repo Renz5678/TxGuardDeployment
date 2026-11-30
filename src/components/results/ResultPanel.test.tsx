@@ -7,7 +7,10 @@ import {
   validate,
   type ValidationResult,
 } from '../../engine/index.ts';
-import { selectSimulationFrame } from '../../stores/simulationStore.ts';
+import {
+  createSimulationStore,
+  selectSimulationFrame,
+} from '../../stores/simulationStore.ts';
 import type { RunState } from '../../stores/types.ts';
 import { GOLDEN_FIXTURE_BY_ID } from '../../test/fixtures/golden.ts';
 import { ResultPanel } from './ResultPanel.tsx';
@@ -302,5 +305,159 @@ describe('ResultPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent(payload);
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('script')).toBeNull();
+  });
+
+  it('enforces the 999 / 1,000 / 1,001 operation limit through real store + tokenize/validate', () => {
+    const store = createSimulationStore({ tokenize, validate });
+
+    store.getState().setSource(Array(999).fill('BEGIN').join('\n'));
+    store.getState().validateSource();
+    const { rerender } = render(
+      <ResultPanel
+        runState={store.getState().runState}
+        currentFrame={selectSimulationFrame(store.getState().runState, 0)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /ACCEPTED · OPEN SCOPES/i,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /999 open transactions and 0 open savepoints/i,
+    );
+
+    store.getState().setSource(Array(1000).fill('BEGIN').join('\n'));
+    store.getState().validateSource();
+    rerender(
+      <ResultPanel
+        runState={store.getState().runState}
+        currentFrame={selectSimulationFrame(store.getState().runState, 0)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /ACCEPTED · OPEN SCOPES/i,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /1000 open transactions and 0 open savepoints/i,
+    );
+
+    store.getState().setSource(Array(1001).fill('BEGIN').join('\n'));
+    store.getState().validateSource();
+    rerender(
+      <ResultPanel
+        runState={store.getState().runState}
+        currentFrame={selectSimulationFrame(store.getState().runState, 0)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(/APPLICATION LIMIT/i);
+    expect(status).toHaveTextContent('1,001 / 1,000 ops');
+    expect(status).toHaveTextContent(/not a formal DPDA rejection/i);
+    expect(status).not.toHaveTextContent(/REJECTED/i);
+  });
+
+  it('distinguishes zero-pop R12/R13 rejections (G16, G17) from partial-pop rejections (G11) and covers G02/G03 and frame states', () => {
+    const g02Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G02.source);
+    const { rerender } = render(
+      <ResultPanel
+        runState={{ status: 'VALIDATED', result: g02Result }}
+        currentFrame={null}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /1 open transaction and 0 open savepoints/i,
+    );
+
+    const g03Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G03.source);
+    rerender(
+      <ResultPanel
+        runState={{ status: 'VALIDATED', result: g03Result }}
+        currentFrame={null}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('R5');
+
+    const g16Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G16.source);
+    rerender(
+      <ResultPanel
+        runState={{ status: 'VALIDATED', result: g16Result }}
+        currentFrame={null}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('R13');
+    expect(screen.getByRole('status')).not.toHaveTextContent(
+      /partial pops remain removed after rejection/i,
+    );
+
+    const g17Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G17.source);
+    rerender(
+      <ResultPanel
+        runState={{ status: 'VALIDATED', result: g17Result }}
+        currentFrame={null}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('R12');
+    expect(screen.getByRole('status')).not.toHaveTextContent(
+      /partial pops remain removed after rejection/i,
+    );
+
+    const g11Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G11.source);
+    rerender(
+      <ResultPanel
+        runState={{ status: 'VALIDATED', result: g11Result }}
+        currentFrame={null}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('R12');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /partial pops remain removed after rejection/i,
+    );
+
+    const g09Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G09.source);
+    const g09RunState: RunState = { status: 'VALIDATED', result: g09Result };
+    rerender(
+      <ResultPanel
+        runState={g09RunState}
+        currentFrame={selectSimulationFrame(g09RunState, 4)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    const framePanel = screen.getByRole('region', {
+      name: /Selected playback frame/i,
+    });
+    expect(framePanel).toHaveTextContent('qRL(a)');
+    expect(framePanel).toHaveTextContent('R7');
+
+    const g12Result = runRealSource(GOLDEN_FIXTURE_BY_ID.G12.source);
+    const g12RunState: RunState = { status: 'VALIDATED', result: g12Result };
+    rerender(
+      <ResultPanel
+        runState={g12RunState}
+        currentFrame={selectSimulationFrame(g12RunState, 6)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(framePanel).toHaveTextContent('Epsilon (ε) move');
+    expect(framePanel).toHaveTextContent('R9');
+
+    rerender(
+      <ResultPanel
+        runState={g12RunState}
+        currentFrame={selectSimulationFrame(g12RunState, 7)}
+        onFocusLine={vi.fn()}
+      />,
+    );
+    expect(framePanel).toHaveTextContent('qreject');
+    expect(framePanel).toHaveTextContent('R12');
   });
 });

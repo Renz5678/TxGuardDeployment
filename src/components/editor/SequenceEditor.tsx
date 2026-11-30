@@ -24,7 +24,7 @@ const ID_PATTERN = new RegExp(`\\b(?:${SAVEPOINT_IDS.join('|')})\\b`);
 
 function ensureMonacoSetup(monacoModule: MonacoModule): void {
   const globalObj = globalThis as MonacoGlobal;
-  if (!globalObj.MonacoEnvironment) {
+  if (!globalObj.MonacoEnvironment?.getWorker) {
     globalObj.MonacoEnvironment = {
       getWorker: () => new EditorWorker(),
     };
@@ -49,13 +49,14 @@ function ensureMonacoSetup(monacoModule: MonacoModule): void {
 }
 
 function clampLine(line: number, lineCount: number): number {
-  if (line < 1) {
+  if (!Number.isFinite(line) || line < 1) {
     return 1;
   }
-  if (line > lineCount) {
+  const integerLine = Math.trunc(line);
+  if (integerLine > lineCount) {
     return lineCount;
   }
-  return line;
+  return integerLine;
 }
 
 function getLineOffsets(
@@ -143,6 +144,10 @@ export function SequenceEditor({
           tabSize: 2,
           // Let Tab / Shift+Tab leave Monaco so keyboard users are never trapped.
           tabFocusMode: true,
+          quickSuggestions: false,
+          suggestOnTriggerCharacters: false,
+          wordBasedSuggestions: 'off',
+          tabCompletion: 'off',
           ariaLabel: 'Transaction sequence editor',
         });
         decorations = editor.createDecorationsCollection();
