@@ -192,6 +192,34 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     expect(textbox.value).toContain('BEGIN\nBEGIN\nSAVE(a)');
   });
 
+  it('allows Tab and Shift+Tab to leave the editor without trapping keyboard focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <EditorResultHarness initialSource="BEGIN" />
+        <button type="button">After editor</button>
+      </div>,
+    );
+
+    const validateButton = screen.getByRole('button', { name: /Validate/i });
+    const textbox = screen.getByRole('textbox', {
+      name: /Transaction sequence editor/i,
+    });
+    const afterButton = screen.getByRole('button', { name: /After editor/i });
+
+    textbox.focus();
+    expect(textbox).toHaveFocus();
+
+    await user.tab();
+    expect(afterButton).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(textbox).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(validateButton).toHaveFocus();
+  });
+
   it('renders markup text safely outside Monaco without HTML or script injection', async () => {
     const user = userEvent.setup();
     const payload = '<script>alert(1)</script>';

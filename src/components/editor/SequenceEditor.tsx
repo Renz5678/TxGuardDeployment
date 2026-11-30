@@ -141,6 +141,8 @@ export function SequenceEditor({
           wordWrap: 'off',
           fontSize: 14,
           tabSize: 2,
+          // Let Tab / Shift+Tab leave Monaco so keyboard users are never trapped.
+          tabFocusMode: true,
           ariaLabel: 'Transaction sequence editor',
         });
         decorations = editor.createDecorationsCollection();
@@ -339,6 +341,9 @@ export function SequenceEditor({
               {ALLOWED_IDS_LABEL}
               {'}'}
             </code>
+          </p>
+          <p className="text-xs text-slate-600">
+            Tab / Shift+Tab leaves the editor; Ctrl+Enter validates.
           </p>
         </div>
 

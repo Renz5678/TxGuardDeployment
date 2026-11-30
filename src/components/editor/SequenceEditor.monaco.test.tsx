@@ -28,6 +28,7 @@ const monacoSpies = vi.hoisted(() => {
   const subscriptionDispose = vi.fn();
   const decorationsClear = vi.fn();
   const workerInstances: Array<{ type: string }> = [];
+  const editorCreateOptions: Array<Record<string, unknown>> = [];
 
   let currentValue = '';
   let contentListener: (() => void) | null = null;
@@ -92,6 +93,7 @@ const monacoSpies = vi.hoisted(() => {
     subscriptionDispose,
     decorationsClear,
     workerInstances,
+    editorCreateOptions,
     model,
     editorInstance,
     MockEditorWorker,
@@ -108,6 +110,7 @@ const monacoSpies = vi.hoisted(() => {
       decorationsSetCalls.length = 0;
       addedActions.length = 0;
       workerInstances.length = 0;
+      editorCreateOptions.length = 0;
       currentValue = '';
       contentListener = null;
       shouldThrowOnCreate = false;
@@ -150,7 +153,8 @@ vi.mock('monaco-editor', () => ({
       monacoSpies.model.setValue(initialValue);
       return monacoSpies.model;
     }),
-    create: vi.fn(() => {
+    create: vi.fn((_container: unknown, options: Record<string, unknown>) => {
+      monacoSpies.editorCreateOptions.push(options);
       if (monacoSpies.getShouldThrowOnCreate()) {
         throw new Error('Monaco worker startup failed');
       }
@@ -235,6 +239,10 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
 
     expect(monacoSpies.registeredLanguages).toEqual([{ id: 'txguard' }]);
     expect(monacoSpies.monarchProviders).toHaveLength(1);
+    expect(monacoSpies.editorCreateOptions[0]?.tabFocusMode).toBe(true);
+    expect(monacoSpies.editorCreateOptions[0]?.ariaLabel).toBe(
+      'Transaction sequence editor',
+    );
 
     const lastMarkers =
       monacoSpies.modelMarkersCalls[monacoSpies.modelMarkersCalls.length - 1];
