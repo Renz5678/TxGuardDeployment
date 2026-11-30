@@ -4,14 +4,19 @@
  * stale runs on edit/load, and owns at most one active playback interval timer.
  */
 import { create } from 'zustand';
-import { MAX_OPERATIONS_LIMIT } from '../engine/config.ts';
+import {
+  BOTTOM_SYMBOL,
+  MAX_OPERATIONS_LIMIT,
+  tokenize,
+  validate,
+} from '../engine/index.ts';
 import type {
   NormalState,
   StackSnapshot,
   TokenizeFn,
   TransitionEvent,
   ValidateFn,
-} from '../engine/types.ts';
+} from '../engine/index.ts';
 import type {
   ExampleSequence,
   RunState,
@@ -29,11 +34,15 @@ export type SimulationStoreOptions = {
 };
 
 const DEFAULT_PLAYBACK_INTERVAL_MS = 650;
+const DEFAULT_DEPS: SimulationStoreDeps = Object.freeze({
+  tokenize,
+  validate,
+});
 const INITIAL_STATE: NormalState = Object.freeze({ kind: 'NORMAL' });
-const INITIAL_STACK: StackSnapshot = Object.freeze([
-  Object.freeze({ kind: 'BOTTOM' }),
-]);
+const INITIAL_STACK: StackSnapshot = Object.freeze([BOTTOM_SYMBOL]);
 const IDLE_RUN_STATE: RunState = Object.freeze({ status: 'IDLE' });
+// Cache derived frames per runState so React 19 / Zustand v5 selectors stay reference-stable.
+const FRAME_CACHE = new WeakMap<RunState, Map<number, SimulationFrame>>();
 
 function clampFrameIndex(frameIndex: number, maxFrame: number): number {
   if (!Number.isFinite(frameIndex)) {
@@ -81,8 +90,19 @@ export function selectSimulationFrame(
   const totalFrames = events.length + 1;
   const frameIndex = clampFrameIndex(selectedFrameIndex, events.length);
 
+  let framesByIndex = FRAME_CACHE.get(runState);
+  if (!framesByIndex) {
+    framesByIndex = new Map<number, SimulationFrame>();
+    FRAME_CACHE.set(runState, framesByIndex);
+  }
+  const cached = framesByIndex.get(frameIndex);
+  if (cached) {
+    return cached;
+  }
+
+  let frame: SimulationFrame;
   if (frameIndex === 0) {
-    return {
+    frame = Object.freeze({
       frameIndex: 0,
       totalFrames,
       state: INITIAL_STATE,
@@ -91,28 +111,30 @@ export function selectSimulationFrame(
       activeLine: null,
       isInitial: true,
       isFinal: events.length === 0,
-    };
+    });
+  } else {
+    const event = events[frameIndex - 1];
+    if (!event) {
+      return null;
+    }
+    frame = Object.freeze({
+      frameIndex,
+      totalFrames,
+      state: event.afterState,
+      stack: event.afterStack,
+      event,
+      activeLine: event.triggeringLine,
+      isInitial: false,
+      isFinal: frameIndex === events.length,
+    });
   }
 
-  const event = events[frameIndex - 1];
-  if (!event) {
-    return null;
-  }
-
-  return {
-    frameIndex,
-    totalFrames,
-    state: event.afterState,
-    stack: event.afterStack,
-    event,
-    activeLine: event.triggeringLine,
-    isInitial: false,
-    isFinal: frameIndex === events.length,
-  };
+  framesByIndex.set(frameIndex, frame);
+  return frame;
 }
 
 export function createSimulationStore(
-  deps: SimulationStoreDeps,
+  deps: SimulationStoreDeps = DEFAULT_DEPS,
   options?: SimulationStoreOptions,
 ) {
   const playbackIntervalMs =
@@ -326,3 +348,5 @@ export function createSimulationStore(
     },
   }));
 }
+
+export const useSimulationStore = createSimulationStore();
