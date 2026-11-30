@@ -1,0 +1,329 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const monacoSpies = vi.hoisted(() => {
+  const registeredLanguages: Array<{ id: string }> = [];
+  const monarchProviders: Array<{ languageId: string; definition: unknown }> =
+    [];
+  const modelMarkersCalls: Array<{
+    owner: string;
+    markers: Array<{
+      severity: number;
+      message: string;
+      startLineNumber: number;
+      endLineNumber: number;
+    }>;
+  }> = [];
+  const decorationsSetCalls: Array<unknown[]> = [];
+  const addedActions: Array<{
+    id: string;
+    keybindings: number[];
+    run: () => void;
+  }> = [];
+  const revealLineInCenter = vi.fn();
+  const setPosition = vi.fn();
+  const focus = vi.fn();
+  const editorDispose = vi.fn();
+  const modelDispose = vi.fn();
+  const subscriptionDispose = vi.fn();
+  const decorationsClear = vi.fn();
+  const workerInstances: Array<{ type: string }> = [];
+
+  let currentValue = '';
+  let contentListener: (() => void) | null = null;
+  let shouldThrowOnCreate = false;
+
+  const model = {
+    getValue: () => currentValue,
+    setValue: vi.fn((next: string) => {
+      currentValue = next;
+    }),
+    getLineMaxColumn: vi.fn((line: number) => {
+      const lines = currentValue.split(/\r?\n/);
+      return (lines[line - 1]?.length ?? 0) + 1;
+    }),
+    onDidChangeContent: vi.fn((listener: () => void) => {
+      contentListener = listener;
+      return { dispose: subscriptionDispose };
+    }),
+    dispose: modelDispose,
+  };
+
+  const decorationsCollection = {
+    set: vi.fn((decorations: unknown[]) => {
+      decorationsSetCalls.push(decorations);
+    }),
+    clear: decorationsClear,
+  };
+
+  const editorInstance = {
+    getModel: () => model,
+    addAction: vi.fn(
+      (action: { id: string; keybindings: number[]; run: () => void }) => {
+        addedActions.push(action);
+        return { dispose: vi.fn() };
+      },
+    ),
+    createDecorationsCollection: vi.fn(() => decorationsCollection),
+    revealLineInCenter,
+    setPosition,
+    focus,
+    dispose: editorDispose,
+  };
+
+  class MockEditorWorker {
+    readonly type = 'mock-monaco-worker';
+    constructor() {
+      workerInstances.push(this);
+    }
+  }
+
+  return {
+    registeredLanguages,
+    monarchProviders,
+    modelMarkersCalls,
+    decorationsSetCalls,
+    addedActions,
+    revealLineInCenter,
+    setPosition,
+    focus,
+    editorDispose,
+    modelDispose,
+    subscriptionDispose,
+    decorationsClear,
+    workerInstances,
+    model,
+    editorInstance,
+    MockEditorWorker,
+    setShouldThrowOnCreate(value: boolean) {
+      shouldThrowOnCreate = value;
+    },
+    getShouldThrowOnCreate() {
+      return shouldThrowOnCreate;
+    },
+    reset() {
+      registeredLanguages.length = 0;
+      monarchProviders.length = 0;
+      modelMarkersCalls.length = 0;
+      decorationsSetCalls.length = 0;
+      addedActions.length = 0;
+      workerInstances.length = 0;
+      currentValue = '';
+      contentListener = null;
+      shouldThrowOnCreate = false;
+      revealLineInCenter.mockClear();
+      setPosition.mockClear();
+      focus.mockClear();
+      editorDispose.mockClear();
+      modelDispose.mockClear();
+      subscriptionDispose.mockClear();
+      decorationsClear.mockClear();
+      model.setValue.mockClear();
+      model.getLineMaxColumn.mockClear();
+      model.onDidChangeContent.mockClear();
+      editorInstance.addAction.mockClear();
+      editorInstance.createDecorationsCollection.mockClear();
+      decorationsCollection.set.mockClear();
+    },
+    emitUserInput(next: string) {
+      currentValue = next;
+      contentListener?.();
+    },
+  };
+});
+
+vi.mock('monaco-editor', () => ({
+  KeyMod: { CtrlCmd: 2048 },
+  KeyCode: { Enter: 3 },
+  MarkerSeverity: { Error: 8, Warning: 4, Info: 2, Hint: 1 },
+  languages: {
+    getLanguages: () => monacoSpies.registeredLanguages,
+    register: (lang: { id: string }) => {
+      monacoSpies.registeredLanguages.push(lang);
+    },
+    setMonarchTokensProvider: (languageId: string, definition: unknown) => {
+      monacoSpies.monarchProviders.push({ languageId, definition });
+    },
+  },
+  editor: {
+    createModel: vi.fn((initialValue: string) => {
+      monacoSpies.model.setValue(initialValue);
+      return monacoSpies.model;
+    }),
+    create: vi.fn(() => {
+      if (monacoSpies.getShouldThrowOnCreate()) {
+        throw new Error('Monaco worker startup failed');
+      }
+      return monacoSpies.editorInstance;
+    }),
+    setModelMarkers: vi.fn(
+      (
+        _model: unknown,
+        owner: string,
+        markers: Array<{
+          severity: number;
+          message: string;
+          startLineNumber: number;
+          endLineNumber: number;
+        }>,
+      ) => {
+        monacoSpies.modelMarkersCalls.push({ owner, markers });
+      },
+    ),
+  },
+}));
+
+vi.mock('monaco-editor/editor/editor.worker.js?worker', () => ({
+  default: monacoSpies.MockEditorWorker,
+}));
+
+import { SequenceEditor } from './SequenceEditor.tsx';
+
+describe('SequenceEditor Monaco integration and worker bundling', () => {
+  beforeEach(() => {
+    monacoSpies.reset();
+    vi.stubGlobal('Worker', function MockWorker() {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('registers local offline worker, language tokens, markers, decorations, focus nonces, and cleanup', async () => {
+    const onChangeSource = vi.fn();
+    const onValidate = vi.fn();
+
+    const { rerender, unmount } = render(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT\nSAVE(z)'}
+        activeLine={2}
+        focusRequest={null}
+        diagnostics={[
+          {
+            line: 4,
+            raw: 'SAVE(z)',
+            code: 'UNSUPPORTED_SAVEPOINT_ID',
+            message: 'Line 4: Unsupported identifier "z".',
+          },
+        ]}
+        rejection={{
+          rule: 'R4',
+          line: 3,
+          code: 'OPEN_SAVEPOINT_BLOCKS_COMMIT',
+        }}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+
+    expect(screen.getByTestId('monaco-editor-container')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(monacoSpies.modelMarkersCalls.length).toBeGreaterThan(0);
+    });
+
+    const env = (
+      globalThis as {
+        MonacoEnvironment?: {
+          getWorker: (id: string, label: string) => unknown;
+        };
+      }
+    ).MonacoEnvironment;
+    expect(env).toBeDefined();
+    env?.getWorker('txguard', 'txguard');
+    expect(monacoSpies.workerInstances).toHaveLength(1);
+
+    expect(monacoSpies.registeredLanguages).toEqual([{ id: 'txguard' }]);
+    expect(monacoSpies.monarchProviders).toHaveLength(1);
+
+    const lastMarkers =
+      monacoSpies.modelMarkersCalls[monacoSpies.modelMarkersCalls.length - 1];
+    expect(lastMarkers?.owner).toBe('txguard');
+    expect(lastMarkers?.markers).toHaveLength(2);
+    expect(lastMarkers?.markers[0]?.startLineNumber).toBe(4);
+    expect(lastMarkers?.markers[1]?.startLineNumber).toBe(3);
+
+    expect(monacoSpies.decorationsSetCalls.length).toBeGreaterThan(0);
+
+    monacoSpies.addedActions[0]?.run();
+    expect(onValidate).toHaveBeenCalledTimes(1);
+
+    monacoSpies.emitUserInput('BEGIN\nCOMMIT');
+    expect(onChangeSource).toHaveBeenCalledWith('BEGIN\nCOMMIT');
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: 2, nonce: 1 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+
+    expect(monacoSpies.revealLineInCenter).toHaveBeenCalledWith(2);
+    expect(monacoSpies.setPosition).toHaveBeenCalledWith({
+      lineNumber: 2,
+      column: 1,
+    });
+    expect(monacoSpies.focus).toHaveBeenCalledTimes(1);
+
+    // Updating source alone without changing focusRequest must not steal focus.
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: 2, nonce: 1 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+
+    expect(monacoSpies.focus).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT'}
+        activeLine={null}
+        focusRequest={{ line: 2, nonce: 2 }}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+
+    expect(monacoSpies.focus).toHaveBeenCalledTimes(2);
+
+    unmount();
+    expect(monacoSpies.subscriptionDispose).toHaveBeenCalled();
+    expect(monacoSpies.decorationsClear).toHaveBeenCalled();
+    expect(monacoSpies.editorDispose).toHaveBeenCalled();
+    expect(monacoSpies.modelDispose).toHaveBeenCalled();
+  });
+
+  it('falls back to accessible textarea when Monaco initialization throws', async () => {
+    monacoSpies.setShouldThrowOnCreate(true);
+
+    render(
+      <SequenceEditor
+        source="BEGIN"
+        activeLine={null}
+        focusRequest={null}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={vi.fn()}
+        onValidate={vi.fn()}
+      />,
+    );
+
+    const fallbackTextarea = await screen.findByRole('textbox', {
+      name: /Transaction sequence editor/i,
+    });
+    expect(fallbackTextarea).toHaveValue('BEGIN');
+  });
+});
