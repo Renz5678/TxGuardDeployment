@@ -4,14 +4,19 @@
  * stale runs on edit/load, and owns at most one active playback interval timer.
  */
 import { create } from 'zustand';
-import { MAX_OPERATIONS_LIMIT } from '../engine/config.ts';
+import {
+  BOTTOM_SYMBOL,
+  MAX_OPERATIONS_LIMIT,
+  tokenize,
+  validate,
+} from '../engine/index.ts';
 import type {
   NormalState,
   StackSnapshot,
   TokenizeFn,
   TransitionEvent,
   ValidateFn,
-} from '../engine/types.ts';
+} from '../engine/index.ts';
 import type {
   ExampleSequence,
   RunState,
@@ -29,11 +34,15 @@ export type SimulationStoreOptions = {
 };
 
 const DEFAULT_PLAYBACK_INTERVAL_MS = 650;
+const DEFAULT_DEPS: SimulationStoreDeps = Object.freeze({
+  tokenize,
+  validate,
+});
 const INITIAL_STATE: NormalState = Object.freeze({ kind: 'NORMAL' });
-const INITIAL_STACK: StackSnapshot = Object.freeze([
-  Object.freeze({ kind: 'BOTTOM' }),
-]);
+const INITIAL_STACK: StackSnapshot = Object.freeze([BOTTOM_SYMBOL]);
 const IDLE_RUN_STATE: RunState = Object.freeze({ status: 'IDLE' });
+// Cache derived frames per runState so React 19 / Zustand v5 selectors stay reference-stable.
+const FRAME_CACHE = new WeakMap<RunState, Map<number, SimulationFrame>>();
 
 function clampFrameIndex(frameIndex: number, maxFrame: number): number {
   if (!Number.isFinite(frameIndex)) {
@@ -81,8 +90,19 @@ export function selectSimulationFrame(
   const totalFrames = events.length + 1;
   const frameIndex = clampFrameIndex(selectedFrameIndex, events.length);
 
+  let framesByIndex = FRAME_CACHE.get(runState);
+  if (!framesByIndex) {
+    framesByIndex = new Map<number, SimulationFrame>();
+    FRAME_CACHE.set(runState, framesByIndex);
+  }
+  const cached = framesByIndex.get(frameIndex);
+  if (cached) {
+    return cached;
+  }
+
+  let frame: SimulationFrame;
   if (frameIndex === 0) {
-    return {
+    frame = Object.freeze({
       frameIndex: 0,
       totalFrames,
       state: INITIAL_STATE,
@@ -91,34 +111,37 @@ export function selectSimulationFrame(
       activeLine: null,
       isInitial: true,
       isFinal: events.length === 0,
-    };
+    });
+  } else {
+    const event = events[frameIndex - 1];
+    if (!event) {
+      return null;
+    }
+    frame = Object.freeze({
+      frameIndex,
+      totalFrames,
+      state: event.afterState,
+      stack: event.afterStack,
+      event,
+      activeLine: event.triggeringLine,
+      isInitial: false,
+      isFinal: frameIndex === events.length,
+    });
   }
 
-  const event = events[frameIndex - 1];
-  if (!event) {
-    return null;
-  }
-
-  return {
-    frameIndex,
-    totalFrames,
-    state: event.afterState,
-    stack: event.afterStack,
-    event,
-    activeLine: event.triggeringLine,
-    isInitial: false,
-    isFinal: frameIndex === events.length,
-  };
+  framesByIndex.set(frameIndex, frame);
+  return frame;
 }
 
 export function createSimulationStore(
-  deps: SimulationStoreDeps,
+  deps: SimulationStoreDeps = DEFAULT_DEPS,
   options?: SimulationStoreOptions,
 ) {
   const playbackIntervalMs =
     options?.playbackIntervalMs ?? DEFAULT_PLAYBACK_INTERVAL_MS;
-  let timerId: number | null = null;
+  let timerId: ReturnType<typeof globalThis.setInterval> | null = null;
   let focusNonce = 0;
+  let runVersion = 0;
 
   const clearActiveTimer = (): void => {
     if (timerId !== null) {
@@ -149,6 +172,7 @@ export function createSimulationStore(
 
     setSource: (nextSource: string) => {
       clearActiveTimer();
+      runVersion += 1;
       set({
         source: nextSource,
         selectedExampleId: null,
@@ -161,6 +185,7 @@ export function createSimulationStore(
 
     loadExample: (example: ExampleSequence) => {
       clearActiveTimer();
+      runVersion += 1;
       set({
         source: example.source,
         selectedExampleId: example.id,
@@ -173,10 +198,26 @@ export function createSimulationStore(
 
     validateSource: () => {
       clearActiveTimer();
+      runVersion += 1;
+      const currentRunVersion = runVersion;
       const { source } = get();
+
+      // Clear any previous run immediately so revalidation never displays stale results.
+      set({
+        runState: IDLE_RUN_STATE,
+        selectedFrameIndex: 0,
+        focusRequest: null,
+        isPlaying: false,
+      });
+      if (runVersion !== currentRunVersion) {
+        return;
+      }
 
       try {
         const parsed = deps.tokenize(source);
+        if (runVersion !== currentRunVersion) {
+          return;
+        }
         if (!parsed.ok) {
           set({
             runState: {
@@ -206,6 +247,9 @@ export function createSimulationStore(
         }
 
         const result = deps.validate(parsed.operations);
+        if (runVersion !== currentRunVersion) {
+          return;
+        }
         set({
           runState: { status: 'VALIDATED', result },
           selectedFrameIndex: 0,
@@ -213,6 +257,9 @@ export function createSimulationStore(
           isPlaying: false,
         });
       } catch (error) {
+        if (runVersion !== currentRunVersion) {
+          return;
+        }
         const detail = error instanceof Error ? error.message : String(error);
         set({
           runState: {
@@ -229,10 +276,10 @@ export function createSimulationStore(
 
     onPrevious: () => {
       const { runState, selectedFrameIndex } = get();
+      clearActiveTimer();
       if (runState.status !== 'VALIDATED') {
         return;
       }
-      clearActiveTimer();
       set({
         selectedFrameIndex: Math.max(0, selectedFrameIndex - 1),
         isPlaying: false,
@@ -241,10 +288,10 @@ export function createSimulationStore(
 
     onNextTransition: () => {
       const { runState, selectedFrameIndex } = get();
+      clearActiveTimer();
       if (runState.status !== 'VALIDATED') {
         return;
       }
-      clearActiveTimer();
       const maxFrame = runState.result.events.length;
       set({
         selectedFrameIndex: Math.min(maxFrame, selectedFrameIndex + 1),
@@ -254,10 +301,10 @@ export function createSimulationStore(
 
     onNextStatement: () => {
       const { runState, selectedFrameIndex } = get();
+      clearActiveTimer();
       if (runState.status !== 'VALIDATED') {
         return;
       }
-      clearActiveTimer();
       const nextIndex = findNextStatementFrameIndex(
         runState.result.events,
         selectedFrameIndex,
@@ -272,10 +319,10 @@ export function createSimulationStore(
 
     onSeekFrame: (frameIndex: number) => {
       const { runState } = get();
+      clearActiveTimer();
       if (runState.status !== 'VALIDATED') {
         return;
       }
-      clearActiveTimer();
       set({
         selectedFrameIndex: clampFrameIndex(
           frameIndex,
@@ -292,6 +339,7 @@ export function createSimulationStore(
         return;
       }
 
+      clearActiveTimer();
       if (
         runState.status !== 'VALIDATED' ||
         selectedFrameIndex >= runState.result.events.length
@@ -299,12 +347,21 @@ export function createSimulationStore(
         return;
       }
 
-      clearActiveTimer();
-      set({ isPlaying: true });
-      timerId = globalThis.setInterval(() => {
+      // Register timerId before notifying subscribers so synchronous pause() clears it cleanly.
+      const activeTimer = globalThis.setInterval(() => {
         const current = get();
-        if (current.runState.status !== 'VALIDATED') {
-          current.stopPlaybackTimer();
+        if (
+          timerId !== activeTimer ||
+          !current.isPlaying ||
+          current.runState.status !== 'VALIDATED'
+        ) {
+          globalThis.clearInterval(activeTimer);
+          if (timerId === activeTimer) {
+            timerId = null;
+          }
+          if (current.isPlaying) {
+            set({ isPlaying: false });
+          }
           return;
         }
 
@@ -318,6 +375,9 @@ export function createSimulationStore(
 
         set({ selectedFrameIndex: nextFrame });
       }, playbackIntervalMs);
+
+      timerId = activeTimer;
+      set({ isPlaying: true });
     },
 
     requestFocusLine: (line: number) => {
@@ -326,3 +386,5 @@ export function createSimulationStore(
     },
   }));
 }
+
+export const useSimulationStore = createSimulationStore();

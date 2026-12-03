@@ -1,18 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_OPERATIONS_LIMIT } from '../engine/config.ts';
-import { tokenize } from '../engine/tokenizer.ts';
+import { MAX_OPERATIONS_LIMIT } from '../engine/index.ts';
 import type {
   Operation,
   ParseOutcome,
-  RejectedValidationResult,
   StackSnapshot,
   TransitionEvent,
-  ValidateFn,
   ValidationResult,
-} from '../engine/types.ts';
+} from '../engine/index.ts';
+import { GOLDEN_FIXTURE_BY_ID } from '../test/fixtures/golden.ts';
 import {
   createSimulationStore,
   selectSimulationFrame,
+  useSimulationStore,
 } from './simulationStore.ts';
 import type { ExampleSequence } from './types.ts';
 
@@ -154,6 +153,7 @@ function makeAcceptedResult(
 }
 
 afterEach(() => {
+  useSimulationStore.getState().setSource('');
   vi.useRealTimers();
 });
 
@@ -494,124 +494,309 @@ describe('simulationStore', () => {
     expect(Object.is(first, second)).toBe(false);
   });
 
-  it('works with real tokenize and navigates a REJECTED search trace without restoring popped savepoints', () => {
-    const g12Source = 'BEGIN\nSAVE(a)\nBEGIN\nSAVE(b)\nROLLBACK(a)';
-    const outerAndInnerBoundary: StackSnapshot = [
+  it('navigates real T05 G08 accepted trace with epsilon grouping and timer playback', () => {
+    vi.useFakeTimers();
+    const g08 = GOLDEN_FIXTURE_BY_ID.G08;
+    const useStore = createSimulationStore(undefined, {
+      playbackIntervalMs: 50,
+    });
+
+    useStore.getState().setSource(g08.source);
+    useStore.getState().validateSource();
+
+    const runState = useStore.getState().runState;
+    expect(runState.status).toBe('VALIDATED');
+    if (runState.status !== 'VALIDATED') return;
+
+    expect(runState.result.status).toBe('ACCEPTED');
+    expect(runState.result.closure).toBe('CLOSED');
+    expect(runState.result.events).toHaveLength(9);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+
+    // Step statement-by-statement: lines 1, 2, 3, then line 4 (R6 -> R9 -> R8).
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(2);
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(3);
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(6);
+
+    const afterRollback = selectSimulationFrame(runState, 6);
+    expect(afterRollback?.event?.rule).toBe('R8');
+    expect(afterRollback?.state).toEqual({ kind: 'NORMAL' });
+    expect(afterRollback?.stack).toEqual(Z0_B_SA);
+    // Repeated selector calls return the same frozen reference (React 19 / Zustand v5 safe).
+    expect(Object.is(afterRollback, selectSimulationFrame(runState, 6))).toBe(
+      true,
+    );
+    expect(
+      Object.is(
+        selectSimulationFrame(runState, 0),
+        selectSimulationFrame(runState, 0),
+      ),
+    ).toBe(true);
+    expect(Object.isFrozen(afterRollback)).toBe(true);
+
+    // Seeking mid-search (Frame 4, after R6) and calling nextStatement finishes line 4.
+    useStore.getState().onSeekFrame(4);
+    expect(selectSimulationFrame(runState, 4)?.state).toEqual({
+      kind: 'ROLLBACK_SEARCH',
+      id: 'a',
+    });
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(6);
+
+    // Line 5 (RELEASE(a): R7 -> R10) lands on Frame 8; line 6 (COMMIT: R3) lands on Frame 9.
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(8);
+    expect(selectSimulationFrame(runState, 8)?.stack).toEqual(Z0_B);
+
+    useStore.getState().onNextStatement();
+    expect(useStore.getState().selectedFrameIndex).toBe(9);
+    expect(selectSimulationFrame(runState, 9)?.stack).toEqual(
+      g08.expectedFinalStack,
+    );
+    expect(selectSimulationFrame(runState, 9)?.isFinal).toBe(true);
+
+    // Reset and play through the real G08 trace via deterministic timer.
+    useStore.getState().onReset();
+    useStore.getState().onTogglePlay();
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(9);
+    expect(useStore.getState().isPlaying).toBe(false);
+  });
+
+  it('navigates real T05 G12 rejected trace without restoring partially popped savepoints', () => {
+    const g12 = GOLDEN_FIXTURE_BY_ID.G12;
+    const useStore = createSimulationStore();
+
+    useStore.getState().setSource(g12.source);
+    useStore.getState().validateSource();
+
+    const runState = useStore.getState().runState;
+    expect(runState.status).toBe('VALIDATED');
+    if (runState.status !== 'VALIDATED') return;
+
+    expect(runState.result.status).toBe('REJECTED');
+    expect(runState.result.rejection).toEqual(g12.expectedRejection);
+    expect(runState.result.finalStack).toEqual(g12.expectedFinalStack);
+    expect(runState.result.events).toHaveLength(7);
+
+    // Frame 5 (R6 on line 5) still shows S(b) before R9 pops it; nextStatement jumps to R12 (Frame 7).
+    useStore.getState().onSeekFrame(5);
+    const beforePopFrame = selectSimulationFrame(runState, 5);
+    expect(beforePopFrame?.event?.rule).toBe('R6');
+    expect(beforePopFrame?.stack).toEqual([
       { kind: 'BOTTOM' },
       { kind: 'BOUNDARY' },
       { kind: 'SAVEPOINT', id: 'a' },
       { kind: 'BOUNDARY' },
-    ];
-    const withInnerSavepoint: StackSnapshot = [
-      ...outerAndInnerBoundary,
       { kind: 'SAVEPOINT', id: 'b' },
-    ];
-    const rollbackOp: Operation = {
-      kind: 'ROLLBACK',
-      id: 'a',
-      line: 5,
-      index: 4,
-      raw: 'ROLLBACK(a)',
-    };
-    const rejectedResult: RejectedValidationResult = {
-      status: 'REJECTED',
-      closure: null,
-      finalState: { kind: 'REJECT' },
-      finalStack: outerAndInnerBoundary,
-      processedInputCount: 5,
-      events: [
-        {
-          step: 1,
-          rule: 'R6',
-          input: rollbackOp,
-          consumedInput: true,
-          triggeringLine: 5,
-          beforeState: { kind: 'NORMAL' },
-          afterState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
-          beforeStack: withInnerSavepoint,
-          afterStack: withInnerSavepoint,
-          explanationCode: 'ENTER_ROLLBACK_SEARCH',
-        },
-        {
-          step: 2,
-          rule: 'R9',
-          input: null,
-          consumedInput: false,
-          triggeringLine: 5,
-          beforeState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
-          afterState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
-          beforeStack: withInnerSavepoint,
-          afterStack: outerAndInnerBoundary,
-          explanationCode: 'ROLLBACK_POP_NEWER_SAVEPOINT',
-        },
-        {
-          step: 3,
-          rule: 'R12',
-          input: null,
-          consumedInput: false,
-          triggeringLine: 5,
-          beforeState: { kind: 'ROLLBACK_SEARCH', id: 'a' },
-          afterState: { kind: 'REJECT' },
-          beforeStack: outerAndInnerBoundary,
-          afterStack: outerAndInnerBoundary,
-          explanationCode: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
-        },
-      ],
-      rejection: {
-        rule: 'R12',
-        line: 5,
-        code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
-      },
-    };
-    const validateSpy = vi.fn<ValidateFn>(() => rejectedResult);
-    const useStore = createSimulationStore({ tokenize, validate: validateSpy });
+    ]);
 
-    useStore.getState().setSource(g12Source);
-    useStore.getState().validateSource();
-    expect(validateSpy).toHaveBeenCalledTimes(1);
-    expect(validateSpy.mock.calls[0]?.[0]).toHaveLength(5);
-
-    // Next statement jumps across R6 -> R9 -> R12 to the terminal rejection frame.
     useStore.getState().onNextStatement();
-    expect(useStore.getState().selectedFrameIndex).toBe(3);
-    expect(
-      selectSimulationFrame(useStore.getState().runState, 3)?.stack,
-    ).toEqual(outerAndInnerBoundary);
+    expect(useStore.getState().selectedFrameIndex).toBe(7);
+    const rejectedFrame = selectSimulationFrame(runState, 7);
+    expect(rejectedFrame?.event?.rule).toBe('R12');
+    expect(rejectedFrame?.state).toEqual({ kind: 'REJECT' });
+    expect(rejectedFrame?.stack).toEqual(g12.expectedFinalStack);
 
-    // Stepping back inspects earlier snapshots without restoring the rejected finalStack.
+    // Stepping back inspects earlier frames without mutating finalStack.
     useStore.getState().onPrevious();
     useStore.getState().onPrevious();
-    expect(useStore.getState().selectedFrameIndex).toBe(1);
-    expect(
-      selectSimulationFrame(useStore.getState().runState, 1)?.stack,
-    ).toEqual(withInnerSavepoint);
-    const runState = useStore.getState().runState;
-    expect(runState.status).toBe('VALIDATED');
-    if (runState.status === 'VALIDATED') {
-      expect(runState.result.finalStack).toEqual(outerAndInnerBoundary);
-    }
-
-    // Next statement from inside line 5 search jumps back to R12.
-    useStore.getState().onNextStatement();
-    expect(useStore.getState().selectedFrameIndex).toBe(3);
+    expect(useStore.getState().selectedFrameIndex).toBe(5);
+    expect(runState.result.finalStack).toEqual(g12.expectedFinalStack);
 
     // Reset returns to Frame 0 while keeping editor source and REJECTED verdict.
     useStore.getState().onReset();
     expect(useStore.getState().selectedFrameIndex).toBe(0);
-    expect(useStore.getState().source).toBe(g12Source);
+    expect(useStore.getState().source).toBe(g12.source);
     expect(useStore.getState().runState.status).toBe('VALIDATED');
+  });
 
-    // Real tokenize enforces INPUT_ERROR and APPLICATION_LIMIT before validate().
+  it('runs real T05 engine on empty/open runs, INPUT_ERROR, 999/1,000/1,001 cap, and default useSimulationStore', () => {
+    const useStore = createSimulationStore();
+
+    // G01 empty source -> Frame 0 only.
+    useStore.getState().setSource(GOLDEN_FIXTURE_BY_ID.G01.source);
+    useStore.getState().validateSource();
+    const emptyState = useStore.getState().runState;
+    expect(emptyState.status).toBe('VALIDATED');
+    expect(selectSimulationFrame(emptyState, 0)).toEqual({
+      frameIndex: 0,
+      totalFrames: 1,
+      state: { kind: 'NORMAL' },
+      stack: Z0,
+      event: null,
+      activeLine: null,
+      isInitial: true,
+      isFinal: true,
+    });
+
+    // G15 open scopes -> ACCEPTED / OPEN_SCOPES.
+    const g15 = GOLDEN_FIXTURE_BY_ID.G15;
+    useStore.getState().setSource(g15.source);
+    useStore.getState().validateSource();
+    const openState = useStore.getState().runState;
+    expect(openState.status).toBe('VALIDATED');
+    if (openState.status === 'VALIDATED') {
+      expect(openState.result.status).toBe('ACCEPTED');
+      expect(openState.result.closure).toBe(g15.expectedClosure);
+      expect(openState.result.finalStack).toEqual(g15.expectedFinalStack);
+    }
+
+    // Real tokenize reports INPUT_ERROR before validate().
     useStore.getState().setSource('BEGIN\nSAVE(z)');
     useStore.getState().validateSource();
     expect(useStore.getState().runState.status).toBe('INPUT_ERROR');
-    expect(validateSpy).toHaveBeenCalledTimes(1);
+
+    // Real 999, 1,000, and 1,001 operation boundary check (D08).
+    useStore
+      .getState()
+      .setSource(Array.from({ length: 999 }, () => 'BEGIN').join('\n'));
+    useStore.getState().validateSource();
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+
+    useStore
+      .getState()
+      .setSource(Array.from({ length: 1000 }, () => 'BEGIN').join('\n'));
+    useStore.getState().validateSource();
+    const atLimit = useStore.getState().runState;
+    expect(atLimit.status).toBe('VALIDATED');
+    if (atLimit.status === 'VALIDATED') {
+      expect(atLimit.result.events).toHaveLength(1000);
+    }
 
     useStore
       .getState()
       .setSource(Array.from({ length: 1001 }, () => 'BEGIN').join('\n'));
     useStore.getState().validateSource();
     expect(useStore.getState().runState.status).toBe('APPLICATION_LIMIT');
-    expect(validateSpy).toHaveBeenCalledTimes(1);
+
+    // Default exported singleton runs real T05 engine (afterEach resets it).
+    useSimulationStore.getState().setSource('BEGIN\nCOMMIT');
+    useSimulationStore.getState().validateSource();
+    const singletonState = useSimulationStore.getState().runState;
+    expect(singletonState.status).toBe('VALIDATED');
+    if (singletonState.status === 'VALIDATED') {
+      expect(singletonState.result.status).toBe('ACCEPTED');
+      expect(singletonState.result.closure).toBe('CLOSED');
+    }
+  });
+
+  it('clears the playback timer on pause even when paused synchronously from a subscriber', () => {
+    vi.useFakeTimers();
+    const events = makeSampleEvents();
+    const useStore = createSimulationStore(
+      {
+        tokenize: () => ({ ok: true, operations: makeOperations(3) }),
+        validate: () => makeAcceptedResult(events),
+      },
+      { playbackIntervalMs: 100 },
+    );
+
+    useStore.getState().validateSource();
+
+    // Pause during active playback clears the interval timer completely.
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(true);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+
+    useStore.getState().pause();
+    expect(useStore.getState().isPlaying).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(1);
+
+    // Synchronous pause() inside a subscriber reacting to isPlaying: true leaves zero timers.
+    useStore.getState().onReset();
+    const unsubscribe = useStore.subscribe((state, prev) => {
+      if (state.isPlaying && !prev.isPlaying) {
+        useStore.getState().pause();
+      }
+    });
+
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(useStore.getState().selectedFrameIndex).toBe(0);
+    unsubscribe();
+  });
+
+  it('clears stale run state before revalidation and ignores superseded results on re-entrant edits', () => {
+    const events = makeSampleEvents();
+    const observedDuringTokenize: Array<{
+      status: string;
+      frameIndex: number;
+      hasFocusRequest: boolean;
+      isPlaying: boolean;
+    }> = [];
+    const observedDuringValidate: Array<{
+      status: string;
+      frameIndex: number;
+      hasFocusRequest: boolean;
+      isPlaying: boolean;
+    }> = [];
+    let shouldEditDuringValidate = false;
+
+    const useStore = createSimulationStore({
+      tokenize: () => {
+        const snapshot = useStore.getState();
+        observedDuringTokenize.push({
+          status: snapshot.runState.status,
+          frameIndex: snapshot.selectedFrameIndex,
+          hasFocusRequest: snapshot.focusRequest !== null,
+          isPlaying: snapshot.isPlaying,
+        });
+        return { ok: true, operations: makeOperations(3) };
+      },
+      validate: () => {
+        const snapshot = useStore.getState();
+        observedDuringValidate.push({
+          status: snapshot.runState.status,
+          frameIndex: snapshot.selectedFrameIndex,
+          hasFocusRequest: snapshot.focusRequest !== null,
+          isPlaying: snapshot.isPlaying,
+        });
+        if (shouldEditDuringValidate) {
+          useStore.getState().setSource('EDITED_MID_RUN');
+        }
+        return makeAcceptedResult(events);
+      },
+    });
+
+    useStore.getState().validateSource();
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+    useStore.getState().onSeekFrame(2);
+    useStore.getState().requestFocusLine(2);
+    useStore.getState().onTogglePlay();
+    expect(useStore.getState().isPlaying).toBe(true);
+
+    // Second validateSource() must clear stale runState, frame, focusRequest, and isPlaying first.
+    useStore.getState().validateSource();
+    expect(observedDuringTokenize[1]).toEqual({
+      status: 'IDLE',
+      frameIndex: 0,
+      hasFocusRequest: false,
+      isPlaying: false,
+    });
+    expect(observedDuringValidate[1]).toEqual({
+      status: 'IDLE',
+      frameIndex: 0,
+      hasFocusRequest: false,
+      isPlaying: false,
+    });
+    expect(useStore.getState().runState.status).toBe('VALIDATED');
+
+    // A re-entrant edit during validateSource() supersedes the in-flight validation verdict.
+    shouldEditDuringValidate = true;
+    useStore.getState().validateSource();
+    expect(useStore.getState().source).toBe('EDITED_MID_RUN');
+    expect(useStore.getState().runState).toEqual({ status: 'IDLE' });
   });
 });
