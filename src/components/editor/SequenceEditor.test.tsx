@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tokenize, validate } from '../../engine/index.ts';
 import type { ParseDiagnostic, RejectionInfo } from '../../engine/index.ts';
 import { selectSimulationFrame } from '../../stores/simulationStore.ts';
@@ -78,6 +78,10 @@ function EditorResultHarness({
 }
 
 describe('SequenceEditor real-engine workflows and accessibility (fallback mode in jsdom)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('validates G08 closed sequence through real tokenize and validate', async () => {
     const user = userEvent.setup();
     render(<EditorResultHarness />);
@@ -286,5 +290,50 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     expect(screen.getByRole('status')).toHaveTextContent(payload);
     expect(summary).toHaveTextContent(/1 input error/i);
     expect(container.querySelector('script')).toBeNull();
+  });
+
+  it('shows Command+Enter shortcut hint on macOS and validates with Meta+Enter', async () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+    );
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('MacIntel');
+
+    const user = userEvent.setup();
+    render(
+      <EditorResultHarness initialSource={GOLDEN_FIXTURE_BY_ID.G15.source} />,
+    );
+
+    expect(
+      screen.getByText(
+        /Tab \/ Shift\+Tab leaves the editor; Command\+Enter validates\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Ctrl\+Enter/)).toBeNull();
+
+    const textbox = screen.getByRole('textbox', {
+      name: /Transaction sequence editor/i,
+    });
+    await user.click(textbox);
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /ACCEPTED · OPEN SCOPES/i,
+    );
+  });
+
+  it('shows Ctrl+Enter shortcut hint on non-macOS platforms', () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+    );
+    vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('Win32');
+
+    render(<EditorResultHarness />);
+
+    expect(
+      screen.getByText(
+        /Tab \/ Shift\+Tab leaves the editor; Ctrl\+Enter validates\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Command\+Enter/)).toBeNull();
   });
 });

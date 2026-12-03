@@ -75,6 +75,19 @@ function getLineOffsets(
   return { start, end: start + lineLength };
 }
 
+function getValidateShortcutLabel(): 'Command+Enter' | 'Ctrl+Enter' {
+  if (typeof navigator === 'undefined') {
+    return 'Ctrl+Enter';
+  }
+  // Match Monaco KeyMod.CtrlCmd platform detection (Macintosh / iOS -> Command+Enter).
+  const { userAgent, platform, maxTouchPoints } = navigator;
+  const isMacintosh = userAgent.includes('Macintosh') || /Mac/i.test(platform);
+  const isIOS =
+    (userAgent.includes('iPad') || userAgent.includes('iPhone')) &&
+    maxTouchPoints > 0;
+  return isMacintosh || isIOS ? 'Command+Enter' : 'Ctrl+Enter';
+}
+
 export function SequenceEditor({
   source,
   activeLine,
@@ -323,6 +336,7 @@ export function SequenceEditor({
   }, [focusLine, focusNonce, monacoReady, useFallback]);
 
   const lineCount = source === '' ? 0 : source.split(/\r?\n/).length;
+  const validateShortcutLabel = getValidateShortcutLabel();
 
   return (
     <section
@@ -348,7 +362,8 @@ export function SequenceEditor({
             </code>
           </p>
           <p className="text-xs text-slate-600">
-            Tab / Shift+Tab leaves the editor; Ctrl+Enter validates.
+            Tab / Shift+Tab leaves the editor; {validateShortcutLabel}{' '}
+            validates.
           </p>
         </div>
 
