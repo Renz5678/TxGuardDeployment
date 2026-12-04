@@ -144,16 +144,42 @@ function WorkspaceContent({
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
 
-  const [pickerState, setPickerState] = useState<{
-    readonly id: string;
-    readonly syncedExampleId: string | null;
-  }>({ id: DEFAULT_EXAMPLE.id, syncedExampleId: null });
+  const [pickedExampleId, setPickedExampleId] = useState<string>(
+    () => store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
+  );
 
-  const pickedExampleId =
-    selectedExampleId !== null &&
-    pickerState.syncedExampleId !== selectedExampleId
-      ? selectedExampleId
-      : pickerState.id;
+  useEffect(() => {
+    return store.subscribe((state, prevState) => {
+      if (state.selectedExampleId === null) {
+        return;
+      }
+      const isIdChange =
+        state.selectedExampleId !== prevState.selectedExampleId;
+      const isSameIdIdleReload =
+        prevState.runState.status === 'IDLE' &&
+        state.runState.status === 'IDLE' &&
+        state.focusRequest === prevState.focusRequest &&
+        state.isPlaying === prevState.isPlaying;
+      if (isIdChange || isSameIdIdleReload) {
+        setPickedExampleId(state.selectedExampleId);
+        return;
+      }
+      if (
+        prevState.runState.status !== 'IDLE' &&
+        state.runState.status === 'IDLE'
+      ) {
+        queueMicrotask(() => {
+          const latest = store.getState();
+          if (
+            latest.selectedExampleId !== null &&
+            latest.runState.status === 'IDLE'
+          ) {
+            setPickedExampleId(latest.selectedExampleId);
+          }
+        });
+      }
+    });
+  }, [store]);
 
   useEffect(() => {
     return () => {
@@ -270,12 +296,7 @@ function WorkspaceContent({
                   id="example-sequence-select"
                   aria-label="Example sequence"
                   value={pickedExample.id}
-                  onChange={(event) =>
-                    setPickerState({
-                      id: event.target.value,
-                      syncedExampleId: selectedExampleId,
-                    })
-                  }
+                  onChange={(event) => setPickedExampleId(event.target.value)}
                   className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500"
                 >
                   {EXAMPLES_BY_CATEGORY.map((group) => (

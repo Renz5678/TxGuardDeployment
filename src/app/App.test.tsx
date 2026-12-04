@@ -315,14 +315,28 @@ describe('App workspace integration (T10)', () => {
     });
     expect(selector).toHaveValue('G09');
 
-    await user.selectOptions(selector, 'G12');
-    expect(selector).toHaveValue('G12');
-
     await user.type(
       screen.getByRole('textbox', { name: /^Transaction sequence editor$/i }),
       '\nCOMMIT',
     );
+    expect(selector).toHaveValue('G09');
+
+    act(() => {
+      store.getState().loadExample(g09);
+    });
+    await user.selectOptions(selector, 'G12');
     expect(selector).toHaveValue('G12');
+
+    act(() => {
+      store.getState().loadExample(g09);
+    });
+    expect(selector).toHaveValue('G09');
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Transaction sequence editor$/i }),
+      '\nBEGIN',
+    );
+    expect(selector).toHaveValue('G09');
   });
 
   it('stops playback and clears stale results on edit, example load, and unmount', () => {
