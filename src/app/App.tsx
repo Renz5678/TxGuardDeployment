@@ -144,9 +144,17 @@ function WorkspaceContent({
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
 
+  const [prevStore, setPrevStore] = useState(() => store);
   const [pickedExampleId, setPickedExampleId] = useState<string>(
     () => store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
   );
+
+  if (!Object.is(prevStore, store)) {
+    setPrevStore(() => store);
+    setPickedExampleId(
+      store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
+    );
+  }
 
   useEffect(() => {
     return store.subscribe((state, prevState) => {

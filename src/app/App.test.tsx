@@ -339,6 +339,29 @@ describe('App workspace integration (T10)', () => {
     expect(selector).toHaveValue('G09');
   });
 
+  it('keeps manual example selection on Validate from IDLE and syncs on store prop swap', async () => {
+    const user = userEvent.setup();
+    const storeA = createSimulationStore();
+    const { rerender } = render(<App store={storeA} />);
+
+    const selector = screen.getByLabelText(/Example sequence/i);
+    await user.click(screen.getByRole('button', { name: /Load example/i }));
+    await user.selectOptions(selector, 'G12');
+    await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    expect(selector).toHaveValue('G12');
+
+    const storeB = createSimulationStore();
+    const g12 = EXAMPLES.find((item) => item.id === 'G12');
+    if (g12 === undefined) {
+      throw new Error('Missing G12 example.');
+    }
+    act(() => {
+      storeB.getState().loadExample(g12);
+    });
+    rerender(<App store={storeB} />);
+    expect(screen.getByLabelText(/Example sequence/i)).toHaveValue('G12');
+  });
+
   it('stops playback and clears stale results on edit, example load, and unmount', () => {
     vi.useFakeTimers();
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
