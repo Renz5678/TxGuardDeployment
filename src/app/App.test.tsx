@@ -362,6 +362,33 @@ describe('App workspace integration (T10)', () => {
     expect(screen.getByLabelText(/Example sequence/i)).toHaveValue('G12');
   });
 
+  it('cancels pending example picker microtask when store prop changes', async () => {
+    const g08 = EXAMPLES.find((item) => item.id === 'G08');
+    const g12 = EXAMPLES.find((item) => item.id === 'G12');
+    if (g08 === undefined || g12 === undefined) {
+      throw new Error('Missing G08 or G12 example.');
+    }
+
+    const storeA = createSimulationStore();
+    const storeB = createSimulationStore();
+    storeA.getState().loadExample(g08);
+    storeA.getState().validateSource();
+    storeB.getState().loadExample(g12);
+
+    const { rerender } = render(<App store={storeA} />);
+
+    // Queue microtask from storeA VALIDATED -> IDLE reload, then swap store before draining.
+    act(() => {
+      storeA.getState().loadExample(g08);
+      rerender(<App store={storeB} />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByLabelText(/Example sequence/i)).toHaveValue('G12');
+  });
+
   it('stops playback and clears stale results on edit, example load, and unmount', () => {
     vi.useFakeTimers();
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');

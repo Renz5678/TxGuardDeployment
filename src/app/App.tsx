@@ -157,7 +157,8 @@ function WorkspaceContent({
   }
 
   useEffect(() => {
-    return store.subscribe((state, prevState) => {
+    let active = true;
+    const unsubscribe = store.subscribe((state, prevState) => {
       if (state.selectedExampleId === null) {
         return;
       }
@@ -177,6 +178,9 @@ function WorkspaceContent({
         state.runState.status === 'IDLE'
       ) {
         queueMicrotask(() => {
+          if (!active) {
+            return;
+          }
           const latest = store.getState();
           if (
             latest.selectedExampleId !== null &&
@@ -187,6 +191,10 @@ function WorkspaceContent({
         });
       }
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [store]);
 
   useEffect(() => {
