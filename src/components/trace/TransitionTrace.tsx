@@ -278,7 +278,7 @@ export function TransitionTrace({
 
   if (
     prevSelection.events !== events ||
-    prevSelection.selectedFrameIndex !== selectedFrameIndex
+    !Object.is(prevSelection.selectedFrameIndex, selectedFrameIndex)
   ) {
     setPrevSelection({ events, selectedFrameIndex });
     setManualPage(null);

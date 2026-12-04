@@ -389,4 +389,16 @@ describe('TransitionTrace', () => {
     );
     expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
   });
+
+  it('handles NaN selectedFrameIndex without triggering an infinite re-render loop', () => {
+    render(
+      <TransitionTrace
+        events={[]}
+        selectedFrameIndex={Number.NaN}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Frame 0 (initial)')).toBeInTheDocument();
+  });
 });
