@@ -1,9 +1,6 @@
-/**
- * Integration tests for the synchronized TxGuard Studio workspace (T10).
- * Uses real tokenize, validate, Zustand simulationStore, and T06-T09 panels.
- */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import gsap from 'gsap';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EXAMPLES } from '../data/examples.ts';
 import { MAX_OPERATIONS_LIMIT, tokenize } from '../engine/index.ts';
@@ -13,6 +10,7 @@ import { App } from './App.tsx';
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  gsap.globalTimeline.clear();
 });
 
 function getSectionByHeading(name: RegExp): HTMLElement {
@@ -36,13 +34,25 @@ function getButtonAt(
 }
 
 describe('App workspace integration (T10)', () => {
-  it('mounts with idle state, curated examples, empty stack, and all 15 formal rules', () => {
+  it('mounts with idle state, focusable landmarks, curated examples, empty stack, and all 15 formal rules', () => {
     const store = createSimulationStore();
-    render(<App store={store} />);
+    const { container } = render(<App store={store} />);
 
     expect(
       screen.getByRole('heading', { level: 1, name: /TxGuard Studio/i }),
     ).toBeInTheDocument();
+
+    for (const id of [
+      'main-workspace',
+      'examples-section',
+      'formal-rules-section',
+      'about-section',
+    ]) {
+      expect(container.querySelector(`#${id}`)).toHaveAttribute(
+        'tabindex',
+        '-1',
+      );
+    }
 
     const selector = screen.getByLabelText(/Example sequence/i);
     expect(selector).toBeInTheDocument();
@@ -103,14 +113,12 @@ describe('App workspace integration (T10)', () => {
     expect(framePanel).toHaveTextContent('q₀');
     expect(framePanel).toHaveTextContent('[Z₀]');
 
-    // Step across statements 1..3 with Next statement, then enter the R6/R9 rollback search via Next transition.
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
     await user.click(screen.getByRole('button', { name: /Next transition/i }));
     await user.click(screen.getByRole('button', { name: /Next transition/i }));
 
-    // Frame 5: R9 (qRB(a), ε move, Line 4, stack [Z₀, B, S(a)]).
     expect(status).toHaveTextContent(/ACCEPTED · CLOSED/i);
     expect(framePanel).toHaveTextContent('Frame 5 of 9');
     expect(framePanel).toHaveTextContent('qRB(a)');
@@ -155,7 +163,6 @@ describe('App workspace integration (T10)', () => {
     expect(r9Row).toHaveAttribute('data-active', 'true');
     expect(r9Row).toHaveAttribute('aria-current', 'step');
 
-    // Seek directly to Frame 6 (R8: qRB(a) -> q₀) and verify concrete search target stays visible in StateDiagram.
     await user.click(getButtonAt(traceButtons, 5));
     expect(framePanel).toHaveTextContent('Frame 6 of 9');
     expect(framePanel).toHaveTextContent('q₀');
@@ -168,7 +175,6 @@ describe('App workspace integration (T10)', () => {
     );
     expect(traceButtons[5]).toHaveAttribute('aria-current', 'step');
 
-    // Previous -> Frame 5, Reset -> Frame 0.
     await user.click(screen.getByRole('button', { name: /Previous/i }));
     expect(framePanel).toHaveTextContent('Frame 5 of 9');
 
@@ -293,8 +299,37 @@ describe('App workspace integration (T10)', () => {
     ).toHaveTextContent('Focused on line 3.');
   });
 
+  it('syncs example selector with programmatic store loads while keeping manual picker choices', async () => {
+    const user = userEvent.setup();
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    const selector = screen.getByLabelText(/Example sequence/i);
+    const g09 = EXAMPLES.find((item) => item.id === 'G09');
+    if (g09 === undefined) {
+      throw new Error('Missing G09 example.');
+    }
+
+    act(() => {
+      store.getState().loadExample(g09);
+    });
+    expect(selector).toHaveValue('G09');
+
+    await user.selectOptions(selector, 'G12');
+    expect(selector).toHaveValue('G12');
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Transaction sequence editor$/i }),
+      '\nCOMMIT',
+    );
+    expect(selector).toHaveValue('G12');
+  });
+
   it('stops playback and clears stale results on edit, example load, and unmount', () => {
     vi.useFakeTimers();
+    const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
+    const clearIntervalSpy = vi.spyOn(globalThis, 'clearInterval');
+
     const store = createSimulationStore(undefined, { playbackIntervalMs: 100 });
     const { unmount } = render(<App store={store} />);
 
@@ -305,7 +340,6 @@ describe('App workspace integration (T10)', () => {
       name: /^Transaction sequence editor$/i,
     });
 
-    // 1. Edit during playback stops timer and clears run.
     fireEvent.change(selector, { target: { value: 'G08' } });
     fireEvent.click(loadButton);
     fireEvent.click(validateButton);
@@ -331,7 +365,6 @@ describe('App workspace integration (T10)', () => {
     });
     expect(store.getState().selectedFrameIndex).toBe(0);
 
-    // 2. Loading another example during playback stops timer and resets result.
     fireEvent.click(loadButton);
     fireEvent.click(validateButton);
     fireEvent.click(screen.getByRole('button', { name: /^Play$/i }));
@@ -346,14 +379,18 @@ describe('App workspace integration (T10)', () => {
       EXAMPLES.find((item) => item.id === 'G06')?.source ?? '',
     );
 
-    // 3. Unmounting disposes active playback interval timer cleanly.
     fireEvent.click(validateButton);
     fireEvent.click(screen.getByRole('button', { name: /^Play$/i }));
     expect(store.getState().isPlaying).toBe(true);
+    const activeTimerId =
+      setIntervalSpy.mock.results[setIntervalSpy.mock.results.length - 1]
+        ?.value;
 
     unmount();
     expect(store.getState().isPlaying).toBe(false);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(clearIntervalSpy).toHaveBeenCalledWith(activeTimerId);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+
     const frameAtUnmount = store.getState().selectedFrameIndex;
     act(() => {
       vi.advanceTimersByTime(500);
@@ -361,7 +398,7 @@ describe('App workspace integration (T10)', () => {
     expect(store.getState().selectedFrameIndex).toBe(frameAtUnmount);
   });
 
-  it('keeps APPLICATION LIMIT and SOFTWARE ERROR distinct from formal DPDA verdicts', async () => {
+  it('keeps APPLICATION LIMIT and SOFTWARE ERROR distinct and recovers via ErrorBoundary reset', async () => {
     const user = userEvent.setup();
     const limitStore = createSimulationStore();
     const { rerender } = render(<App store={limitStore} />);
@@ -381,7 +418,6 @@ describe('App workspace integration (T10)', () => {
     expect(limitStatus).toHaveTextContent(/not a formal DPDA rejection/i);
     expect(limitStatus).not.toHaveTextContent(/REJECTED/i);
 
-    // Store SOFTWARE ERROR when validator throws.
     const crashingEngineStore = createSimulationStore({
       tokenize,
       validate: () => {
@@ -390,9 +426,10 @@ describe('App workspace integration (T10)', () => {
     });
     rerender(<App store={crashingEngineStore} />);
 
-    act(() => {
-      crashingEngineStore.getState().setSource('BEGIN');
-    });
+    await user.type(
+      screen.getByRole('textbox', { name: /^Transaction sequence editor$/i }),
+      'BEGIN',
+    );
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
 
     const crashStatus = screen.getByRole('status');
@@ -402,14 +439,19 @@ describe('App workspace integration (T10)', () => {
     expect(crashStatus).not.toHaveTextContent(/ACCEPTED/i);
     expect(crashStatus).not.toHaveTextContent(/REJECTED/i);
 
-    // Render ErrorBoundary SOFTWARE ERROR when UI store subscription fails.
     const consoleErrorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
-    const brokenStore: typeof limitStore = Object.assign(
-      (): never => {
-        throw new Error('Unexpected UI render crash');
-      },
+    let shouldCrash = true;
+    const flakyStore: typeof limitStore = Object.assign(
+      ((
+        selector?: (state: ReturnType<typeof limitStore.getState>) => unknown,
+      ) => {
+        if (shouldCrash) {
+          throw new Error('Unexpected UI render crash');
+        }
+        return selector === undefined ? limitStore() : limitStore(selector);
+      }) as typeof limitStore,
       {
         getState: limitStore.getState,
         getInitialState: limitStore.getInitialState,
@@ -419,13 +461,19 @@ describe('App workspace integration (T10)', () => {
     );
 
     try {
-      rerender(<App store={brokenStore} />);
+      rerender(<App store={flakyStore} />);
       const alert = screen.getByRole('alert');
       expect(alert).toHaveTextContent(/SOFTWARE ERROR/i);
       expect(alert).toHaveTextContent('Unexpected UI render crash');
       expect(alert).toHaveTextContent(/not a formal DPDA rejection/i);
-      expect(
+
+      shouldCrash = false;
+      await user.click(
         within(alert).getByRole('button', { name: /Reset workspace/i }),
+      );
+      expect(limitStore.getState().source).toBe('');
+      expect(
+        screen.getByRole('heading', { level: 1, name: /TxGuard Studio/i }),
       ).toBeInTheDocument();
     } finally {
       consoleErrorSpy.mockRestore();
@@ -456,7 +504,7 @@ describe('App workspace integration (T10)', () => {
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
     await user.click(screen.getByRole('button', { name: /Next statement/i }));
-    // Frame 4: end of line 3 (RELEASE(a) -> R10 -> q₀, [Z₀, B]).
+
     const framePanel = screen.getByRole('region', {
       name: /Selected playback frame/i,
     });

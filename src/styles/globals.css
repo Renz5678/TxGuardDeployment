@@ -1,8 +1,3 @@
-/**
- * Global Tailwind CSS v4 styles and accessibility defaults for TxGuard Studio.
- * Invariants: uses zero external font/CDN imports for offline builds and disables
- * CSS motion under prefers-reduced-motion alongside StackView GSAP bypass.
- */
 @import 'tailwindcss';
 
 @layer base {

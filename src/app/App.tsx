@@ -1,8 +1,7 @@
 /**
- * Synchronized TxGuard Studio workspace integrating T06-T09 panels with one SimulationFrame.
- * Invariants: derives all views from selectSimulationFrame(runState, selectedFrameIndex),
- * disposes any active playback interval timer on unmount, and isolates render failures in
- * WorkspaceErrorBoundary as SOFTWARE ERROR (distinct from formal DPDA verdicts).
+ * Invariants: all panels read one SimulationFrame from selectSimulationFrame,
+ * unmount stops any playback timer, and WorkspaceErrorBoundary isolates UI
+ * crashes as SOFTWARE ERROR.
  */
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { FormalRules } from '../components/diagram/FormalRules.tsx';
@@ -145,11 +144,17 @@ function WorkspaceContent({
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
 
-  const [pickedExampleId, setPickedExampleId] = useState<string>(
-    DEFAULT_EXAMPLE.id,
-  );
+  const [pickerState, setPickerState] = useState<{
+    readonly id: string;
+    readonly syncedExampleId: string | null;
+  }>({ id: DEFAULT_EXAMPLE.id, syncedExampleId: null });
 
-  // Stop any running playback timer when the workspace unmounts.
+  const pickedExampleId =
+    selectedExampleId !== null &&
+    pickerState.syncedExampleId !== selectedExampleId
+      ? selectedExampleId
+      : pickerState.id;
+
   useEffect(() => {
     return () => {
       store.getState().stopPlaybackTimer();
@@ -235,12 +240,14 @@ function WorkspaceContent({
 
       <main
         id="main-workspace"
+        tabIndex={-1}
         className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6"
       >
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <section
               id="examples-section"
+              tabIndex={-1}
               aria-label="Curated examples"
               className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
             >
@@ -263,7 +270,12 @@ function WorkspaceContent({
                   id="example-sequence-select"
                   aria-label="Example sequence"
                   value={pickedExample.id}
-                  onChange={(event) => setPickedExampleId(event.target.value)}
+                  onChange={(event) =>
+                    setPickerState({
+                      id: event.target.value,
+                      syncedExampleId: selectedExampleId,
+                    })
+                  }
                   className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500"
                 >
                   {EXAMPLES_BY_CATEGORY.map((group) => (
@@ -355,12 +367,13 @@ function WorkspaceContent({
           </div>
         </div>
 
-        <div id="formal-rules-section">
+        <div id="formal-rules-section" tabIndex={-1}>
           <FormalRules activeRule={activeRule} />
         </div>
 
         <section
           id="about-section"
+          tabIndex={-1}
           aria-label="About TxGuard Studio"
           className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-700 shadow-xs"
         >
