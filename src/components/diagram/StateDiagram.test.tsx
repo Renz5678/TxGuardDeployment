@@ -35,6 +35,76 @@ function rectIntersectsCircle(
   return dx * dx + dy * dy < r * r;
 }
 
+type Point = {
+  readonly x: number;
+  readonly y: number;
+};
+
+function distanceToRect(point: Point, rect: RectBox): number {
+  const dx = Math.max(rect.x - point.x, 0, point.x - (rect.x + rect.width));
+  const dy = Math.max(rect.y - point.y, 0, point.y - (rect.y + rect.height));
+  return Math.hypot(dx, dy);
+}
+
+/** Sample points along a line or quadratic/cubic Bezier edge for clearance checks. */
+function sampleEdgePoints(edgeGroup: SVGGElement, steps = 200): Point[] {
+  const line = edgeGroup.querySelector('line');
+  if (line !== null) {
+    const x1 = Number(line.getAttribute('x1'));
+    const y1 = Number(line.getAttribute('y1'));
+    const x2 = Number(line.getAttribute('x2'));
+    const y2 = Number(line.getAttribute('y2'));
+    return Array.from({ length: steps + 1 }, (_, index) => {
+      const t = index / steps;
+      return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t };
+    });
+  }
+
+  const path = edgeGroup.querySelector('path');
+  const d = path?.getAttribute('d')?.trim() ?? '';
+  const quadMatch = d.match(
+    /^M\s+([\d.]+)\s+([\d.]+)\s+Q\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)$/,
+  );
+  if (quadMatch !== null) {
+    const [, x0, y0, cx, cy, x1, y1] = quadMatch.map(Number);
+    return Array.from({ length: steps + 1 }, (_, index) => {
+      const t = index / steps;
+      const u = 1 - t;
+      return {
+        x: u * u * x0! + 2 * u * t * cx! + t * t * x1!,
+        y: u * u * y0! + 2 * u * t * cy! + t * t * y1!,
+      };
+    });
+  }
+
+  const cubicMatch = d.match(
+    /^M\s+([\d.]+)\s+([\d.]+)\s+C\s+([\d.]+)\s+([\d.]+),\s*([\d.]+)\s+([\d.]+),\s*([\d.]+)\s+([\d.]+)$/,
+  );
+  if (cubicMatch !== null) {
+    const [, x0, y0, c1x, c1y, c2x, c2y, x1, y1] = cubicMatch.map(Number);
+    return Array.from({ length: steps + 1 }, (_, index) => {
+      const t = index / steps;
+      const u = 1 - t;
+      return {
+        x:
+          u * u * u * x0! +
+          3 * u * u * t * c1x! +
+          3 * u * t * t * c2x! +
+          t * t * t * x1!,
+        y:
+          u * u * u * y0! +
+          3 * u * u * t * c1y! +
+          3 * u * t * t * c2y! +
+          t * t * t * y1!,
+      };
+    });
+  }
+
+  throw new Error(
+    `Unsupported edge geometry for ${edgeGroup.dataset.edge}: ${d}`,
+  );
+}
+
 describe('StateDiagram', () => {
   it('renders an inline SVG DPDA with initial double-circle q₀ and all 15 rules', () => {
     const { container } = render(
@@ -103,7 +173,7 @@ describe('StateDiagram', () => {
       container.querySelector('[data-state-node="ROLLBACK_SEARCH"]'),
     ).toHaveTextContent('qRB(a)');
     expect(container.querySelector('[data-rule="R6"]')).toHaveTextContent(
-      'R6: ROLLBACK(a), X → ε',
+      'R6: ROLLBACK(a), X → None',
     );
     expect(container.querySelector('[data-rule="R8"]')).toHaveTextContent(
       'R8: ε, S(a) → Retain',
@@ -125,7 +195,7 @@ describe('StateDiagram', () => {
       container.querySelector('[data-state-node="ROLLBACK_SEARCH"]'),
     ).toHaveTextContent('qRB(b)');
     expect(container.querySelector('[data-rule="R6"]')).toHaveTextContent(
-      'R6: ROLLBACK(b), X → ε',
+      'R6: ROLLBACK(b), X → None',
     );
     expect(container.querySelector('[data-rule="R8"]')).toHaveTextContent(
       'R8: ε, S(b) → Retain',
@@ -143,6 +213,9 @@ describe('StateDiagram', () => {
     expect(
       container.querySelector('[data-state-node="RELEASE_SEARCH"]'),
     ).toHaveTextContent('qRL(a)');
+    expect(container.querySelector('[data-rule="R7"]')).toHaveTextContent(
+      'R7: RELEASE(a), X → None',
+    );
     expect(container.querySelector('[data-rule="R10"]')).toHaveTextContent(
       'R10: ε, S(a) → Pop S(a)',
     );
@@ -156,6 +229,9 @@ describe('StateDiagram', () => {
     expect(
       container.querySelector('[data-state-node="RELEASE_SEARCH"]'),
     ).toHaveTextContent('qRL(b)');
+    expect(container.querySelector('[data-rule="R7"]')).toHaveTextContent(
+      'R7: RELEASE(b), X → None',
+    );
     expect(container.querySelector('[data-rule="R11"]')).toHaveTextContent(
       'R11: ε, S(y) [y≠b] → Pop',
     );
@@ -271,6 +347,25 @@ describe('StateDiagram', () => {
           boxesOverlap(boxes[i]!, boxes[j]!),
           `Rule badges ${boxes[i]!.rule} and ${boxes[j]!.rule} overlap`,
         ).toBe(false);
+      }
+    }
+
+    const edgeGroups = Array.from(
+      container.querySelectorAll<SVGGElement>('g[data-edge]'),
+    );
+    expect(edgeGroups).toHaveLength(12);
+
+    for (const edgeGroup of edgeGroups) {
+      const edgeName = edgeGroup.getAttribute('data-edge') ?? '';
+      const points = sampleEdgePoints(edgeGroup);
+      for (const box of boxes) {
+        const minClearance = Math.min(
+          ...points.map((point) => distanceToRect(point, box)),
+        );
+        expect(
+          minClearance,
+          `Edge ${edgeName} clears rule badge ${box.rule} by only ${minClearance.toFixed(2)}px`,
+        ).toBeGreaterThanOrEqual(4);
       }
     }
   });

@@ -399,7 +399,7 @@ export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
             data-active={isEdgeActive(['R6']) ? 'true' : 'false'}
           >
             <path
-              d="M 186 220 Q 255 95 429 116"
+              d="M 186 220 Q 238 88 429 116"
               fill="none"
               stroke={edgeStroke(['R6'])}
               strokeWidth={edgeWidth(['R6'])}
@@ -407,9 +407,9 @@ export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
             />
             <RuleBadge
               rule="R6"
-              label={`R6: ROLLBACK(${rbTarget}), X → ε`}
+              label={`R6: ROLLBACK(${rbTarget}), X → None`}
               x={238}
-              y={82}
+              y={74}
               width={194}
               isActive={activeRule === 'R6'}
             />
@@ -465,7 +465,7 @@ export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
             data-active={isEdgeActive(['R7']) ? 'true' : 'false'}
           >
             <path
-              d="M 186 300 Q 255 425 429 404"
+              d="M 186 300 Q 238 432 429 404"
               fill="none"
               stroke={edgeStroke(['R7'])}
               strokeWidth={edgeWidth(['R7'])}
@@ -473,9 +473,9 @@ export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
             />
             <RuleBadge
               rule="R7"
-              label={`R7: RELEASE(${rlTarget}), X → ε`}
+              label={`R7: RELEASE(${rlTarget}), X → None`}
               x={238}
-              y={416}
+              y={424}
               width={194}
               isActive={activeRule === 'R7'}
             />
