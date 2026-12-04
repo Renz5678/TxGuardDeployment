@@ -3,7 +3,11 @@
  * Invariant: RuleBadge boxes are placed clear of all state circles, edge paths, and sibling badges.
  */
 import { useId } from 'react';
-import type { AutomatonState, RuleId } from '../../engine/types.ts';
+import type {
+  AutomatonState,
+  RuleId,
+  SearchState,
+} from '../../engine/types.ts';
 import type { StateDiagramProps } from '../../stores/types.ts';
 
 type StateNodeKind = AutomatonState['kind'];
@@ -26,6 +30,25 @@ const REJECTION_RULES: ReadonlySet<RuleId> = new Set([
   'R13',
   'R14',
 ]);
+
+function asSearchState(state: AutomatonState | null): SearchState | null {
+  if (state === null) {
+    return null;
+  }
+
+  switch (state.kind) {
+    case 'ROLLBACK_SEARCH':
+    case 'RELEASE_SEARCH':
+      return state;
+    case 'NORMAL':
+    case 'REJECT':
+      return null;
+    default: {
+      const exhaustive: never = state;
+      return exhaustive;
+    }
+  }
+}
 
 function formatActiveStateSummary(state: AutomatonState | null): {
   readonly label: string;
@@ -181,7 +204,11 @@ function RuleBadge({
   );
 }
 
-export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
+export function StateDiagram({
+  activeState,
+  activeRule,
+  transitionFromState = null,
+}: StateDiagramProps) {
   const baseId = useId();
   const titleId = `${baseId}-diagram-title`;
   const descId = `${baseId}-diagram-desc`;
@@ -191,10 +218,14 @@ export function StateDiagram({ activeState, activeRule }: StateDiagramProps) {
   const rejectMarkerId = `${baseId}-arrow-reject`;
 
   const stateSummary = formatActiveStateSummary(activeState);
+  const namedSearchState =
+    activeState === null
+      ? null
+      : (asSearchState(activeState) ?? asSearchState(transitionFromState));
   const rbTarget =
-    activeState?.kind === 'ROLLBACK_SEARCH' ? activeState.id : 'x';
+    namedSearchState?.kind === 'ROLLBACK_SEARCH' ? namedSearchState.id : 'x';
   const rlTarget =
-    activeState?.kind === 'RELEASE_SEARCH' ? activeState.id : 'x';
+    namedSearchState?.kind === 'RELEASE_SEARCH' ? namedSearchState.id : 'x';
 
   const isEdgeActive = (rules: readonly RuleId[]): boolean =>
     activeRule !== null && rules.includes(activeRule);
