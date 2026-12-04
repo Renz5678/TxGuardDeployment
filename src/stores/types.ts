@@ -122,6 +122,7 @@ export type TransitionTraceProps = {
 export type StateDiagramProps = {
   readonly activeState: AutomatonState | null;
   readonly activeRule: RuleId | null;
+  readonly transitionFromState?: AutomatonState | null;
 };
 
 export type FormalRulesProps = {

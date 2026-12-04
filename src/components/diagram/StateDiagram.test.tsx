@@ -2,7 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { RULE_IDS } from '../../engine/config.ts';
-import { GOLDEN_FIXTURE_BY_ID } from '../../test/fixtures/golden.ts';
+import type { TransitionEvent } from '../../engine/types.ts';
+import {
+  GOLDEN_FIXTURE_BY_ID,
+  type GoldenFixtureId,
+} from '../../test/fixtures/golden.ts';
 import { StateDiagram } from './StateDiagram.tsx';
 
 type RectBox = {
@@ -103,6 +107,17 @@ function sampleEdgePoints(edgeGroup: SVGGElement, steps = 200): Point[] {
   throw new Error(
     `Unsupported edge geometry for ${edgeGroup.dataset.edge}: ${d}`,
   );
+}
+
+function getGoldenTraceStep(
+  fixtureId: GoldenFixtureId,
+  step: number,
+): TransitionEvent {
+  const event = GOLDEN_FIXTURE_BY_ID[fixtureId].expectedTrace?.[step - 1];
+  if (event === undefined || event.step !== step) {
+    throw new Error(`Expected ${fixtureId} trace step ${String(step)}`);
+  }
+  return event;
 }
 
 describe('StateDiagram', () => {
@@ -238,15 +253,16 @@ describe('StateDiagram', () => {
   });
 
   it('highlights G08 search transitions and G12 / R14 rejection trap paths', () => {
-    const g08Step4 = GOLDEN_FIXTURE_BY_ID.G08.expectedTrace?.[3];
-    const g12Reject = GOLDEN_FIXTURE_BY_ID.G12.expectedTrace?.[6];
-    expect(g08Step4?.rule).toBe('R6');
-    expect(g12Reject?.rule).toBe('R12');
+    const g08Step4 = getGoldenTraceStep('G08', 4);
+    const g12Reject = getGoldenTraceStep('G12', 7);
+    expect(g08Step4.rule).toBe('R6');
+    expect(g12Reject.rule).toBe('R12');
 
     const { container, rerender } = render(
       <StateDiagram
-        activeState={g08Step4!.afterState}
-        activeRule={g08Step4!.rule}
+        activeState={g08Step4.afterState}
+        activeRule={g08Step4.rule}
+        transitionFromState={g08Step4.beforeState}
       />,
     );
 
@@ -264,8 +280,9 @@ describe('StateDiagram', () => {
 
     rerender(
       <StateDiagram
-        activeState={g12Reject!.afterState}
-        activeRule={g12Reject!.rule}
+        activeState={g12Reject.afterState}
+        activeRule={g12Reject.rule}
+        transitionFromState={g12Reject.beforeState}
       />,
     );
     expect(screen.getByTestId('active-state-summary')).toHaveTextContent(
@@ -277,6 +294,11 @@ describe('StateDiagram', () => {
     expect(
       container.querySelector('[data-state-node="REJECT"]'),
     ).toHaveAttribute('data-active', 'true');
+    const rollbackNode = container.querySelector(
+      '[data-state-node="ROLLBACK_SEARCH"]',
+    );
+    expect(rollbackNode).toHaveAttribute('data-active', 'false');
+    expect(rollbackNode).toHaveTextContent('qRB(a)');
     expect(
       container.querySelector('[data-edge="qRB-to-qreject"]'),
     ).toHaveAttribute('data-active', 'true');
@@ -294,6 +316,99 @@ describe('StateDiagram', () => {
     expect(r14Badge).toHaveAttribute('data-active', 'true');
     expect(r14Badge).toHaveAttribute('data-rejection', 'true');
     expect(r14Badge).toHaveTextContent('R14: a ∈ Σ, X → Trap');
+  });
+
+  it('keeps concrete savepoint labels when exiting search states via R8, R10, and R12', () => {
+    const g08Step6 = getGoldenTraceStep('G08', 6);
+    const g08Step8 = getGoldenTraceStep('G08', 8);
+    const g12Step7 = getGoldenTraceStep('G12', 7);
+    expect(g08Step6.rule).toBe('R8');
+    expect(g08Step8.rule).toBe('R10');
+    expect(g12Step7.rule).toBe('R12');
+
+    const { container, rerender } = render(
+      <StateDiagram
+        activeState={g08Step6.afterState}
+        activeRule={g08Step6.rule}
+        transitionFromState={g08Step6.beforeState}
+      />,
+    );
+
+    expect(screen.getByTestId('active-state-summary')).toHaveTextContent(
+      'State: q₀',
+    );
+    expect(screen.getByTestId('active-rule-summary')).toHaveTextContent(
+      'Rule: R8',
+    );
+    expect(
+      container.querySelector('[data-state-node="NORMAL"]'),
+    ).toHaveAttribute('data-active', 'true');
+    const g08R8RollbackNode = container.querySelector(
+      '[data-state-node="ROLLBACK_SEARCH"]',
+    );
+    expect(g08R8RollbackNode).toHaveAttribute('data-active', 'false');
+    expect(g08R8RollbackNode).toHaveTextContent('qRB(a)');
+    expect(
+      container.querySelector('[data-state-node="RELEASE_SEARCH"]'),
+    ).toHaveTextContent('qRL(x)');
+    expect(container.querySelector('[data-edge="qRB-to-q0"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    const r8Badge = container.querySelector('[data-rule="R8"]');
+    expect(r8Badge).toHaveAttribute('data-active', 'true');
+    expect(r8Badge).toHaveTextContent('R8: ε, S(a) → Retain');
+
+    rerender(
+      <StateDiagram
+        activeState={g08Step8.afterState}
+        activeRule={g08Step8.rule}
+        transitionFromState={g08Step8.beforeState}
+      />,
+    );
+
+    expect(
+      container.querySelector('[data-state-node="NORMAL"]'),
+    ).toHaveAttribute('data-active', 'true');
+    const g08R10ReleaseNode = container.querySelector(
+      '[data-state-node="RELEASE_SEARCH"]',
+    );
+    expect(g08R10ReleaseNode).toHaveAttribute('data-active', 'false');
+    expect(g08R10ReleaseNode).toHaveTextContent('qRL(a)');
+    expect(
+      container.querySelector('[data-state-node="ROLLBACK_SEARCH"]'),
+    ).toHaveTextContent('qRB(x)');
+    expect(container.querySelector('[data-edge="qRL-to-q0"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    const r10Badge = container.querySelector('[data-rule="R10"]');
+    expect(r10Badge).toHaveAttribute('data-active', 'true');
+    expect(r10Badge).toHaveTextContent('R10: ε, S(a) → Pop S(a)');
+
+    rerender(
+      <StateDiagram
+        activeState={g12Step7.afterState}
+        activeRule={g12Step7.rule}
+        transitionFromState={g12Step7.beforeState}
+      />,
+    );
+
+    expect(
+      container.querySelector('[data-state-node="REJECT"]'),
+    ).toHaveAttribute('data-active', 'true');
+    const g12RollbackNode = container.querySelector(
+      '[data-state-node="ROLLBACK_SEARCH"]',
+    );
+    expect(g12RollbackNode).toHaveAttribute('data-active', 'false');
+    expect(g12RollbackNode).toHaveTextContent('qRB(a)');
+    expect(
+      container.querySelector('[data-edge="qRB-to-qreject"]'),
+    ).toHaveAttribute('data-active', 'true');
+    expect(container.querySelector('[data-rule="R12"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
   });
 
   it('places all 15 rule badges inside the viewBox without badge or node overlaps', () => {
