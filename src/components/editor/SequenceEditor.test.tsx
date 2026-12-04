@@ -240,9 +240,13 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     const textbox = screen.getByRole('textbox', {
       name: /Transaction sequence editor/i,
     }) as HTMLTextAreaElement;
+    const summary = screen.getByRole('region', {
+      name: /Editor status summary/i,
+    });
     expect(
       textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
     ).toBe('BEGIN');
+    expect(summary).toHaveTextContent('Focused on line 1.');
 
     rerender(
       <SequenceEditor
@@ -258,6 +262,8 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     expect(
       textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
     ).toBe('SAVE(a)');
+    expect(summary).toHaveTextContent('Focused on line 2.');
+    expect(summary).not.toHaveTextContent('Focused on line 999.');
 
     rerender(
       <SequenceEditor
@@ -273,6 +279,8 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     expect(
       textbox.value.slice(textbox.selectionStart, textbox.selectionEnd),
     ).toBe('BEGIN');
+    expect(summary).toHaveTextContent('Focused on line 1.');
+    expect(summary).not.toHaveTextContent('NaN');
   });
 
   it('renders markup text safely outside Monaco without HTML or script injection', async () => {

@@ -59,6 +59,16 @@ function clampLine(line: number, lineCount: number): number {
   return integerLine;
 }
 
+function getModelLineCount(
+  model: Monaco.editor.ITextModel | null,
+  fallbackText: string,
+): number {
+  if (model !== null && typeof model.getLineCount === 'function') {
+    return Math.max(1, model.getLineCount());
+  }
+  return fallbackText === '' ? 1 : fallbackText.split(/\r?\n/).length;
+}
+
 function getLineOffsets(
   text: string,
   targetLine: number,
@@ -234,7 +244,7 @@ export function SequenceEditor({
       return;
     }
 
-    const lineCount = source === '' ? 1 : source.split(/\r?\n/).length;
+    const lineCount = getModelLineCount(model, source);
     const markers: Monaco.editor.IMarkerData[] = diagnostics.map((diag) => {
       const targetLine = clampLine(diag.line, lineCount);
       return {
@@ -327,8 +337,7 @@ export function SequenceEditor({
     if (!monacoReady || editor === null) {
       return;
     }
-    const lineCount =
-      currentSource === '' ? 1 : currentSource.split(/\r?\n/).length;
+    const lineCount = getModelLineCount(modelRef.current, currentSource);
     const targetLine = clampLine(focusLine, lineCount);
     editor.revealLineInCenter(targetLine);
     editor.setPosition({ lineNumber: targetLine, column: 1 });
@@ -336,6 +345,10 @@ export function SequenceEditor({
   }, [focusLine, focusNonce, monacoReady, useFallback]);
 
   const lineCount = source === '' ? 0 : source.split(/\r?\n/).length;
+  const focusedLine =
+    focusRequest !== null
+      ? clampLine(focusRequest.line, Math.max(1, lineCount))
+      : null;
   const validateShortcutLabel = getValidateShortcutLabel();
 
   return (
@@ -415,9 +428,7 @@ export function SequenceEditor({
           {rejection !== null
             ? ` Rejected at line ${rejection.line} (${rejection.rule}).`
             : ''}
-          {focusRequest !== null
-            ? ` Focused on line ${focusRequest.line}.`
-            : ''}
+          {focusedLine !== null ? ` Focused on line ${focusedLine}.` : ''}
         </p>
 
         {diagnostics.length > 0 ? (
