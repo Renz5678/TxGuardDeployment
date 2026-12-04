@@ -358,5 +358,35 @@ describe('TransitionTrace', () => {
     expect(screen.getByRole('button', { current: 'step' })).toHaveTextContent(
       '#1004',
     );
+
+    // Manual page browse on Frame 0 must clear after moving away and returning via Reset/Previous.
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next 100' }));
+    expect(
+      screen.getByText('Showing steps 101–200 of 1999'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={1}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
   });
 });

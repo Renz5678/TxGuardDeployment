@@ -270,11 +270,19 @@ export function TransitionTrace({
   onSeekFrame,
 }: TransitionTraceProps) {
   const headingId = useId();
-  const [pageOverride, setPageOverride] = useState<{
-    readonly page: number;
-    readonly forFrame: number;
-    readonly forEvents: readonly TransitionEvent[];
-  } | null>(null);
+  const [prevSelection, setPrevSelection] = useState<{
+    readonly events: readonly TransitionEvent[];
+    readonly selectedFrameIndex: number;
+  }>({ events, selectedFrameIndex });
+  const [manualPage, setManualPage] = useState<number | null>(null);
+
+  if (
+    prevSelection.events !== events ||
+    prevSelection.selectedFrameIndex !== selectedFrameIndex
+  ) {
+    setPrevSelection({ events, selectedFrameIndex });
+    setManualPage(null);
+  }
 
   const { rows, inputCount, epsilonCount } = useMemo(
     () => buildTraceViewData(events),
@@ -293,11 +301,8 @@ export function TransitionTrace({
     : 0;
 
   const activePage =
-    isWindowed &&
-    pageOverride !== null &&
-    pageOverride.forFrame === selectedFrameIndex &&
-    pageOverride.forEvents === events
-      ? Math.max(0, Math.min(totalPages - 1, pageOverride.page))
+    isWindowed && manualPage !== null
+      ? Math.max(0, Math.min(totalPages - 1, manualPage))
       : defaultPage;
 
   const windowStart = isWindowed ? activePage * TRACE_PAGE_SIZE : 0;
@@ -349,13 +354,7 @@ export function TransitionTrace({
                   type="button"
                   className={PAGE_BUTTON_CLASS}
                   disabled={activePage <= 0}
-                  onClick={() =>
-                    setPageOverride({
-                      page: activePage - 1,
-                      forFrame: selectedFrameIndex,
-                      forEvents: events,
-                    })
-                  }
+                  onClick={() => setManualPage(activePage - 1)}
                 >
                   Previous 100
                 </button>
@@ -363,13 +362,7 @@ export function TransitionTrace({
                   type="button"
                   className={PAGE_BUTTON_CLASS}
                   disabled={activePage >= totalPages - 1}
-                  onClick={() =>
-                    setPageOverride({
-                      page: activePage + 1,
-                      forFrame: selectedFrameIndex,
-                      forEvents: events,
-                    })
-                  }
+                  onClick={() => setManualPage(activePage + 1)}
                 >
                   Next 100
                 </button>
