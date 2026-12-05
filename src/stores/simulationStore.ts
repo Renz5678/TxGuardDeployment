@@ -153,6 +153,7 @@ export function createSimulationStore(
   return create<SimulationStore>((set, get) => ({
     source: '',
     selectedExampleId: null,
+    exampleLoadNonce: 0,
     runState: IDLE_RUN_STATE,
     selectedFrameIndex: 0,
     focusRequest: null,
@@ -189,6 +190,7 @@ export function createSimulationStore(
       set({
         source: example.source,
         selectedExampleId: example.id,
+        exampleLoadNonce: get().exampleLoadNonce + 1,
         runState: IDLE_RUN_STATE,
         selectedFrameIndex: 0,
         focusRequest: null,

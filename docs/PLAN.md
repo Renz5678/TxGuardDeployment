@@ -60,9 +60,9 @@ Each task starts with per-file pseudocode comments in ASD-STE100 controlled Engl
 | Test expectations | Unique IDs, complete 21 golden + 8 parser fixture groups, expected status, final stack, and critical rule traces (`G08`, `G09`, `G11`, `G12`). |
 | Completion evidence | Fixture-to-source check and merged PR to `dev` (unblocks `T03` final run, `T05` golden run, and `T08`/`T09` renders). |
 
-- [ ] T02.1 Transcribe `G01`–`G21` transaction fixtures.
-- [ ] T02.2 Transcribe `P01`–`P08` parser fixtures and physical-line cases.
-- [ ] T02.3 Check expected rules and stacks against source §10.2.
+- [x] T02.1 Transcribe `G01`–`G21` transaction fixtures.
+- [x] T02.2 Transcribe `P01`–`P08` parser fixtures and physical-line cases.
+- [x] T02.3 Check expected rules and stacks against source §10.2.
 
 ### T03 - Whole-source tokenizer
 
@@ -77,9 +77,9 @@ Each task starts with per-file pseudocode comments in ASD-STE100 controlled Engl
 | Test expectations | `P01`–`P08` plus adjacent commands, whitespace boundaries, unsupported IDs, and malformed line after valid prefix. |
 | Completion evidence | Merged PR to `dev` with parser test output and physical line 4 diagnostic example. |
 
-- [ ] T03.1 Write failing notation and line-mapping tests.
-- [ ] T03.2 Implement strict tokenizer and §6.6 diagnostic formatter.
-- [ ] T03.3 Run all `P01`–`P08` fixtures and verify boundary cases.
+- [x] T03.1 Write failing notation and line-mapping tests.
+- [x] T03.2 Implement strict tokenizer and §6.6 diagnostic formatter.
+- [x] T03.3 Run all `P01`–`P08` fixtures and verify boundary cases.
 
 ### T04 - Stack and one-step transitions
 
@@ -94,10 +94,10 @@ Each task starts with per-file pseudocode comments in ASD-STE100 controlled Engl
 | Test expectations | Direct 15-case rule matrix, disabled ε/input combinations, finite state/top/input determinism check, and stack immutability checks. |
 | Completion evidence | Merged PR to `dev` with rule-to-test map and finite determinism check. |
 
-- [ ] T04.1 Verify stack primitives (`Z₀` invariant, rightmost top).
-- [ ] T04.2 Implement normal-state rules (`R1`–`R7`).
-- [ ] T04.3 Implement ε search and trap rules (`R8`–`R14`).
-- [ ] T04.4 Verify finite determinism and immutability.
+- [x] T04.1 Verify stack primitives (`Z₀` invariant, rightmost top).
+- [x] T04.2 Implement normal-state rules (`R1`–`R7`).
+- [x] T04.3 Implement ε search and trap rules (`R8`–`R14`).
+- [x] T04.4 Verify finite determinism and immutability.
 
 ### T05 - Validator, immutable trace, and M1 engine audit
 
@@ -112,10 +112,10 @@ Each task starts with per-file pseudocode comments in ASD-STE100 controlled Engl
 | Test expectations | Full `G08`/`G09`/`G11`/`G12` traces, duplicate IDs, repeated rollback, terminal rejection with trailing input, determinism across repeated runs, and snapshot immutability. |
 | Completion evidence | Merged PR to `dev`, golden test pass, coverage report (`>= 95%` branch, `100%` rules), and `M1` **Neon** audit + teammate review. |
 
-- [ ] T05.1 Implement one-operation consumption and ε exhaustion.
-- [ ] T05.2 Build immutable snapshots and line-linked diagnostics.
-- [ ] T05.3 Verify `G01`–`G21` and snapshot invariants.
-- [ ] T05.4 Complete `M1` **Neon** review in [VERIFICATION.md](VERIFICATION.md) and obtain teammate approval.
+- [x] T05.1 Implement one-operation consumption and ε exhaustion.
+- [x] T05.2 Build immutable snapshots and line-linked diagnostics.
+- [x] T05.3 Verify `G01`–`G21` and snapshot invariants.
+- [x] T05.4 Complete `M1` **Neon** review in [VERIFICATION.md](VERIFICATION.md) and obtain teammate approval.
 
 ## P3 - Independently testable UI features
 
@@ -134,9 +134,9 @@ UI tasks start as soon as their per-task contracts merge into `dev`. Keep contro
 | Test expectations | Accepted closed/open with counts, rejected line/rule/stack, input error, empty source, example descriptions, readable diagnostics, and markup-as-text safety. |
 | Completion evidence | Merged PR to `dev` with component tests and editor diagnostic screenshots. |
 
-- [ ] T06.1 Create typed `src/data/examples.ts` and configure local Monaco workers.
-- [ ] T06.2 Build `SequenceEditor.tsx` (with accessible outside-Monaco summary) and `ResultPanel.tsx`.
-- [ ] T06.3 Exercise input-to-verdict workflows against the real engine.
+- [x] T06.1 Create typed `src/data/examples.ts` and configure local Monaco workers.
+- [x] T06.2 Build `SequenceEditor.tsx` (with accessible outside-Monaco summary) and `ResultPanel.tsx`.
+- [x] T06.3 Exercise input-to-verdict workflows against the real engine.
 
 ### T07 - Navigate a completed run and enforce limit boundary
 
@@ -151,9 +151,9 @@ UI tasks start as soon as their per-task contracts merge into `dev`. Keep contro
 | Test expectations | Seek inside ε search, `nextStatement` from frame 0 and statement end, `previous`/`reset`, edit during play, new run during play, unmount cleanup, and `999`/`1,000`/`1,001` boundary check with deterministic timers. |
 | Completion evidence | Merged PR to `dev` with store and control test output. |
 
-- [ ] T07.1 Implement Zustand store, `1,000`-operation cap, and frame/statement selectors.
-- [ ] T07.2 Implement edit/load invalidation and single-timer playback lifecycle.
-- [ ] T07.3 Build `PlaybackControls.tsx` and test with deterministic timers and real traces.
+- [x] T07.1 Implement Zustand store, `1,000`-operation cap, and frame/statement selectors.
+- [x] T07.2 Implement edit/load invalidation and single-timer playback lifecycle.
+- [x] T07.3 Build `PlaybackControls.tsx` and test with deterministic timers and real traces.
 
 ### T08 - Inspect the stack and transition history
 
@@ -168,9 +168,9 @@ UI tasks start as soon as their per-task contracts merge into `dev`. Keep contro
 | Test expectations | Initial `[Z₀]`, push, pop, retained target, partial rejection, row seek callback, keyboard row activation, `GSAP` cleanup on rapid seek/unmount, and reduced motion. |
 | Completion evidence | Merged PR to `dev` with frame comparison and reduced-motion/GSAP cleanup test output. |
 
-- [ ] T08.1 Render bottom-to-top stack order and visible top marker.
-- [ ] T08.2 Add `GSAP` push/pop animation with `gsap.context()` cleanup and `prefers-reduced-motion` bypass.
-- [ ] T08.3 Build `TransitionTrace.tsx` with ε markers, seek callbacks, and accessible text equivalents.
+- [x] T08.1 Render bottom-to-top stack order and visible top marker.
+- [x] T08.2 Add `GSAP` push/pop animation with `gsap.context()` cleanup and `prefers-reduced-motion` bypass.
+- [x] T08.3 Build `TransitionTrace.tsx` with ε markers, seek callbacks, and accessible text equivalents.
 
 ### T09 - Inspect states and formal rules
 
@@ -185,9 +185,9 @@ UI tasks start as soon as their per-task contracts merge into `dev`. Keep contro
 | Test expectations | Metadata parity for all 15 cases, `qRB(a)` vs `qRB(b)` label distinction, rejection highlight, initial accepting state `q₀`, and keyboard focus checks. |
 | Completion evidence | Merged PR to `dev` with rule parity tests and SVG diagram screenshots. |
 
-- [ ] T09.1 Build `FormalRules.tsx` 15-case accessible reference table matching source §3.2.
-- [ ] T09.2 Build inline `<svg>` `StateDiagram.tsx` with active state, rule, concrete target, and `R14` trap highlights.
-- [ ] T09.3 Verify SVG rendering, rule accuracy, and keyboard accessibility.
+- [x] T09.1 Build `FormalRules.tsx` 15-case accessible reference table matching source §3.2.
+- [x] T09.2 Build inline `<svg>` `StateDiagram.tsx` with active state, rule, concrete target, and `R14` trap highlights.
+- [x] T09.3 Verify SVG rendering, rule accuracy, and keyboard accessibility.
 
 ## P4 - Workspace integration
 

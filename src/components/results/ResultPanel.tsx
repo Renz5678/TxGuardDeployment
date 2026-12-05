@@ -3,51 +3,13 @@
  * Invariants: keeps overall DPDA verdicts, INPUT_ERROR, APPLICATION_LIMIT, and
  * SOFTWARE_ERROR distinct from the selected frame, and renders all text safely.
  */
-import {
-  formatDiagnostic,
-  type AutomatonState,
-  type RejectedValidationResult,
-  type SavepointId,
-  type StackSnapshot,
-  type TransitionEvent,
-} from '../../engine/index.ts';
+import { formatDiagnostic, type StackSnapshot } from '../../engine/index.ts';
 import type { ResultPanelProps, SimulationFrame } from '../../stores/types.ts';
-
-function formatAutomatonState(state: AutomatonState): string {
-  switch (state.kind) {
-    case 'NORMAL':
-      return 'q₀';
-    case 'ROLLBACK_SEARCH':
-      return `qRB(${state.id})`;
-    case 'RELEASE_SEARCH':
-      return `qRL(${state.id})`;
-    case 'REJECT':
-      return 'qreject';
-    default: {
-      const exhaustive: never = state;
-      return exhaustive;
-    }
-  }
-}
-
-function formatStackSnapshot(stack: StackSnapshot): string {
-  const formatted = stack.map((symbol) => {
-    switch (symbol.kind) {
-      case 'BOTTOM':
-        return 'Z₀';
-      case 'BOUNDARY':
-        return 'B';
-      case 'SAVEPOINT':
-        return `S(${symbol.id})`;
-      default: {
-        const exhaustive: never = symbol;
-        return exhaustive;
-      }
-    }
-  });
-
-  return `[${formatted.join(', ')}]`;
-}
+import {
+  extractRejectionTargetId,
+  formatAutomatonState,
+  formatStackSnapshot,
+} from '../formatters.ts';
 
 function countOpenScopes(stack: StackSnapshot): {
   readonly transactions: number;
@@ -65,22 +27,6 @@ function countOpenScopes(stack: StackSnapshot): {
   }
 
   return { transactions, savepoints };
-}
-
-function extractRejectionTargetId(
-  result: RejectedValidationResult,
-): SavepointId | undefined {
-  const lastEvent: TransitionEvent | undefined =
-    result.events[result.events.length - 1];
-  if (lastEvent === undefined) {
-    return undefined;
-  }
-
-  if (lastEvent.input !== null) {
-    return 'id' in lastEvent.input ? lastEvent.input.id : undefined;
-  }
-
-  return lastEvent.beforeState.id;
 }
 
 function renderSelectedFrame(

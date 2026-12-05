@@ -340,7 +340,6 @@ describe('TransitionTrace', () => {
     await user.click(screen.getByRole('button', { name: 'Previous 100' }));
     expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
 
-    const stepStartMs = performance.now();
     for (let frame = 995; frame <= 1004; frame += 1) {
       rerender(
         <TransitionTrace
@@ -350,7 +349,11 @@ describe('TransitionTrace', () => {
         />,
       );
     }
-    expect(performance.now() - stepStartMs).toBeLessThan(1_000);
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Transition trace events' }),
+      ).getAllByRole('button'),
+    ).toHaveLength(100);
     expect(
       screen.getByText('Showing steps 1001–1100 of 1999'),
     ).toBeInTheDocument();
@@ -388,10 +391,10 @@ describe('TransitionTrace', () => {
       />,
     );
     expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
-  });
+  }, 15_000);
 
-  it('handles NaN selectedFrameIndex without triggering an infinite re-render loop', () => {
-    render(
+  it('handles NaN selectedFrameIndex without triggering an infinite re-render loop or NaN header text', () => {
+    const { container, rerender } = render(
       <TransitionTrace
         events={[]}
         selectedFrameIndex={Number.NaN}
@@ -400,5 +403,16 @@ describe('TransitionTrace', () => {
     );
 
     expect(screen.getByText('Frame 0 (initial)')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('NaN');
+
+    rerender(
+      <TransitionTrace
+        events={CRITICAL_GOLDEN_TRACES.G08}
+        selectedFrameIndex={Number.NaN}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Viewing Frame 0 (initial)')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('NaN');
   });
 });

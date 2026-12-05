@@ -4,18 +4,23 @@
  * falls back to an accessible textarea when Worker or Monaco init fails, and
  * isolates focusRequest triggers from routine source edits.
  */
-import type * as Monaco from 'monaco-editor';
+import type * as Monaco from 'monaco-editor/editor/editor.api.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import { useEffect, useRef, useState } from 'react';
 import { SAVEPOINT_IDS, formatDiagnostic } from '../../engine/index.ts';
 import type { SequenceEditorProps } from '../../stores/types.ts';
+import { loadMonaco, type MonacoApi } from './loadMonaco.ts';
 
-type MonacoModule = typeof Monaco;
+type MonacoModule = MonacoApi;
 
 type MonacoGlobal = typeof globalThis & {
   MonacoEnvironment?: {
     getWorker: (workerId: string, label: string) => Worker;
   };
+};
+
+type MarkerControllerContribution = Monaco.editor.IEditorContribution & {
+  close?: (focusEditor?: boolean) => void;
 };
 
 const TXGUARD_LANGUAGE_ID = 'txguard';
@@ -104,6 +109,7 @@ export function SequenceEditor({
   focusRequest,
   diagnostics,
   rejection,
+  rejectionTargetId = null,
   onChangeSource,
   onValidate,
 }: SequenceEditorProps) {
@@ -145,8 +151,8 @@ export function SequenceEditor({
 
     void (async () => {
       try {
-        // Load full Monaco bundle on demand so coreCommands, hover, and CSS work in browsers without slowing jsdom fallback tests.
-        const monacoModule = await import('monaco-editor');
+        // Load trimmed Monaco core and contributions on demand so browser tests work offline without slowing jsdom fallback tests.
+        const monacoModule = await loadMonaco();
         if (cancelled || containerRef.current === null) {
           return;
         }
@@ -263,6 +269,7 @@ export function SequenceEditor({
         code: rejection.code,
         line: rejection.line,
         rule: rejection.rule,
+        targetId: rejectionTargetId ?? undefined,
       });
       markers.push({
         severity: monacoModule.MarkerSeverity.Error,
@@ -276,41 +283,63 @@ export function SequenceEditor({
 
     monacoModule.editor.setModelMarkers(model, TXGUARD_LANGUAGE_ID, markers);
 
+    if (markers.length === 0) {
+      const editor = editorRef.current;
+      if (editor !== null && typeof editor.getContribution === 'function') {
+        const markerController =
+          editor.getContribution<MarkerControllerContribution>(
+            'editor.contrib.markerController',
+          );
+        markerController?.close?.(false);
+      }
+    }
+
     if (decorations !== null) {
       const nextDecorations: Monaco.editor.IModelDeltaDecoration[] = [];
+      const rejectedLine =
+        rejection !== null ? clampLine(rejection.line, lineCount) : null;
       if (activeLine !== null) {
         const line = clampLine(activeLine, lineCount);
-        nextDecorations.push({
-          range: {
-            startLineNumber: line,
-            startColumn: 1,
-            endLineNumber: line,
-            endColumn: 1,
-          },
-          options: {
-            isWholeLine: true,
-            className: 'bg-sky-100/70',
-          },
-        });
+        if (line !== rejectedLine) {
+          nextDecorations.push({
+            range: {
+              startLineNumber: line,
+              startColumn: 1,
+              endLineNumber: line,
+              endColumn: 1,
+            },
+            options: {
+              isWholeLine: true,
+              className: 'txguard-line-active',
+            },
+          });
+        }
       }
-      if (rejection !== null) {
-        const line = clampLine(rejection.line, lineCount);
+      if (rejectedLine !== null) {
         nextDecorations.push({
           range: {
-            startLineNumber: line,
+            startLineNumber: rejectedLine,
             startColumn: 1,
-            endLineNumber: line,
+            endLineNumber: rejectedLine,
             endColumn: 1,
           },
           options: {
             isWholeLine: true,
-            className: 'bg-rose-100/70',
+            className: 'txguard-line-rejected',
           },
         });
       }
       decorations.set(nextDecorations);
     }
-  }, [activeLine, diagnostics, rejection, source, monacoReady, useFallback]);
+  }, [
+    activeLine,
+    diagnostics,
+    rejection,
+    rejectionTargetId,
+    source,
+    monacoReady,
+    useFallback,
+  ]);
 
   const focusLine = focusRequest?.line ?? null;
   const focusNonce = focusRequest?.nonce ?? null;

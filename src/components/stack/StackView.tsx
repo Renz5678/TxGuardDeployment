@@ -8,17 +8,15 @@ import gsap from 'gsap';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import type {
   RuleId,
-  StackSnapshot,
   StackSymbol,
   TransitionEvent,
   TransitionExplanationCode,
 } from '../../engine/types.ts';
 import type { StackViewProps } from '../../stores/types.ts';
+import { formatStackSnapshot, formatStackSymbol } from '../formatters.ts';
 
 const STACK_DISPLAY_LIMIT = 40;
 const STACK_DISPLAY_TAIL = 24;
-const STACK_SUMMARY_LIMIT = 12;
-const STACK_SUMMARY_TAIL = 4;
 
 type StackDelta =
   | { readonly kind: 'INITIAL' }
@@ -46,21 +44,6 @@ type StackDelta =
       readonly kind: 'UNCHANGED';
       readonly rule: RuleId;
     };
-
-function formatStackSymbol(symbol: StackSymbol): string {
-  switch (symbol.kind) {
-    case 'BOTTOM':
-      return 'Z₀';
-    case 'BOUNDARY':
-      return 'B';
-    case 'SAVEPOINT':
-      return `S(${symbol.id})`;
-    default: {
-      const exhaustive: never = symbol;
-      return exhaustive;
-    }
-  }
-}
 
 function describeStackSymbol(symbol: StackSymbol): string {
   switch (symbol.kind) {
@@ -175,15 +158,6 @@ function formatFeedbackText(
   }
 }
 
-function formatStackSummary(stack: StackSnapshot): string {
-  if (stack.length <= STACK_SUMMARY_LIMIT) {
-    return `[${stack.map(formatStackSymbol).join(', ')}]`;
-  }
-  const bottom = stack[0];
-  const tail = stack.slice(-STACK_SUMMARY_TAIL).map(formatStackSymbol);
-  return `[${bottom ? formatStackSymbol(bottom) : 'Z₀'}, …, ${tail.join(', ')}] (depth ${stack.length})`;
-}
-
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -199,7 +173,7 @@ export function StackView({ frameIndex, stack, event }: StackViewProps) {
 
   const topSymbol: StackSymbol | undefined = stack[stack.length - 1];
   const topLabel = topSymbol ? formatStackSymbol(topSymbol) : 'Empty';
-  const stackSummary = formatStackSummary(stack);
+  const stackSummary = formatStackSnapshot(stack);
   const feedbackText = formatFeedbackText(stackDelta, topSymbol);
 
   useEffect(() => {

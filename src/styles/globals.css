@@ -33,3 +33,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+.monaco-editor .txguard-line-active {
+  background-color: rgba(224, 242, 254, 0.7);
+}
+
+.monaco-editor .txguard-line-rejected {
+  background-color: rgba(255, 228, 230, 0.7);
+}

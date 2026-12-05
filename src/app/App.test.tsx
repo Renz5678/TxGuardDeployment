@@ -339,7 +339,7 @@ describe('App workspace integration (T10)', () => {
     expect(selector).toHaveValue('G09');
   });
 
-  it('keeps manual example selection on Validate from IDLE and syncs on store prop swap', async () => {
+  it('keeps manual example selection on Validate or Reset from IDLE and syncs on store prop swap', async () => {
     const user = userEvent.setup();
     const storeA = createSimulationStore();
     const { rerender } = render(<App store={storeA} />);
@@ -347,6 +347,10 @@ describe('App workspace integration (T10)', () => {
     const selector = screen.getByLabelText(/Example sequence/i);
     await user.click(screen.getByRole('button', { name: /Load example/i }));
     await user.selectOptions(selector, 'G12');
+    act(() => {
+      storeA.getState().onReset();
+    });
+    expect(selector).toHaveValue('G12');
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
     expect(selector).toHaveValue('G12');
 
@@ -362,7 +366,7 @@ describe('App workspace integration (T10)', () => {
     expect(screen.getByLabelText(/Example sequence/i)).toHaveValue('G12');
   });
 
-  it('cancels pending example picker microtask when store prop changes', async () => {
+  it('syncs example picker cleanly when a store reloads an example right before a store prop swap', async () => {
     const g08 = EXAMPLES.find((item) => item.id === 'G08');
     const g12 = EXAMPLES.find((item) => item.id === 'G12');
     if (g08 === undefined || g12 === undefined) {

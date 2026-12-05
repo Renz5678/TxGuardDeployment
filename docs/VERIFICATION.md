@@ -1,6 +1,6 @@
 # Verification and audit plan
 
-Status is PLANNED for implementation evidence (Phase `P1` authorized on 25 November 2026). Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
+Status is IN PROGRESS: `M1` engine audit passed on `origin/dev` (`d2562a1`), Phase `P4` (`T10`) is active on `ali-v1-T10`, and `M2` release checks remain pending `T11a`/`T11b`. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
 
 ## Primary test boundaries
 
@@ -93,7 +93,7 @@ Planned npm scripts follow source §8.4: `dev`, `build`, `preview`, `lint`, `for
 | Planning & balanced revision | Balanced `D01`–`D13`, deleted 21 uppercase guides (`D12`), updated `GLOSSARY.md` and `FOR-DEVS.md`, verified links, bounded `TRACKER.md`, and source SHA-256 on 25 November 2026 | Passed. Phase `P1` (`T01`) authorized; `D09` instructor conformance check remains open. |
 | Folder scaffold (`D12`) | 21 uppercase guides created 23 November 2026; retired and deleted 25 November 2026 per `Q5` | Retired. Single documentation set active. |
 | Delegation & setup (`D13`) | Balanced 4-dev split (`Bea` on Hydrogen-only `T02`, `T08`, `T09`), per-task gates, and run-once Docker setup on 25 November 2026 | Passed. Ready for `T01` on task branch. |
-| M1 engine | Candidate revision, `R1`–`R14`, `G01`–`G21`, `P01`–`P08`, coverage, Neon audit, teammate approval | Pending implementation |
+| M1 engine | `origin/dev` `d2562a1`, 100% formal rules (`R1`–`R14` across 1,512 combinations), 99.13% engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero UI/DOM/timer imports verified by **Neon** | Passed. `T01`–`T05` merged to `dev`. |
 | M2 release | Production `dist/`, Docker Playwright E2E, host fallback build, offline/a11y checks, Neon audit, teammate approval | Pending implementation |
 
 ## P0 exit and balanced decision revision record - 25 November 2026

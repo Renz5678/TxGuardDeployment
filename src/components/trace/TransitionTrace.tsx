@@ -4,17 +4,14 @@
  * memoized and windowed above 200 events so stepping updates O(1) DOM nodes.
  */
 import { memo, useId, useMemo, useState } from 'react';
-import type {
-  AutomatonState,
-  RuleId,
-  StackSnapshot,
-  StackSymbol,
-  TransitionEvent,
-} from '../../engine/types.ts';
+import type { RuleId, TransitionEvent } from '../../engine/types.ts';
 import type { TransitionTraceProps } from '../../stores/types.ts';
+import {
+  formatAutomatonState,
+  formatStackSnapshot,
+  formatStackSymbol,
+} from '../formatters.ts';
 
-const COMPACT_STACK_LIMIT = 12;
-const COMPACT_STACK_TAIL = 4;
 const TRACE_WINDOW_THRESHOLD = 200;
 const TRACE_PAGE_SIZE = 100;
 
@@ -32,47 +29,6 @@ type TraceRowData = {
   readonly stackTransition: string;
   readonly explanation: string;
 };
-
-function formatAutomatonState(state: AutomatonState): string {
-  switch (state.kind) {
-    case 'NORMAL':
-      return 'q₀';
-    case 'ROLLBACK_SEARCH':
-      return `qRB(${state.id})`;
-    case 'RELEASE_SEARCH':
-      return `qRL(${state.id})`;
-    case 'REJECT':
-      return 'qreject';
-    default: {
-      const exhaustive: never = state;
-      return exhaustive;
-    }
-  }
-}
-
-function formatStackSymbol(symbol: StackSymbol): string {
-  switch (symbol.kind) {
-    case 'BOTTOM':
-      return 'Z₀';
-    case 'BOUNDARY':
-      return 'B';
-    case 'SAVEPOINT':
-      return `S(${symbol.id})`;
-    default: {
-      const exhaustive: never = symbol;
-      return exhaustive;
-    }
-  }
-}
-
-function formatStack(stack: StackSnapshot): string {
-  if (stack.length <= COMPACT_STACK_LIMIT) {
-    return `[${stack.map(formatStackSymbol).join(', ')}]`;
-  }
-  const bottom = stack[0];
-  const tail = stack.slice(-COMPACT_STACK_TAIL).map(formatStackSymbol);
-  return `[${bottom ? formatStackSymbol(bottom) : 'Z₀'}, …, ${tail.join(', ')}] (depth ${stack.length})`;
-}
 
 function formatStackDelta(event: TransitionEvent): string {
   const { beforeStack, afterStack, explanationCode } = event;
@@ -156,7 +112,7 @@ function buildTraceRow(event: TransitionEvent, index: number): TraceRowData {
     operationText: event.input ? event.input.raw.trim() : 'ε (no input)',
     stateTransition: `${formatAutomatonState(event.beforeState)} → ${formatAutomatonState(event.afterState)}`,
     stackDelta: formatStackDelta(event),
-    stackTransition: `${formatStack(event.beforeStack)} → ${formatStack(event.afterStack)}`,
+    stackTransition: `${formatStackSnapshot(event.beforeStack)} → ${formatStackSnapshot(event.afterStack)}`,
     explanation: formatExplanation(event),
   };
 }
@@ -289,13 +245,18 @@ export function TransitionTrace({
     [events],
   );
 
+  const normalizedSelectedFrameIndex =
+    Number.isFinite(selectedFrameIndex) && selectedFrameIndex > 0
+      ? Math.min(events.length, Math.trunc(selectedFrameIndex))
+      : 0;
+
   const isWindowed = rows.length > TRACE_WINDOW_THRESHOLD;
   const totalPages = isWindowed ? Math.ceil(rows.length / TRACE_PAGE_SIZE) : 1;
   const defaultPage = isWindowed
     ? Math.min(
         totalPages - 1,
-        selectedFrameIndex > 0
-          ? Math.floor((selectedFrameIndex - 1) / TRACE_PAGE_SIZE)
+        normalizedSelectedFrameIndex > 0
+          ? Math.floor((normalizedSelectedFrameIndex - 1) / TRACE_PAGE_SIZE)
           : 0,
       )
     : 0;
@@ -327,9 +288,9 @@ export function TransitionTrace({
           <span>
             {events.length === 0
               ? 'Frame 0 (initial)'
-              : selectedFrameIndex <= 0
+              : normalizedSelectedFrameIndex === 0
                 ? 'Viewing Frame 0 (initial)'
-                : `Selected: Step ${selectedFrameIndex} / ${events.length}`}
+                : `Selected: Step ${normalizedSelectedFrameIndex} / ${events.length}`}
           </span>
         </div>
       </div>
@@ -375,7 +336,7 @@ export function TransitionTrace({
               <TransitionTraceRow
                 key={row.step}
                 row={row}
-                isSelected={selectedFrameIndex === row.frameIndex}
+                isSelected={normalizedSelectedFrameIndex === row.frameIndex}
                 onSeekFrame={onSeekFrame}
               />
             ))}

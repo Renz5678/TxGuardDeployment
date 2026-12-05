@@ -7,6 +7,7 @@ import { Component, useEffect, useState, type ReactNode } from 'react';
 import { FormalRules } from '../components/diagram/FormalRules.tsx';
 import { StateDiagram } from '../components/diagram/StateDiagram.tsx';
 import { SequenceEditor } from '../components/editor/SequenceEditor.tsx';
+import { extractRejectionTargetId } from '../components/formatters.ts';
 import { ResultPanel } from '../components/results/ResultPanel.tsx';
 import { StackView } from '../components/stack/StackView.tsx';
 import { PlaybackControls } from '../components/trace/PlaybackControls.tsx';
@@ -128,6 +129,7 @@ function WorkspaceContent({
 }) {
   const source = store((state) => state.source);
   const selectedExampleId = store((state) => state.selectedExampleId);
+  const exampleLoadNonce = store((state) => state.exampleLoadNonce);
   const runState = store((state) => state.runState);
   const selectedFrameIndex = store((state) => state.selectedFrameIndex);
   const focusRequest = store((state) => state.focusRequest);
@@ -144,58 +146,27 @@ function WorkspaceContent({
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
 
-  const [prevStore, setPrevStore] = useState(() => store);
-  const [pickedExampleId, setPickedExampleId] = useState<string>(
-    () => store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
-  );
+  const [pickerSync, setPickerSync] = useState(() => ({
+    store,
+    exampleLoadNonce,
+    pickedExampleId: store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
+  }));
 
-  if (!Object.is(prevStore, store)) {
-    setPrevStore(() => store);
-    setPickedExampleId(
-      store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
-    );
+  if (
+    !Object.is(pickerSync.store, store) ||
+    pickerSync.exampleLoadNonce !== exampleLoadNonce
+  ) {
+    setPickerSync({
+      store,
+      exampleLoadNonce,
+      pickedExampleId: store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
+    });
   }
 
-  useEffect(() => {
-    let active = true;
-    const unsubscribe = store.subscribe((state, prevState) => {
-      if (state.selectedExampleId === null) {
-        return;
-      }
-      const isIdChange =
-        state.selectedExampleId !== prevState.selectedExampleId;
-      const isSameIdIdleReload =
-        prevState.runState.status === 'IDLE' &&
-        state.runState.status === 'IDLE' &&
-        state.focusRequest === prevState.focusRequest &&
-        state.isPlaying === prevState.isPlaying;
-      if (isIdChange || isSameIdIdleReload) {
-        setPickedExampleId(state.selectedExampleId);
-        return;
-      }
-      if (
-        prevState.runState.status !== 'IDLE' &&
-        state.runState.status === 'IDLE'
-      ) {
-        queueMicrotask(() => {
-          if (!active) {
-            return;
-          }
-          const latest = store.getState();
-          if (
-            latest.selectedExampleId !== null &&
-            latest.runState.status === 'IDLE'
-          ) {
-            setPickedExampleId(latest.selectedExampleId);
-          }
-        });
-      }
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [store]);
+  const pickedExampleId = pickerSync.pickedExampleId;
+  const setPickedExampleId = (nextId: string) => {
+    setPickerSync((prev) => ({ ...prev, pickedExampleId: nextId }));
+  };
 
   useEffect(() => {
     return () => {
@@ -220,6 +191,10 @@ function WorkspaceContent({
   const rejection =
     runState.status === 'VALIDATED' && runState.result.status === 'REJECTED'
       ? runState.result.rejection
+      : null;
+  const rejectionTargetId =
+    runState.status === 'VALIDATED' && runState.result.status === 'REJECTED'
+      ? (extractRejectionTargetId(runState.result) ?? null)
       : null;
   const events =
     runState.status === 'VALIDATED' ? runState.result.events : EMPTY_EVENTS;
@@ -349,6 +324,7 @@ function WorkspaceContent({
               focusRequest={focusRequest}
               diagnostics={diagnostics}
               rejection={rejection}
+              rejectionTargetId={rejectionTargetId}
               onChangeSource={setSource}
               onValidate={validateSource}
             />
