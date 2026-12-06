@@ -14,11 +14,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: [
+        'src/app/**/*.{ts,tsx}',
+        'src/data/**/*.ts',
         'src/engine/**/*.ts',
         'src/stores/**/*.ts',
         'src/components/**/*.{ts,tsx}',
       ],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/test/**'],
       reporter: ['text', 'html'],
     },
   },

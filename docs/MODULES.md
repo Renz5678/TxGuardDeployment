@@ -14,6 +14,7 @@ TxGuard/
   docker-compose.yml            Primary container service for dev/test/E2E (T01)
   .dockerignore                 Exclude host node_modules, dist, .git (T01)
   .nvmrc                        Pin Node 22 LTS for host fallback (T01)
+  .gitattributes                Enforce LF line endings across OS checkouts
   .gitignore                    Ignore node_modules, dist, reports, .txguard-setup-done (T01)
   package.json                  Dependencies and engines.node >= 22 (T01)
   package-lock.json             Locked npm versions (T01)
@@ -58,7 +59,10 @@ TxGuard/
     data/
       examples.ts               Typed readonly example catalogue (T06, no effect/JSON)
     components/
+      formatters.ts             Shared state, symbol, compact stack, and target formatters
       editor/
+        loadMonaco.ts           Trimmed offline Monaco API and contribution loader
+        monaco-subpaths.d.ts    Side-effect subpath type declarations for Monaco contributions
         SequenceEditor.tsx      Monaco editor, physical line markers, accessible summary (T06)
       results/
         ResultPanel.tsx         Accepted/Rejected/Input/Limit/Software error panel (T06)

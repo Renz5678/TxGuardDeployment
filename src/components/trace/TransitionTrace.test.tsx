@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { tokenize, validate } from '../../engine/index.ts';
 import type { TransitionEvent } from '../../engine/types.ts';
 import { CRITICAL_GOLDEN_TRACES } from '../../test/fixtures/golden.ts';
 import { TransitionTrace } from './TransitionTrace.tsx';
@@ -252,5 +253,166 @@ describe('TransitionTrace', () => {
     expect(
       screen.getByText('Absorbed BEGIN in qreject without changing the stack.'),
     ).toBeInTheDocument();
+  });
+
+  it('canonicalizes whitespace-padded raw operations in row labels and explanations', () => {
+    const z0 = { kind: 'BOTTOM' } as const;
+    const q0 = { kind: 'NORMAL' } as const;
+    const qreject = { kind: 'REJECT' } as const;
+    const paddedEvents: readonly TransitionEvent[] = [
+      {
+        step: 1,
+        rule: 'R2b',
+        input: {
+          kind: 'SAVE',
+          id: 'a',
+          line: 1,
+          index: 0,
+          raw: '  \tSAVE(a)  ',
+        },
+        consumedInput: true,
+        triggeringLine: 1,
+        beforeState: q0,
+        afterState: qreject,
+        beforeStack: [z0],
+        afterStack: [z0],
+        explanationCode: 'NO_ACTIVE_TRANSACTION_FOR_SAVE',
+      },
+    ];
+
+    render(
+      <TransitionTrace
+        events={paddedEvents}
+        selectedFrameIndex={1}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+
+    const row = screen.getByRole('button');
+    expect(
+      within(row).getByText('SAVE(a)', { normalizer: (text) => text }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByText(
+        'Rejected: SAVE(a) requires an active transaction above Z₀.',
+        { normalizer: (text) => text },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('windows deep 1,000-op traces, supports page browsing, and steps selectedFrameIndex quickly', async () => {
+    const user = userEvent.setup();
+    const onSeekFrame = vi.fn();
+    const deepSource = [
+      'BEGIN',
+      ...Array.from({ length: 998 }, () => 'SAVE(a)'),
+      'ROLLBACK(b)',
+    ].join('\n');
+    const parsed = tokenize(deepSource);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const result = validate(parsed.operations);
+    expect(result.events).toHaveLength(1999);
+
+    const { container, rerender } = render(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
+    expect(container.textContent?.length ?? 0).toBeLessThan(1_000_000);
+
+    await user.click(screen.getByRole('button', { name: 'Next 100' }));
+    expect(
+      screen.getByText('Showing steps 101–200 of 1999'),
+    ).toBeInTheDocument();
+    await user.click(
+      within(
+        screen.getByRole('list', { name: 'Transition trace events' }),
+      ).getAllByRole('button')[0]!,
+    );
+    expect(onSeekFrame).toHaveBeenCalledWith(101);
+
+    await user.click(screen.getByRole('button', { name: 'Previous 100' }));
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
+
+    for (let frame = 995; frame <= 1004; frame += 1) {
+      rerender(
+        <TransitionTrace
+          events={result.events}
+          selectedFrameIndex={frame}
+          onSeekFrame={onSeekFrame}
+        />,
+      );
+    }
+    expect(
+      within(
+        screen.getByRole('list', { name: 'Transition trace events' }),
+      ).getAllByRole('button'),
+    ).toHaveLength(100);
+    expect(
+      screen.getByText('Showing steps 1001–1100 of 1999'),
+    ).toBeInTheDocument();
+    expect(container.textContent).toContain('(depth 999)');
+    expect(screen.getByRole('button', { current: 'step' })).toHaveTextContent(
+      '#1004',
+    );
+
+    // Manual page browse on Frame 0 must clear after moving away and returning via Reset/Previous.
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next 100' }));
+    expect(
+      screen.getByText('Showing steps 101–200 of 1999'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={1}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={onSeekFrame}
+      />,
+    );
+    expect(screen.getByText('Showing steps 1–100 of 1999')).toBeInTheDocument();
+  }, 15_000);
+
+  it('handles NaN selectedFrameIndex without triggering an infinite re-render loop or NaN header text', () => {
+    const { container, rerender } = render(
+      <TransitionTrace
+        events={[]}
+        selectedFrameIndex={Number.NaN}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Frame 0 (initial)')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('NaN');
+
+    rerender(
+      <TransitionTrace
+        events={CRITICAL_GOLDEN_TRACES.G08}
+        selectedFrameIndex={Number.NaN}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Viewing Frame 0 (initial)')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('NaN');
   });
 });

@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import gsap from 'gsap';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TransitionEvent } from '../../engine/types.ts';
+import type { StackSnapshot, TransitionEvent } from '../../engine/types.ts';
 import { CRITICAL_GOLDEN_TRACES } from '../../test/fixtures/golden.ts';
 import { StackView } from './StackView.tsx';
 
@@ -221,5 +221,40 @@ describe('StackView', () => {
     );
     expect(contextSpy).not.toHaveBeenCalled();
     expect(fromToSpy).not.toHaveBeenCalled();
+  });
+
+  it('guards an empty runtime stack without throwing TypeError', () => {
+    const emptyStack = [] as unknown as StackSnapshot;
+    render(<StackView frameIndex={0} stack={emptyStack} event={null} />);
+
+    expect(screen.getByText('Top: Empty')).toBeInTheDocument();
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Stack is empty.',
+    );
+    expect(screen.getByText('Bottom → Top: []')).toBeInTheDocument();
+  });
+
+  it('bounds deep-stack DOM items while preserving bottom Z₀, top marker, and depth summary', () => {
+    const deepStack = [
+      { kind: 'BOTTOM' },
+      { kind: 'BOUNDARY' },
+      ...Array.from({ length: 997 }, () => ({
+        kind: 'SAVEPOINT',
+        id: 'a',
+      })),
+    ] as unknown as StackSnapshot;
+
+    render(<StackView frameIndex={998} stack={deepStack} event={null} />);
+
+    const list = screen.getByRole('list', {
+      name: 'Stack symbols from bottom to top',
+    });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(26);
+    expect(items[0]).toHaveTextContent('Z₀');
+    expect(items[1]).toHaveTextContent('… 974 more');
+    expect(items[25]).toHaveAttribute('data-stack-top', 'true');
+    expect(screen.getByText('Depth: 999')).toBeInTheDocument();
+    expect(screen.getByText(/\(depth 999\)/)).toBeInTheDocument();
   });
 });
