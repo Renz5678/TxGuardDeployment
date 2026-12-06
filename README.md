@@ -28,7 +28,7 @@ Docker runs Node `22` LTS and Playwright Chromium inside one shared container (`
    ```
 4. Serve the built static production preview offline on port `4173`:
    ```bash
-   docker compose run --rm --service-ports app npm run preview
+   docker compose run --rm -p 4173:4173 app npm run preview
    ```
 
 ## Offline classroom fallback with host Node
