@@ -1,18 +1,16 @@
 # Current phase
 
-## P1 - Reproducible scaffold
+## P4 - Workspace integration
 
-Status is AUTHORIZED on 25 November 2026 under balanced decisions `D01`–`D13`. Read [PLAN.md](../docs/PLAN.md#p1---reproducible-scaffold) for the `T01` contract and [FOR-DEVS.md](../FOR-DEVS.md) for per-task dependency gates and run-once Docker setup. This file covers Phase `P1` only.
+Status is IN PROGRESS on 5 December 2026 under balanced decisions `D01`–`D13`. Read [PLAN.md](../docs/PLAN.md#p4---workspace-integration) for the `T10` contract and [FOR-DEVS.md](../FOR-DEVS.md) for per-task dependency gates. `T01`–`T09` and the `M1` engine gate are merged on `origin/dev` (`d2562a1`).
 
 ## Assigned work
 
-- `T01` (**Dev A · Joe The Mark · Neon**): Set up Vite, strict TypeScript, Vitest, Docker (`Dockerfile`, `docker-compose.yml`, `.dockerignore` using Playwright + Node `22` LTS), `.nvmrc` (`22`), `package.json` (`engines.node >= 22`), `package-lock.json`, `.gitignore` (ignoring `.txguard-setup-done`), `src/engine/config.ts`, `src/engine/types.ts`, `src/stores/types.ts` (`SimulationFrame` + UI callbacks), `src/test/setup.ts`, and a finite contract test.
+- `T10` (**Dev B · Ali The Andrei · Neon**, PR #15 on `ali-v1-T10`): Integrate `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/styles/globals.css`, and `src/app/App.test.tsx` with `T06`–`T09` panels and `simulationStore`.
 
 ## Exit checklist
 
-- [ ] Check the three coding skills (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`) or log warn-and-fallback to `AGENTS.md` core rules (`effect-ts` retired).
-- [ ] Create a fresh task branch `jm-v1-T01` from latest `origin/dev` (never commit directly to `dev` or `main`, and never reuse one branch across two tasks).
-- [ ] Build the Playwright + Node `22` LTS Docker container and verify `npm ci`, strict TypeScript, and finite contract tests in both Docker and host `Node >= 22` fallback.
-- [ ] Publish `src/engine/config.ts` (`ID = {a,b,c,d,e}`), `src/engine/types.ts`, `src/stores/types.ts`, and `src/test/setup.ts`.
-- [ ] Merge the teammate-reviewed PR into `dev` and notify `Dev B` (Ali), `Dev C` (Renz), and `Dev D` (Bea) to unlock `T02`–`T05`, `T07`, and `T08`–`T09`.
-- [ ] Confirm `D09` 17-page proposal PDF differences with the instructor before final grading.
+- [x] `M1` engine audit (`T02`–`T05`) and `P3` panels (`T06`–`T09`) merged into `dev`.
+- [x] Synchronized `G08`/`G12` flows, `100`-statement navigation, trimmed Monaco bundle, visible Monaco line highlights, and LF/Prettier hygiene verified on `ali-v1-T10`.
+- [ ] Obtain teammate review (including `T07`/`T08` cross-panel sign-off) and merge PR #15 into `dev`.
+- [ ] Proceed to `P5` (`T11b` Dev A, `T11a` Dev C), `M2` Neon audit, and `D09` instructor check before merging `dev` into `main`.

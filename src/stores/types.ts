@@ -4,6 +4,7 @@ import type {
   ParseDiagnostic,
   RejectionInfo,
   RuleId,
+  SavepointId,
   StackSnapshot,
   TransitionEvent,
   ValidationResult,
@@ -97,6 +98,7 @@ export type SequenceEditorProps = {
   readonly focusRequest: EditorFocusRequest | null;
   readonly diagnostics: readonly ParseDiagnostic[];
   readonly rejection: RejectionInfo | null;
+  readonly rejectionTargetId?: SavepointId | null;
   readonly onChangeSource: (nextSource: string) => void;
   readonly onValidate: () => void;
 };
@@ -132,6 +134,7 @@ export type FormalRulesProps = {
 export type SimulationStoreState = {
   readonly source: string;
   readonly selectedExampleId: string | null;
+  readonly exampleLoadNonce: number;
   readonly runState: RunState;
   readonly selectedFrameIndex: number;
   readonly focusRequest: EditorFocusRequest | null;

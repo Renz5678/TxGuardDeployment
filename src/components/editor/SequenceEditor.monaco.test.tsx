@@ -27,6 +27,7 @@ const monacoSpies = vi.hoisted(() => {
   const modelDispose = vi.fn();
   const subscriptionDispose = vi.fn();
   const decorationsClear = vi.fn();
+  const markerControllerClose = vi.fn();
   const workerInstances: Array<{ type: string }> = [];
   const editorCreateOptions: Array<Record<string, unknown>> = [];
 
@@ -69,6 +70,11 @@ const monacoSpies = vi.hoisted(() => {
     revealLineInCenter,
     setPosition,
     focus,
+    getContribution: vi.fn((id: string) =>
+      id === 'editor.contrib.markerController'
+        ? { close: markerControllerClose }
+        : null,
+    ),
     dispose: editorDispose,
   };
 
@@ -92,6 +98,7 @@ const monacoSpies = vi.hoisted(() => {
     modelDispose,
     subscriptionDispose,
     decorationsClear,
+    markerControllerClose,
     workerInstances,
     editorCreateOptions,
     model,
@@ -121,6 +128,8 @@ const monacoSpies = vi.hoisted(() => {
       modelDispose.mockClear();
       subscriptionDispose.mockClear();
       decorationsClear.mockClear();
+      markerControllerClose.mockClear();
+      editorInstance.getContribution.mockClear();
       model.setValue.mockClear();
       model.getLineMaxColumn.mockClear();
       model.onDidChangeContent.mockClear();
@@ -135,46 +144,48 @@ const monacoSpies = vi.hoisted(() => {
   };
 });
 
-vi.mock('monaco-editor', () => ({
-  KeyMod: { CtrlCmd: 2048 },
-  KeyCode: { Enter: 3 },
-  MarkerSeverity: { Error: 8, Warning: 4, Info: 2, Hint: 1 },
-  languages: {
-    getLanguages: () => monacoSpies.registeredLanguages,
-    register: (lang: { id: string }) => {
-      monacoSpies.registeredLanguages.push(lang);
-    },
-    setMonarchTokensProvider: (languageId: string, definition: unknown) => {
-      monacoSpies.monarchProviders.push({ languageId, definition });
-    },
-  },
-  editor: {
-    createModel: vi.fn((initialValue: string) => {
-      monacoSpies.model.setValue(initialValue);
-      return monacoSpies.model;
-    }),
-    create: vi.fn((_container: unknown, options: Record<string, unknown>) => {
-      monacoSpies.editorCreateOptions.push(options);
-      if (monacoSpies.getShouldThrowOnCreate()) {
-        throw new Error('Monaco worker startup failed');
-      }
-      return monacoSpies.editorInstance;
-    }),
-    setModelMarkers: vi.fn(
-      (
-        _model: unknown,
-        owner: string,
-        markers: Array<{
-          severity: number;
-          message: string;
-          startLineNumber: number;
-          endLineNumber: number;
-        }>,
-      ) => {
-        monacoSpies.modelMarkersCalls.push({ owner, markers });
+vi.mock('./loadMonaco.ts', () => ({
+  loadMonaco: vi.fn(async () => ({
+    KeyMod: { CtrlCmd: 2048 },
+    KeyCode: { Enter: 3 },
+    MarkerSeverity: { Error: 8, Warning: 4, Info: 2, Hint: 1 },
+    languages: {
+      getLanguages: () => monacoSpies.registeredLanguages,
+      register: (lang: { id: string }) => {
+        monacoSpies.registeredLanguages.push(lang);
       },
-    ),
-  },
+      setMonarchTokensProvider: (languageId: string, definition: unknown) => {
+        monacoSpies.monarchProviders.push({ languageId, definition });
+      },
+    },
+    editor: {
+      createModel: vi.fn((initialValue: string) => {
+        monacoSpies.model.setValue(initialValue);
+        return monacoSpies.model;
+      }),
+      create: vi.fn((_container: unknown, options: Record<string, unknown>) => {
+        monacoSpies.editorCreateOptions.push(options);
+        if (monacoSpies.getShouldThrowOnCreate()) {
+          throw new Error('Monaco worker startup failed');
+        }
+        return monacoSpies.editorInstance;
+      }),
+      setModelMarkers: vi.fn(
+        (
+          _model: unknown,
+          owner: string,
+          markers: Array<{
+            severity: number;
+            message: string;
+            startLineNumber: number;
+            endLineNumber: number;
+          }>,
+        ) => {
+          monacoSpies.modelMarkersCalls.push({ owner, markers });
+        },
+      ),
+    },
+  })),
 }));
 
 vi.mock('monaco-editor/editor/editor.worker.js?worker', () => ({
@@ -211,10 +222,11 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
           },
         ]}
         rejection={{
-          rule: 'R4',
+          rule: 'R12',
           line: 3,
-          code: 'OPEN_SAVEPOINT_BLOCKS_COMMIT',
+          code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
         }}
+        rejectionTargetId="a"
         onChangeSource={onChangeSource}
         onValidate={onValidate}
       />,
@@ -258,14 +270,54 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     expect(lastMarkers?.markers).toHaveLength(2);
     expect(lastMarkers?.markers[0]?.startLineNumber).toBe(4);
     expect(lastMarkers?.markers[1]?.startLineNumber).toBe(3);
+    expect(lastMarkers?.markers[1]?.message).toContain('S(a)');
 
     expect(monacoSpies.decorationsSetCalls.length).toBeGreaterThan(0);
+    const lastDecorations = monacoSpies.decorationsSetCalls.at(-1) as Array<{
+      readonly options?: { readonly className?: string };
+    }>;
+    const decorationClasses = lastDecorations.map(
+      (item) => item.options?.className ?? '',
+    );
+    expect(decorationClasses).toEqual([
+      'txguard-line-active',
+      'txguard-line-rejected',
+    ]);
+    for (const cls of decorationClasses) {
+      expect(cls).not.toContain('/');
+    }
 
     monacoSpies.addedActions[0]?.run();
     expect(onValidate).toHaveBeenCalledTimes(1);
 
     monacoSpies.emitUserInput('BEGIN\nCOMMIT');
     expect(onChangeSource).toHaveBeenCalledWith('BEGIN\nCOMMIT');
+
+    // When activeLine matches rejection.line, paint only txguard-line-rejected without stacking.
+    rerender(
+      <SequenceEditor
+        source={'BEGIN\nSAVE(a)\nCOMMIT\nSAVE(z)'}
+        activeLine={3}
+        focusRequest={null}
+        diagnostics={[]}
+        rejection={{
+          rule: 'R12',
+          line: 3,
+          code: 'ROLLBACK_TARGET_NOT_IN_SCOPE',
+        }}
+        rejectionTargetId="a"
+        onChangeSource={onChangeSource}
+        onValidate={onValidate}
+      />,
+    );
+    const sameLineDecorations = monacoSpies.decorationsSetCalls.at(
+      -1,
+    ) as Array<{
+      readonly options?: { readonly className?: string };
+    }>;
+    expect(
+      sameLineDecorations.map((item) => item.options?.className ?? ''),
+    ).toEqual(['txguard-line-rejected']);
 
     rerender(
       <SequenceEditor
@@ -278,6 +330,7 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
         onValidate={onValidate}
       />,
     );
+    expect(monacoSpies.markerControllerClose).toHaveBeenCalledWith(false);
 
     expect(monacoSpies.revealLineInCenter).toHaveBeenCalledWith(2);
     expect(monacoSpies.setPosition).toHaveBeenCalledWith({

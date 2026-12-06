@@ -153,6 +153,7 @@ export function createSimulationStore(
   return create<SimulationStore>((set, get) => ({
     source: '',
     selectedExampleId: null,
+    exampleLoadNonce: 0,
     runState: IDLE_RUN_STATE,
     selectedFrameIndex: 0,
     focusRequest: null,
@@ -189,6 +190,7 @@ export function createSimulationStore(
       set({
         source: example.source,
         selectedExampleId: example.id,
+        exampleLoadNonce: get().exampleLoadNonce + 1,
         runState: IDLE_RUN_STATE,
         selectedFrameIndex: 0,
         focusRequest: null,
@@ -200,17 +202,25 @@ export function createSimulationStore(
       clearActiveTimer();
       runVersion += 1;
       const currentRunVersion = runVersion;
-      const { source } = get();
+      const { source, runState, selectedFrameIndex, focusRequest, isPlaying } =
+        get();
 
-      // Clear any previous run immediately so revalidation never displays stale results.
-      set({
-        runState: IDLE_RUN_STATE,
-        selectedFrameIndex: 0,
-        focusRequest: null,
-        isPlaying: false,
-      });
-      if (runVersion !== currentRunVersion) {
-        return;
+      if (
+        runState.status !== 'IDLE' ||
+        selectedFrameIndex !== 0 ||
+        focusRequest !== null ||
+        isPlaying
+      ) {
+        // Clear any previous run immediately so revalidation never displays stale results.
+        set({
+          runState: IDLE_RUN_STATE,
+          selectedFrameIndex: 0,
+          focusRequest: null,
+          isPlaying: false,
+        });
+        if (runVersion !== currentRunVersion) {
+          return;
+        }
       }
 
       try {

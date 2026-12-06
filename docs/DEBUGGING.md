@@ -2,7 +2,7 @@
 
 ## Current record
 
-There is no implemented application to diagnose yet. The proposal-version conflict remains tracked under `D09`. Anticipated technical risks under the balanced stack (`Monaco`, inline `<svg>`, `GSAP`, Docker Playwright, `1,000`-op cap) are listed below.
+`T01`–`T09` are merged into `origin/dev`, and `T10` workspace integration is active on `ali-v1-T10`. The proposal-version conflict remains tracked under `D09`. Anticipated technical risks under the balanced stack (`Monaco`, inline `<svg>`, `GSAP`, Docker Playwright, `1,000`-op cap) and verified fixes are listed below.
 
 ## Debugging procedure
 
@@ -35,3 +35,12 @@ For a UI mismatch, compare the final verdict with `SimulationFrame.frameIndex` f
 ## Verified bug entry format
 
 When a defect is reproduced, record its ID, observed behavior, affected requirement, exact reproduction, first incorrect configuration, root cause, changed files, regression test, and passing check output.
+
+### BUG-001 - Invisible Monaco active playback line decoration
+
+- Observed behavior: Active line highlighting in Monaco rendered transparent (`rgba(0, 0, 0, 0)`), and rejection lines relied on an accidental utility color match without opacity.
+- Affected requirement: `F10`, `Q04`.
+- Reproduction: Load `G12` in Chromium, click `Validate`, and click `Next transition`.
+- Root cause: Monaco strips `/` from decoration `className` values (`bg-sky-100/70` became `bg-sky-100 70`), so Tailwind opacity utilities did not match.
+- Fix: Added slash-free `.monaco-editor .txguard-line-active` and `.monaco-editor .txguard-line-rejected` rules in `src/styles/globals.css` and updated `src/components/editor/SequenceEditor.tsx`.
+- Verification: Verified in `SequenceEditor.monaco.test.tsx` and Docker Chromium against `dist/`.

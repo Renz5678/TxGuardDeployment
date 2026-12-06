@@ -343,6 +343,10 @@ describe('ResultPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       /1000 open transactions and 0 open savepoints/i,
     );
+    expect(screen.getByRole('status')).toHaveTextContent('(depth 1001)');
+    expect(screen.getByRole('status').textContent?.length ?? 0).toBeLessThan(
+      400,
+    );
 
     store.getState().setSource(Array(1001).fill('BEGIN').join('\n'));
     store.getState().validateSource();
