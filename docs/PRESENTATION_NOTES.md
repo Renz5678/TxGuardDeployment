@@ -9,7 +9,7 @@ Use this script to deliver the five-part classroom demonstration for **COSC 302 
 1. Verify the classroom machine runs the released `main` branch after the `M2` release gate passes (see planned `docs/USER_GUIDE.md` from `T11b`).
 2. Start the offline static preview with Docker (`docker compose run --rm --service-ports app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
 3. Confirm the app loads locally with zero external network calls (local `Monaco` workers, inline `<svg>` diagram, and local styles).
-4. Confirm you can step with `Next transition`, `Next statement`, `Previous`, `Reset`, and `Play/Pause`, and that clicking any trace row seeks both the stack and the state diagram to the same playback frame.
+4. Confirm you can step with `Next transition`, `Next statement`, `Previous`, `Reset`, and `Play` / `Pause`, and that clicking any trace row seeks both the stack and the state diagram to the same playback frame.
 5. Verify the `D09` instructor reconciliation status in [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal) before making any academic conformance claim.
 
 ## Five-part classroom demo script (Source §15.1)
@@ -18,7 +18,7 @@ Use this script to deliver the five-part classroom demonstration for **COSC 302 
 
 State the product pitch clearly: **TxGuard Studio is a visual pre-execution validator for an abstract control language.** It is **not** a SQL parser, SQL executor, or database engine.
 
-Show the **State Diagram** and **Formal Rules** panel and present the septuple:
+Show the **DPDA State Diagram** and **Formal Transition Rules (R1–R14)** panels and present the septuple:
 
 `M = (Q, Σ, Γ, δ, q₀, Z₀, F)` with finite identifier set `ID = {a, b, c, d, e}` (`D06`).
 
@@ -48,7 +48,7 @@ RELEASE(a)
 COMMIT
 ```
 
-Click **Validate**. Note that the overall result banner shows **`ACCEPTED / CLOSED`** while playback starts at **Frame `0`** (`q₀`, `[Z₀]`).
+Click **Validate**. Note that the overall result banner shows **`ACCEPTED · CLOSED`** while playback starts at **Frame `0`** (`q₀`, `[Z₀]`).
 
 Step through with **Next transition** to show that one statement (`ROLLBACK(a)` or `RELEASE(a)`) expands into separate input and **epsilon move** (`ε`) events:
 
@@ -137,14 +137,14 @@ Click **Validate** and step to Frame `2`:
 |---|---|---|---|---|---|---|
 | `0` | — | — | — | `q₀` | `[Z₀]` | — |
 | `1` | `1` | `BEGIN` | `R1` | `q₀` | `[Z₀, B]` | — |
-| `2` | `2` | `SAVE(a)` | `R2a` | `q₀` | `[Z₀, B, S(a)]` | `ACCEPTED / OPEN_SCOPES` |
+| `2` | `2` | `SAVE(a)` | `R2a` | `q₀` | `[Z₀, B, S(a)]` | `ACCEPTED · OPEN SCOPES` |
 
 Key points to say aloud:
 
 - Acceptance is by **final state `F = {q₀}`**, not empty stack.
 - An empty-stack DPDA `N(M)` can recognize only **prefix-free** languages, so it could not accept both `BEGIN; COMMIT` and `BEGIN; COMMIT; BEGIN; COMMIT`.
-- Because every completed valid statement returns the machine to `q₀`, valid unfinished prefixes are mathematically accepted. The UI marks `ACCEPTED / OPEN_SCOPES` as informational (1 open transaction, 1 open savepoint), never red or failed.
-- Also note the zero-token case (`G01`): empty input starts and ends in `q₀` with `[Z₀]` (Frame `0` only, `ACCEPTED / CLOSED`).
+- Because every completed valid statement returns the machine to `q₀`, valid unfinished prefixes are mathematically accepted. The UI marks `ACCEPTED · OPEN SCOPES` as informational (1 open transaction, 1 open savepoint), never red or failed.
+- Also note the zero-token case (`G01`): empty input starts and ends in `q₀` with `[Z₀]` (Frame `0` only, `ACCEPTED · CLOSED`).
 
 ## Presenter talking points and likely instructor questions (Source §15.2)
 
