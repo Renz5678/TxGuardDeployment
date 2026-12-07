@@ -127,7 +127,7 @@ class WorkspaceErrorBoundary extends Component<
             <button
               type="button"
               onClick={this.handleReset}
-              className="mt-4 rounded-md bg-purple-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700"
+              className="tx-btn mt-4 rounded-md bg-purple-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700"
             >
               Reset workspace
             </button>
@@ -257,7 +257,7 @@ function WorkspaceContent({
           >
             <a
               href="#examples-section"
-              className="rounded px-1.5 py-1 hover:text-slate-950"
+              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
             >
               Examples
             </a>
@@ -271,13 +271,13 @@ function WorkspaceContent({
             ) : null}
             <a
               href="#formal-rules-section"
-              className="rounded px-1.5 py-1 hover:text-slate-950"
+              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
             >
               Formal Rules
             </a>
             <a
               href="#about-section"
-              className="rounded px-1.5 py-1 hover:text-slate-950"
+              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
             >
               About
             </a>
@@ -334,7 +334,7 @@ function WorkspaceContent({
                 <button
                   type="button"
                   onClick={() => loadExample(pickedExample)}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 >
                   Load example
                 </button>
@@ -394,6 +394,7 @@ function WorkspaceContent({
               activeRule={activeRule}
               transitionFromState={transitionFromState}
               isPlaying={isPlaying}
+              frameIndex={currentFrame?.frameIndex}
             />
 
             <StackView

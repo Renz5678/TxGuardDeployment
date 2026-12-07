@@ -1,5 +1,5 @@
 /**
- * Shared pure display formatters for UI panels.
+ * Shared display formatters and motion preference helper for UI panels.
  * Invariant: stacks deeper than COMPACT_STACK_LIMIT collapse middle entries while preserving Z0 and depth.
  */
 import type {
@@ -90,4 +90,12 @@ export function hasPriorSearchPopsForEvent(
     }
   }
   return false;
+}
+
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }

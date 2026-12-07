@@ -339,7 +339,12 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     });
     expect(monacoSpies.focus).toHaveBeenCalledTimes(1);
 
-    // Updating source alone without changing focusRequest must not steal focus.
+    // Updating source alone without changing focusRequest must not steal focus
+    // or re-clear already-empty Monaco markers and decorations.
+    const markerCallsBeforeEdit = monacoSpies.modelMarkersCalls.length;
+    const decorationCallsBeforeEdit = monacoSpies.decorationsSetCalls.length;
+    const closeCallsBeforeEdit =
+      monacoSpies.markerControllerClose.mock.calls.length;
     rerender(
       <SequenceEditor
         source={'BEGIN\nSAVE(a)\nCOMMIT'}
@@ -353,6 +358,13 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     );
 
     expect(monacoSpies.focus).toHaveBeenCalledTimes(1);
+    expect(monacoSpies.modelMarkersCalls).toHaveLength(markerCallsBeforeEdit);
+    expect(monacoSpies.decorationsSetCalls).toHaveLength(
+      decorationCallsBeforeEdit,
+    );
+    expect(monacoSpies.markerControllerClose).toHaveBeenCalledTimes(
+      closeCallsBeforeEdit,
+    );
 
     rerender(
       <SequenceEditor

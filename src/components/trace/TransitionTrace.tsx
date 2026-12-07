@@ -175,7 +175,7 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
         onClick={() => {
           onSeekFrame(row.frameIndex);
         }}
-        className={`w-full rounded-md border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${rowToneClass}`}
+        className={`tx-trace-row w-full rounded-md border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${rowToneClass}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -203,7 +203,7 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
               </span>
             ) : null}
             {isSelected ? (
-              <span className="rounded bg-blue-700 px-1.5 py-0.5 text-xs font-semibold text-white">
+              <span className="tx-badge-enter rounded bg-blue-700 px-1.5 py-0.5 text-xs font-semibold text-white">
                 Selected
               </span>
             ) : null}
@@ -229,7 +229,7 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
 });
 
 const PAGE_BUTTON_CLASS =
-  'rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50';
+  'tx-btn rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function TransitionTrace({
   events,

@@ -4,8 +4,12 @@
  */
 import type { PlaybackControlsProps } from '../../stores/types.ts';
 
-const BUTTON_CLASS =
-  'rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50';
+const BUTTON_BASE_CLASS =
+  'tx-btn rounded border px-3 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50';
+
+const BUTTON_CLASS = `${BUTTON_BASE_CLASS} border-slate-300 bg-white text-slate-900 hover:bg-slate-100`;
+
+const PAUSE_ACTIVE_CLASS = `${BUTTON_BASE_CLASS} border-blue-400 bg-blue-50 text-blue-950 hover:bg-blue-100`;
 
 export function PlaybackControls({
   frame,
@@ -69,7 +73,7 @@ export function PlaybackControls({
 
       <button
         type="button"
-        className={BUTTON_CLASS}
+        className={isPlaying ? PAUSE_ACTIVE_CLASS : BUTTON_CLASS}
         disabled={!canTogglePlay}
         onClick={onTogglePlay}
       >

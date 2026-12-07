@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-press: 140ms;
+  --duration-state: 200ms;
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -23,6 +29,108 @@
   }
 }
 
+@layer components {
+  .tx-btn {
+    transition:
+      transform var(--duration-press) var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .tx-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-btn:hover:not(:disabled) {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+  }
+
+  .tx-trace-row {
+    transition:
+      transform var(--duration-press) var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .tx-trace-row:active:not(:disabled) {
+    transform: scale(0.992);
+  }
+
+  .tx-nav-link {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  .tx-nav-link:active {
+    transform: scale(0.97);
+  }
+
+  .tx-verdict-enter {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-verdict-enter {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+  }
+
+  .tx-badge-enter {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 150ms var(--ease-out),
+      transform 150ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-badge-enter {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  .tx-svg-node-circle {
+    transition:
+      fill var(--duration-state) var(--ease-out),
+      stroke var(--duration-state) var(--ease-out),
+      stroke-width var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-node-text {
+    transition: fill var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-edge {
+    transition:
+      stroke var(--duration-state) var(--ease-out),
+      stroke-width var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-rule-rect {
+    transition:
+      fill 160ms var(--ease-out),
+      stroke 160ms var(--ease-out),
+      stroke-width 160ms var(--ease-out);
+  }
+
+  .tx-svg-rule-text {
+    transition: fill 160ms var(--ease-out);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -31,6 +139,20 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .tx-btn:active:not(:disabled),
+  .tx-trace-row:active:not(:disabled),
+  .tx-nav-link:active {
+    transform: none;
+  }
+
+  @starting-style {
+    .tx-verdict-enter,
+    .tx-badge-enter {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
