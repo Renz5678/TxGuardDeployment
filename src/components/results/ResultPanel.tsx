@@ -43,38 +43,42 @@ function renderSelectedFrame(
     <div
       role="region"
       aria-label="Selected playback frame"
-      className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800"
+      className="tx-well border border-black/[0.06] p-2.5 text-xs text-[#101010]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="font-semibold text-[#101010]">
           Selected playback frame: Frame {frame.frameIndex} of {maxFrameIndex}
         </span>
-        <span className="text-xs font-medium text-slate-600">
+        <span className="text-[11px] font-medium text-[#5c5b59]">
           {frame.isInitial ? 'Initial configuration' : null}
           {!frame.isInitial && frame.isFinal ? 'Final recorded frame' : null}
           {!frame.isInitial && !frame.isFinal ? 'Intermediate frame' : null}
         </span>
       </div>
 
-      <dl className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-medium text-slate-500">Frame state</dt>
-          <dd className="font-mono text-slate-900">
+      <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1">
+        <div className="min-w-0">
+          <dt className="text-[11px] font-medium text-[#5c5b59]">
+            Frame state
+          </dt>
+          <dd className="truncate font-mono text-[#101010]">
             {formatAutomatonState(frame.state)}
             {isSearchState ? ' (intermediate ε-search state)' : ''}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium text-slate-500">Frame stack</dt>
-          <dd className="font-mono text-slate-900">
+        <div className="min-w-0">
+          <dt className="text-[11px] font-medium text-[#5c5b59]">
+            Frame stack
+          </dt>
+          <dd className="truncate font-mono text-[#101010]">
             {formatStackSnapshot(frame.stack)}
           </dd>
         </div>
       </dl>
 
       {frame.event !== null && frame.activeLine !== null ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2 text-xs text-slate-700">
-          <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono font-semibold text-slate-900">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-black/[0.08] pt-1.5 text-[11px] text-[#5c5b59]">
+          <span className="rounded-full bg-white px-2 py-0.5 font-mono font-semibold text-[#101010]">
             {frame.event.rule}
           </span>
           <span>
@@ -85,13 +89,13 @@ function renderSelectedFrame(
           <button
             type="button"
             onClick={() => onFocusLine(frame.activeLine)}
-            className="tx-btn rounded border border-slate-300 bg-white px-2 py-0.5 font-medium text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500"
+            className="tx-btn rounded-full border border-black/[0.08] bg-white px-2 py-0.5 font-semibold text-[#101010] hover:bg-[#e5e5e2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
           >
             Line {frame.activeLine}
           </button>
         </div>
       ) : (
-        <p className="mt-2 border-t border-slate-200 pt-2 text-xs text-slate-600">
+        <p className="mt-1.5 border-t border-black/[0.08] pt-1.5 text-[11px] text-[#5c5b59]">
           No transition fired yet at Frame 0.
         </p>
       )}
@@ -103,19 +107,20 @@ export function ResultPanel({
   runState,
   currentFrame,
   onFocusLine,
-}: ResultPanelProps) {
+  embedded = false,
+}: ResultPanelProps & { readonly embedded?: boolean }) {
   const renderVerdict = () => {
     switch (runState.status) {
       case 'IDLE':
         return (
           <div
             key="IDLE"
-            className="tx-verdict-enter rounded-md border border-slate-300 bg-slate-50 p-3 text-slate-800"
+            className="tx-verdict-enter tx-well border border-black/[0.06] p-2.5 text-[#101010]"
           >
-            <span className="inline-block rounded bg-slate-200 px-2 py-0.5 text-xs font-semibold tracking-wide text-slate-800 uppercase">
+            <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#5c5b59] uppercase">
               Not yet validated
             </span>
-            <p className="mt-2 text-sm text-slate-700">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5c5b59]">
               Edit the sequence or load an example, then click Validate to run
               the DPDA validator.
             </p>
@@ -129,13 +134,13 @@ export function ResultPanel({
             return (
               <div
                 key="ACCEPTED-CLOSED"
-                className="tx-verdict-enter rounded-md border border-emerald-300 bg-emerald-50 p-3 text-emerald-950"
+                className="tx-verdict-enter rounded-[14px] border border-[#101010]/12 bg-[#daed6d]/25 p-2.5 text-[#101010]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-block rounded bg-emerald-700 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="inline-block rounded-full bg-[#daed6d] px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#101010] uppercase">
                     ACCEPTED · CLOSED
                   </span>
-                  <span className="text-xs font-medium text-emerald-900">
+                  <span className="text-[11px] font-medium text-[#101010]">
                     {result.processedInputCount}{' '}
                     {result.processedInputCount === 1
                       ? 'operation'
@@ -144,14 +149,14 @@ export function ResultPanel({
                     {result.events.length === 1 ? 'transition' : 'transitions'}
                   </span>
                 </div>
-                <p className="mt-2 text-sm">
+                <p className="mt-1.5 text-xs leading-relaxed">
                   Sequence ended in accepting state{' '}
                   <span className="font-mono">q₀</span> with all transaction
                   scopes closed.
                 </p>
-                <p className="mt-1 text-xs font-medium text-emerald-900">
+                <p className="mt-1 text-[11px] font-medium text-[#5c5b59]">
                   Final stack:{' '}
-                  <span className="font-mono">
+                  <span className="font-mono text-[#101010]">
                     {formatStackSnapshot(result.finalStack)}
                   </span>
                 </p>
@@ -163,13 +168,13 @@ export function ResultPanel({
           return (
             <div
               key="ACCEPTED-OPEN"
-              className="tx-verdict-enter rounded-md border border-sky-300 bg-sky-50 p-3 text-sky-950"
+              className="tx-verdict-enter rounded-[14px] border border-amber-300/80 bg-amber-50/90 p-2.5 text-amber-950"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-block rounded bg-sky-700 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="inline-block rounded-full bg-amber-200 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-amber-950 uppercase">
                   ACCEPTED · OPEN SCOPES
                 </span>
-                <span className="text-xs font-medium text-sky-900">
+                <span className="text-[11px] font-medium text-amber-900">
                   {result.processedInputCount}{' '}
                   {result.processedInputCount === 1
                     ? 'operation'
@@ -178,14 +183,14 @@ export function ResultPanel({
                   {result.events.length === 1 ? 'transition' : 'transitions'}
                 </span>
               </div>
-              <p className="mt-2 text-sm">
+              <p className="mt-1.5 text-xs leading-relaxed">
                 Valid prefix accepted in <span className="font-mono">q₀</span>{' '}
                 with {counts.transactions} open{' '}
                 {counts.transactions === 1 ? 'transaction' : 'transactions'} and{' '}
                 {counts.savepoints} open{' '}
                 {counts.savepoints === 1 ? 'savepoint' : 'savepoints'}.
               </p>
-              <p className="mt-1 text-xs font-medium text-sky-900">
+              <p className="mt-1 text-[11px] font-medium text-amber-900">
                 Final stack:{' '}
                 <span className="font-mono">
                   {formatStackSnapshot(result.finalStack)}
@@ -210,27 +215,29 @@ export function ResultPanel({
         return (
           <div
             key="REJECTED"
-            className="tx-verdict-enter rounded-md border border-rose-300 bg-rose-50 p-3 text-rose-950"
+            className="tx-verdict-enter rounded-[14px] border border-rose-300/80 bg-rose-50/90 p-2.5 text-rose-950"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-block rounded bg-rose-700 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-block rounded-full bg-rose-700 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
                   REJECTED
                 </span>
-                <span className="rounded bg-rose-200 px-1.5 py-0.5 font-mono text-xs font-semibold text-rose-950">
+                <span className="rounded-full bg-rose-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-950">
                   {result.rejection.rule}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => onFocusLine(result.rejection.line)}
-                className="tx-btn rounded border border-rose-300 bg-white px-2 py-0.5 text-xs font-semibold text-rose-900 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                className="tx-btn rounded-full border border-rose-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-rose-900 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
               >
                 Line {result.rejection.line}
               </button>
             </div>
-            <p className="mt-2 text-sm">{formatted.message}</p>
-            <p className="mt-1 text-xs font-medium text-rose-900">
+            <p className="mt-1.5 text-xs leading-relaxed">
+              {formatted.message}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-rose-900">
               Remaining stack:{' '}
               <span className="font-mono">
                 {formatStackSnapshot(result.finalStack)}
@@ -247,26 +254,26 @@ export function ResultPanel({
         return (
           <div
             key="INPUT_ERROR"
-            className="tx-verdict-enter rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950"
+            className="tx-verdict-enter rounded-[14px] border border-amber-300/80 bg-amber-50/90 p-2.5 text-amber-950"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-block rounded bg-amber-700 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-block rounded-full bg-amber-700 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
                 INPUT ERROR
               </span>
-              <span className="text-xs font-medium text-amber-900">
+              <span className="text-[11px] font-medium text-amber-900">
                 {runState.diagnostics.length}{' '}
                 {runState.diagnostics.length === 1 ? 'error' : 'errors'}
               </span>
             </div>
-            <p className="mt-2 text-sm">
+            <p className="mt-1.5 text-xs leading-relaxed">
               Tokenizer failed; DPDA validation did not run on a partial
               program.
             </p>
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto">
               {runState.diagnostics.map((diagnostic, index) => (
                 <li
                   key={`${diagnostic.line}-${diagnostic.code}-${index}`}
-                  className="flex flex-wrap items-start justify-between gap-2 rounded border border-amber-200 bg-white/80 p-2 text-xs text-amber-950"
+                  className="flex flex-wrap items-start justify-between gap-2 rounded-[10px] border border-amber-200 bg-white/90 p-2 text-[11px] text-amber-950"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p>{diagnostic.message}</p>
@@ -277,7 +284,7 @@ export function ResultPanel({
                   <button
                     type="button"
                     onClick={() => onFocusLine(diagnostic.line)}
-                    className="tx-btn shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="tx-btn shrink-0 rounded-full border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   >
                     Line {diagnostic.line}
                   </button>
@@ -291,19 +298,19 @@ export function ResultPanel({
         return (
           <div
             key="APPLICATION_LIMIT"
-            className="tx-verdict-enter rounded-md border border-orange-300 bg-orange-50 p-3 text-orange-950"
+            className="tx-verdict-enter rounded-[14px] border border-orange-300/80 bg-orange-50/90 p-2.5 text-orange-950"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-block rounded bg-orange-700 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-block rounded-full bg-orange-700 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
                 APPLICATION LIMIT
               </span>
-              <span className="font-mono text-xs font-semibold text-orange-900">
+              <span className="font-mono text-[11px] font-semibold text-orange-900">
                 {runState.operationCount.toLocaleString('en-US')} /{' '}
                 {runState.limit.toLocaleString('en-US')} ops
               </span>
             </div>
-            <p className="mt-2 text-sm">{runState.message}</p>
-            <p className="mt-1 text-xs text-orange-900">
+            <p className="mt-1.5 text-xs leading-relaxed">{runState.message}</p>
+            <p className="mt-1 text-[11px] text-orange-900">
               This is an application limit, not a formal DPDA rejection.
             </p>
           </div>
@@ -313,18 +320,20 @@ export function ResultPanel({
         return (
           <div
             key="SOFTWARE_ERROR"
-            className="tx-verdict-enter rounded-md border border-purple-300 bg-purple-50 p-3 text-purple-950"
+            className="tx-verdict-enter rounded-[14px] border border-purple-300/80 bg-purple-50/90 p-2.5 text-purple-950"
           >
-            <span className="inline-block rounded bg-purple-800 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+            <span className="inline-block rounded-full bg-purple-800 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
               SOFTWARE ERROR
             </span>
-            <p className="mt-2 text-sm font-medium">{runState.message}</p>
+            <p className="mt-1.5 text-xs leading-relaxed font-medium">
+              {runState.message}
+            </p>
             {runState.detail ? (
-              <p className="mt-1 font-mono text-xs text-purple-900">
+              <p className="mt-1 font-mono text-[11px] text-purple-900">
                 {runState.detail}
               </p>
             ) : null}
-            <p className="mt-1 text-xs text-purple-900">
+            <p className="mt-1 text-[11px] text-purple-900">
               This is an internal software error, not a formal DPDA rejection.
             </p>
           </div>
@@ -340,13 +349,9 @@ export function ResultPanel({
   return (
     <section
       aria-label="Validation result"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
+      className={embedded ? 'shrink-0 space-y-2' : 'tx-card space-y-2.5 p-4'}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
-          Validation Result
-        </h2>
-      </div>
+      <h2 className="sr-only">Validation Result</h2>
 
       <div role="status" aria-live="polite">
         {renderVerdict()}

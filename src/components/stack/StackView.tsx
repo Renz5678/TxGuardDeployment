@@ -67,11 +67,11 @@ function describeStackSymbol(symbol: StackSymbol): string {
 function symbolStyleClass(symbol: StackSymbol): string {
   switch (symbol.kind) {
     case 'BOTTOM':
-      return 'border-slate-400 bg-slate-100 text-slate-900';
+      return 'border-black/[0.1] bg-[#f4f4f2] text-[#101010]';
     case 'BOUNDARY':
-      return 'border-blue-400 bg-blue-50 text-blue-950';
+      return 'border-black/[0.16] bg-white text-[#101010]';
     case 'SAVEPOINT':
-      return 'border-emerald-400 bg-emerald-50 text-emerald-950';
+      return 'border-[#101010]/15 bg-[#f4f4f2] text-[#101010]';
     default: {
       const exhaustive: never = symbol;
       return exhaustive;
@@ -170,7 +170,8 @@ export function StackView({
   stack,
   event,
   hadPriorSearchPops = false,
-}: StackViewProps) {
+  embedded = false,
+}: StackViewProps & { readonly embedded?: boolean }) {
   const headingId = useId();
   const containerRef = useRef<HTMLElement | null>(null);
   const stackDelta = useMemo(() => deriveStackDelta(event), [event]);
@@ -297,92 +298,143 @@ export function StackView({
       }))
     : stack.map((symbol, index) => ({ symbol, index }));
 
+  const stackPillsList = (
+    <ol
+      aria-label="Stack symbols from bottom to top"
+      className="flex flex-wrap items-center gap-1.5"
+    >
+      {isBoundedDisplay && stack[0] ? (
+        <li
+          key={`0-${formatStackSymbol(stack[0])}`}
+          data-stack-index={0}
+          aria-label={describeStackSymbol(stack[0])}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(stack[0])}`}
+        >
+          <span className="font-mono font-bold">
+            {formatStackSymbol(stack[0])}
+          </span>
+          <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#101010]">
+            Bottom
+          </span>
+        </li>
+      ) : null}
+
+      {isBoundedDisplay ? (
+        <li
+          key="stack-omitted"
+          aria-label={`${hiddenSymbolCount} middle stack symbols omitted`}
+          className="inline-flex items-center rounded-full border border-dashed border-black/[0.16] bg-[#f4f4f2] px-2.5 py-0.5 text-xs font-medium text-[#5c5b59]"
+        >
+          <span>… {hiddenSymbolCount} more</span>
+        </li>
+      ) : null}
+
+      {displayedTail.map(({ symbol, index }) => {
+        const label = formatStackSymbol(symbol);
+        const isBottom = index === 0;
+        const isTop = index === stack.length - 1;
+        const itemTitle = describeStackSymbol(symbol);
+        const isRejectedTop = isTop && stackDelta.kind === 'REJECT_PRESERVED';
+        const topToneClass = isTop
+          ? isRejectedTop
+            ? '!border-[#be123c] !bg-rose-100 !text-rose-950 ring-2 ring-rose-600/20 ring-offset-1'
+            : '!border-[#101010] !bg-[#daed6d] !text-[#101010] ring-2 ring-[#101010]/15 ring-offset-1'
+          : '';
+
+        return (
+          <li
+            key={`${index}-${label}`}
+            data-stack-index={index}
+            data-stack-top={isTop ? 'true' : undefined}
+            aria-label={isTop ? `${itemTitle}, current top` : itemTitle}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(symbol)} ${topToneClass}`}
+          >
+            <span className="font-mono font-bold">{label}</span>
+            {isBottom ? (
+              <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#101010]">
+                Bottom
+              </span>
+            ) : null}
+            {isTop ? (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white ${
+                  isRejectedTop ? 'bg-rose-700' : 'bg-[#101010]'
+                }`}
+              >
+                Top
+              </span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+
+  if (embedded) {
+    return (
+      <section
+        ref={containerRef}
+        aria-labelledby={headingId}
+        className="shrink-0 space-y-1.5"
+      >
+        <h2 id={headingId} className="sr-only">
+          Frame stack
+        </h2>
+
+        <div className="tx-well flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-1.5 text-xs text-[#101010]">
+          <div className="flex flex-wrap items-center gap-2">
+            <p data-testid="stack-feedback" className="font-medium">
+              {feedbackText}
+            </p>
+            {stackDelta.kind === 'POP' ? (
+              <span
+                data-stack-pop-badge="true"
+                className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950"
+              >
+                Removed: {formatStackSymbol(stackDelta.symbol)}
+              </span>
+            ) : null}
+          </div>
+          <span className="font-mono text-[11px] text-[#5c5b59]">
+            Bottom → Top: {stackSummary}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          {stackPillsList}
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#5c5b59]">
+            <span>Frame {frameIndex}</span>
+            <span>Depth: {stack.length}</span>
+            <span>Top: {topLabel}</span>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       ref={containerRef}
       aria-labelledby={headingId}
-      className="rounded-lg border border-slate-300 bg-white p-4 shadow-xs"
+      className="tx-card p-4"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
-        <h2 id={headingId} className="text-base font-semibold text-slate-900">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/[0.08] pb-2">
+        <h2
+          id={headingId}
+          className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]"
+        >
           Frame stack
         </h2>
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#5c5b59]">
           <span>Frame {frameIndex}</span>
           <span>Depth: {stack.length}</span>
           <span>Top: {topLabel}</span>
         </div>
       </div>
 
-      <div className="mt-3">
-        <ol
-          aria-label="Stack symbols from bottom to top"
-          className="flex flex-wrap items-end gap-2"
-        >
-          {isBoundedDisplay && stack[0] ? (
-            <li
-              key={`0-${formatStackSymbol(stack[0])}`}
-              data-stack-index={0}
-              aria-label={describeStackSymbol(stack[0])}
-              className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(stack[0])}`}
-            >
-              <span className="font-mono text-sm font-bold">
-                {formatStackSymbol(stack[0])}
-              </span>
-              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium">
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 text-slate-800">
-                  Bottom
-                </span>
-              </div>
-            </li>
-          ) : null}
+      <div className="mt-2.5">{stackPillsList}</div>
 
-          {isBoundedDisplay ? (
-            <li
-              key="stack-omitted"
-              aria-label={`${hiddenSymbolCount} middle stack symbols omitted`}
-              className="flex min-w-16 flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-center text-xs font-medium text-slate-600"
-            >
-              <span>… {hiddenSymbolCount} more</span>
-            </li>
-          ) : null}
-
-          {displayedTail.map(({ symbol, index }) => {
-            const label = formatStackSymbol(symbol);
-            const isBottom = index === 0;
-            const isTop = index === stack.length - 1;
-            const itemTitle = describeStackSymbol(symbol);
-
-            return (
-              <li
-                key={`${index}-${label}`}
-                data-stack-index={index}
-                data-stack-top={isTop ? 'true' : undefined}
-                aria-label={isTop ? `${itemTitle}, current top` : itemTitle}
-                className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(symbol)} ${
-                  isTop ? 'ring-2 ring-blue-600 ring-offset-1' : ''
-                }`}
-              >
-                <span className="font-mono text-sm font-bold">{label}</span>
-                <div className="mt-1 flex items-center gap-1 text-[11px] font-medium">
-                  {isBottom ? (
-                    <span className="rounded bg-slate-200 px-1.5 py-0.5 text-slate-800">
-                      Bottom
-                    </span>
-                  ) : null}
-                  {isTop ? (
-                    <span className="rounded bg-blue-700 px-1.5 py-0.5 text-white">
-                      Top
-                    </span>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-3 py-2 text-sm text-slate-800">
+      <div className="tx-well mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-[#101010]">
         <p data-testid="stack-feedback" className="font-medium">
           {feedbackText}
         </p>
@@ -390,12 +442,12 @@ export function StackView({
           {stackDelta.kind === 'POP' ? (
             <span
               data-stack-pop-badge="true"
-              className="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-xs font-semibold text-amber-950"
+              className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-950"
             >
               Removed: {formatStackSymbol(stackDelta.symbol)}
             </span>
           ) : null}
-          <span className="font-mono text-xs text-slate-700">
+          <span className="font-mono text-xs text-[#5c5b59]">
             Bottom → Top: {stackSummary}
           </span>
         </div>

@@ -20,6 +20,8 @@
     "test:e2e:ledger": "node -e \"import('node:child_process').then(c => process.exit(c.spawnSync('npx playwright test e2e/live-ledger.spec.ts', { stdio: 'inherit', shell: true, env: { ...process.env, VITE_ENABLE_LIVE_LEDGER: 'true' } }).status ?? 1))\""
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "gsap": "^3.15.1",
     "monaco-editor": "^0.58.0",
     "pg": "^8.23.1",

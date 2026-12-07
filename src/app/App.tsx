@@ -107,11 +107,8 @@ class WorkspaceErrorBoundary extends Component<
     if (this.state.error !== null) {
       return (
         <main className="mx-auto max-w-3xl px-4 py-8">
-          <div
-            role="alert"
-            className="rounded-lg border border-purple-300 bg-purple-50 p-5 text-purple-950 shadow-xs"
-          >
-            <span className="inline-block rounded bg-purple-800 px-2 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
+          <div role="alert" className="tx-card p-6 text-purple-950">
+            <span className="inline-block rounded-full bg-purple-800 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-white uppercase">
               SOFTWARE ERROR
             </span>
             <h1 className="mt-2 text-lg font-semibold">
@@ -127,7 +124,7 @@ class WorkspaceErrorBoundary extends Component<
             <button
               type="button"
               onClick={this.handleReset}
-              className="tx-btn mt-4 rounded-md bg-purple-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700"
+              className="tx-btn mt-4 rounded-full bg-[#101010] px-4 py-2 text-sm font-semibold text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
             >
               Reset workspace
             </button>
@@ -163,6 +160,9 @@ function WorkspaceContent({
   const onTogglePlay = store((state) => state.onTogglePlay);
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
+
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
 
   const [pickerSync, setPickerSync] = useState(() => ({
     store,
@@ -226,241 +226,393 @@ function WorkspaceContent({
     currentFrame !== null &&
     currentFrame.frameIndex < currentFrame.totalFrames - 1;
 
+  const isDpdaOnly = leftCollapsed && rightCollapsed;
+  const studioGridColsClass = isDpdaOnly
+    ? 'lg:grid-cols-[44px_minmax(0,1fr)_44px]'
+    : leftCollapsed
+      ? 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(265px,24%)]'
+      : rightCollapsed
+        ? 'lg:grid-cols-[minmax(250px,23%)_minmax(0,1fr)_44px]'
+        : 'lg:grid-cols-[minmax(245px,22%)_minmax(480px,1fr)_minmax(265px,24%)]';
+
+  const leftRailDotClass =
+    runState.status === 'VALIDATED'
+      ? runState.result.status === 'ACCEPTED'
+        ? runState.result.closure === 'CLOSED'
+          ? 'st-closed'
+          : 'st-open'
+        : 'st-rejected'
+      : runState.status === 'IDLE'
+        ? ''
+        : 'st-error';
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen text-[#101010]">
       <a
         href="#main-workspace"
-        className="sr-only rounded bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+        className="sr-only rounded-full bg-[#101010] px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         Skip to workspace
       </a>
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              TxGuard Studio
-            </h1>
-            <p className="text-xs text-slate-600">
-              DPDA Transaction Scope Validator ·{' '}
-              <span className="font-mono">
-                ID = {'{'}
-                {SAVEPOINT_IDS.join(', ')}
-                {'}'}
-              </span>
-            </p>
-          </div>
+      <main
+        id="main-workspace"
+        tabIndex={-1}
+        className="mx-auto max-w-[1440px] px-3 sm:px-5"
+      >
+        <div className="flex flex-col py-2.5 lg:grid lg:h-[100dvh] lg:min-h-[600px] lg:max-h-[1040px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3 lg:py-3">
+          <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 lg:pb-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[20px] leading-6 font-semibold tracking-[-0.03em] text-[#101010]">
+                TxGuard Studio
+              </h1>
 
+              <button
+                type="button"
+                aria-pressed={isDpdaOnly}
+                onClick={() => {
+                  if (isDpdaOnly) {
+                    setLeftCollapsed(false);
+                    setRightCollapsed(false);
+                  } else {
+                    setLeftCollapsed(true);
+                    setRightCollapsed(true);
+                  }
+                }}
+                className={`tx-btn rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  isDpdaOnly
+                    ? 'border-[#101010] bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
+                    : 'border-black/[0.08] bg-white/90 text-[#101010] hover:bg-[#f4f4f2]'
+                }`}
+              >
+                DPDA only
+              </button>
+
+              {LIVE_LEDGER_ENABLED ? (
+                <a
+                  href="#live-ledger-section"
+                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
+                >
+                  Live Ledger
+                </a>
+              ) : (
+                <a
+                  href="#formal-rules-section"
+                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
+                >
+                  Formal Rules
+                </a>
+              )}
+            </div>
+
+            <section
+              id="examples-section"
+              tabIndex={-1}
+              aria-label="Curated examples"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <label htmlFor="example-sequence-select" className="sr-only">
+                Example sequence
+              </label>
+              <select
+                id="example-sequence-select"
+                aria-label="Example sequence"
+                title={`${pickedExample.description} (${pickedExample.expectedSummary})`}
+                value={pickedExample.id}
+                onChange={(event) => setPickedExampleId(event.target.value)}
+                className="w-full min-w-0 truncate rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-medium text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 sm:w-auto sm:max-w-[330px] sm:min-w-[230px] sm:text-[13px]"
+              >
+                {EXAMPLES_BY_CATEGORY.map((group) => (
+                  <optgroup key={group.category} label={group.label}>
+                    {group.items.map((example) => (
+                      <option key={example.id} value={example.id}>
+                        {example.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => loadExample(pickedExample)}
+                className="tx-btn rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] sm:text-[13px]"
+              >
+                Load example
+              </button>
+
+              {selectedExampleId !== null ? (
+                <span className="rounded-full bg-[#daed6d] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#101010]">
+                  Loaded: {selectedExampleId}
+                </span>
+              ) : null}
+            </section>
+          </header>
+
+          <div
+            className={`grid grid-cols-1 gap-3 transition-[grid-template-columns] duration-200 lg:h-full lg:min-h-0 ${studioGridColsClass}`}
+          >
+            <div className="relative min-w-0 lg:h-full lg:min-h-0">
+              {leftCollapsed ? (
+                <div className="tx-card h-full overflow-hidden p-0">
+                  <button
+                    type="button"
+                    aria-label="Expand Sequence panel"
+                    title="Expand Sequence"
+                    onClick={() => setLeftCollapsed(false)}
+                    className="tx-panel-rail"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                    <span className="tx-rail-label">Sequence</span>
+                    <span
+                      className={`tx-rail-dot ${leftRailDotClass}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              ) : null}
+
+              <div
+                className={
+                  leftCollapsed
+                    ? 'hidden'
+                    : 'tx-card flex h-full min-h-0 flex-col gap-2.5 p-3.5'
+                }
+              >
+                <SequenceEditor
+                  embedded
+                  source={source}
+                  activeLine={activeLine}
+                  focusRequest={focusRequest}
+                  diagnostics={diagnostics}
+                  rejection={rejection}
+                  rejectionTargetId={rejectionTargetId}
+                  onChangeSource={setSource}
+                  onValidate={validateSource}
+                  isPlaying={isPlaying}
+                />
+
+                <ResultPanel
+                  embedded
+                  runState={runState}
+                  currentFrame={currentFrame}
+                  onFocusLine={requestFocusLine}
+                />
+
+                <button
+                  type="button"
+                  aria-label="Collapse Sequence panel"
+                  title="Collapse Sequence"
+                  onClick={() => setLeftCollapsed(true)}
+                  className="tx-panel-icon-btn absolute top-3 right-3 z-10"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div className="tx-card flex min-w-0 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0">
+              <StateDiagram
+                embedded
+                activeState={activeState}
+                activeRule={activeRule}
+                transitionFromState={transitionFromState}
+                isPlaying={isPlaying}
+                frameIndex={currentFrame?.frameIndex}
+              />
+
+              <StackView
+                embedded
+                frameIndex={currentFrame?.frameIndex ?? 0}
+                stack={currentFrame?.stack ?? INITIAL_STACK}
+                event={currentFrame?.event ?? null}
+                hadPriorSearchPops={hadPriorSearchPops}
+              />
+
+              <section
+                aria-label="Simulation playback"
+                className="tx-obsidian-dock shrink-0 rounded-[14px] px-3.5 py-2.5"
+              >
+                <h2 className="sr-only">Playback Controls</h2>
+                <PlaybackControls
+                  frame={currentFrame}
+                  isPlaying={isPlaying}
+                  canStepBackward={canStepBackward}
+                  canStepForward={canStepForward}
+                  onPrevious={onPrevious}
+                  onNextTransition={onNextTransition}
+                  onNextStatement={onNextStatement}
+                  onReset={onReset}
+                  onTogglePlay={onTogglePlay}
+                  onSeekFrame={onSeekFrame}
+                />
+              </section>
+            </div>
+
+            <div className="relative min-w-0 lg:h-full lg:min-h-0">
+              {rightCollapsed ? (
+                <div className="tx-card h-full overflow-hidden p-0">
+                  <button
+                    type="button"
+                    aria-label="Expand Trace panel"
+                    title="Expand Trace"
+                    onClick={() => setRightCollapsed(false)}
+                    className="tx-panel-rail"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                    <span className="tx-rail-label">Trace</span>
+                    <span className="tx-rail-badge">{events.length}</span>
+                  </button>
+                </div>
+              ) : null}
+
+              <div className={rightCollapsed ? 'hidden' : 'h-full min-h-0'}>
+                <TransitionTrace
+                  events={events}
+                  selectedFrameIndex={currentFrame?.frameIndex ?? 0}
+                  onSeekFrame={onSeekFrame}
+                />
+                <button
+                  type="button"
+                  aria-label="Collapse Trace panel"
+                  title="Collapse Trace"
+                  onClick={() => setRightCollapsed(true)}
+                  className="tx-panel-icon-btn absolute top-3 right-3 z-10"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-6 pb-8">
           <nav
             aria-label="Workspace sections"
-            className="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700"
+            className="inline-flex flex-wrap items-center gap-1 rounded-full border border-black/[0.08] bg-white/90 p-1 text-xs font-semibold text-[#5c5b59]"
           >
-            <a
-              href="#examples-section"
-              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
-            >
-              Examples
-            </a>
             {LIVE_LEDGER_ENABLED ? (
               <a
                 href="#live-ledger-section"
-                className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
+                className="tx-nav-link rounded-full px-3 py-1 hover:bg-[#f4f4f2] hover:text-[#101010]"
               >
                 Live Ledger
               </a>
             ) : null}
             <a
               href="#formal-rules-section"
-              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
+              className="tx-nav-link rounded-full px-3 py-1 hover:bg-[#f4f4f2] hover:text-[#101010]"
             >
               Formal Rules
             </a>
             <a
               href="#about-section"
-              className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
+              className="tx-nav-link rounded-full px-3 py-1 hover:bg-[#f4f4f2] hover:text-[#101010]"
             >
               About
             </a>
           </nav>
-        </div>
-      </header>
 
-      <main
-        id="main-workspace"
-        tabIndex={-1}
-        className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6"
-      >
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-5">
-            <section
-              id="examples-section"
-              tabIndex={-1}
-              aria-label="Curated examples"
-              className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="example-sequence-select"
-                  className="text-sm font-semibold tracking-wide text-slate-900 uppercase"
-                >
-                  Example sequence
-                </label>
-                {selectedExampleId !== null ? (
-                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
-                    Loaded: {selectedExampleId}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  id="example-sequence-select"
-                  aria-label="Example sequence"
-                  value={pickedExample.id}
-                  onChange={(event) => setPickedExampleId(event.target.value)}
-                  className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500"
-                >
-                  {EXAMPLES_BY_CATEGORY.map((group) => (
-                    <optgroup key={group.category} label={group.label}>
-                      {group.items.map((example) => (
-                        <option key={example.id} value={example.id}>
-                          {example.title}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => loadExample(pickedExample)}
-                  className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                >
-                  Load example
-                </button>
-              </div>
-
-              <p className="text-xs text-slate-700">
-                {pickedExample.description}
-              </p>
-              <p className="font-mono text-xs text-slate-600">
-                Expected: {pickedExample.expectedSummary}
-              </p>
-            </section>
-
-            <SequenceEditor
-              source={source}
-              activeLine={activeLine}
-              focusRequest={focusRequest}
-              diagnostics={diagnostics}
-              rejection={rejection}
-              rejectionTargetId={rejectionTargetId}
-              onChangeSource={setSource}
-              onValidate={validateSource}
-              isPlaying={isPlaying}
-            />
-
-            <ResultPanel
-              runState={runState}
-              currentFrame={currentFrame}
-              onFocusLine={requestFocusLine}
-            />
-
-            <section
-              aria-label="Simulation playback"
-              className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-            >
-              <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
-                Playback Controls
-              </h2>
-              <PlaybackControls
-                frame={currentFrame}
-                isPlaying={isPlaying}
-                canStepBackward={canStepBackward}
-                canStepForward={canStepForward}
-                onPrevious={onPrevious}
-                onNextTransition={onNextTransition}
-                onNextStatement={onNextStatement}
-                onReset={onReset}
-                onTogglePlay={onTogglePlay}
-                onSeekFrame={onSeekFrame}
+          {LazyLiveLedgerPanel !== null ? (
+            <Suspense fallback={null}>
+              <LazyLiveLedgerPanel
+                onSyncToStudio={(controlSource) => {
+                  setSource(controlSource);
+                  validateSource();
+                }}
               />
-            </section>
+            </Suspense>
+          ) : null}
+
+          <div id="formal-rules-section" tabIndex={-1}>
+            <FormalRules activeRule={activeRule} isPlaying={isPlaying} />
           </div>
 
-          <div className="space-y-4 lg:col-span-7">
-            <StateDiagram
-              activeState={activeState}
-              activeRule={activeRule}
-              transitionFromState={transitionFromState}
-              isPlaying={isPlaying}
-              frameIndex={currentFrame?.frameIndex}
-            />
-
-            <StackView
-              frameIndex={currentFrame?.frameIndex ?? 0}
-              stack={currentFrame?.stack ?? INITIAL_STACK}
-              event={currentFrame?.event ?? null}
-              hadPriorSearchPops={hadPriorSearchPops}
-            />
-
-            <TransitionTrace
-              events={events}
-              selectedFrameIndex={currentFrame?.frameIndex ?? 0}
-              onSeekFrame={onSeekFrame}
-            />
-          </div>
+          <section
+            id="about-section"
+            tabIndex={-1}
+            aria-label="About TxGuard Studio"
+            className="tx-card space-y-2 p-5 text-xs text-[#5c5b59]"
+          >
+            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]">
+              About TxGuard Studio
+            </h2>
+            <p>
+              Formal model{' '}
+              <span className="font-mono text-[#101010]">
+                M = (Q, Σ, Γ, δ, q₀, Z₀, F)
+              </span>{' '}
+              validates abstract transaction-scope sequences using{' '}
+              <span className="font-mono text-[#101010]">BEGIN</span>,{' '}
+              <span className="font-mono text-[#101010]">COMMIT</span>,{' '}
+              <span className="font-mono text-[#101010]">SAVE(x)</span>,{' '}
+              <span className="font-mono text-[#101010]">ROLLBACK(x)</span>, and{' '}
+              <span className="font-mono text-[#101010]">RELEASE(x)</span> for{' '}
+              <span className="font-mono text-[#101010]">
+                ID = {'{'}
+                {SAVEPOINT_IDS.join(', ')}
+                {'}'}
+              </span>
+              .
+            </p>
+            <p>
+              Inputs exceeding {MAX_OPERATIONS_LIMIT.toLocaleString('en-US')}{' '}
+              operations report{' '}
+              <span className="font-semibold text-[#101010]">
+                APPLICATION LIMIT
+              </span>{' '}
+              before DPDA execution.
+            </p>
+          </section>
         </div>
-
-        {LazyLiveLedgerPanel !== null ? (
-          <Suspense fallback={null}>
-            <LazyLiveLedgerPanel
-              onSyncToStudio={(controlSource) => {
-                setSource(controlSource);
-                validateSource();
-              }}
-            />
-          </Suspense>
-        ) : null}
-
-        <div id="formal-rules-section" tabIndex={-1}>
-          <FormalRules activeRule={activeRule} isPlaying={isPlaying} />
-        </div>
-
-        <section
-          id="about-section"
-          tabIndex={-1}
-          aria-label="About TxGuard Studio"
-          className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-700 shadow-xs"
-        >
-          <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
-            About TxGuard Studio
-          </h2>
-          <p>
-            Formal model{' '}
-            <span className="font-mono">M = (Q, Σ, Γ, δ, q₀, Z₀, F)</span>{' '}
-            validates abstract transaction-scope sequences using{' '}
-            <span className="font-mono">BEGIN</span>,{' '}
-            <span className="font-mono">COMMIT</span>,{' '}
-            <span className="font-mono">SAVE(x)</span>,{' '}
-            <span className="font-mono">ROLLBACK(x)</span>, and{' '}
-            <span className="font-mono">RELEASE(x)</span> for{' '}
-            <span className="font-mono">
-              ID = {'{'}
-              {SAVEPOINT_IDS.join(', ')}
-              {'}'}
-            </span>
-            . This notation is an abstract control language, not SQL execution.
-          </p>
-          <p>
-            To keep browser trace playback responsive, the store enforces a
-            defensive application limit of{' '}
-            {MAX_OPERATIONS_LIMIT.toLocaleString('en-US')} operations before
-            calling the pure DPDA validator. Exceeding this limit reports{' '}
-            <span className="font-semibold">APPLICATION LIMIT</span> rather than
-            a formal DPDA rejection.
-          </p>
-        </section>
       </main>
     </div>
   );

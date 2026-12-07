@@ -3,7 +3,8 @@
  * Mounted only when VITE_ENABLE_LIVE_LEDGER === 'true' so default v1.0.1 builds
  * stay 100% offline with zero network calls.
  */
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import gsap from 'gsap';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_LEDGER_EXAMPLE,
   LEDGER_EXAMPLES,
@@ -22,17 +23,43 @@ export type LiveLedgerPanelProps = {
   readonly onSyncToStudio: (controlSource: string) => void;
 };
 
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function healthDotStyle(status: LedgerHealthStatus): string {
+  switch (status) {
+    case 'CONNECTED':
+      return 'bg-emerald-500';
+    case 'UNCONFIGURED':
+      return 'bg-amber-500';
+    case 'ERROR':
+      return 'bg-rose-500';
+    case 'IDLE':
+    case 'CHECKING':
+      return 'bg-slate-400';
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
+
 function healthBadgeStyle(status: LedgerHealthStatus): string {
   switch (status) {
     case 'CONNECTED':
-      return 'bg-emerald-100 text-emerald-900 border-emerald-300';
+      return 'bg-[#daed6d] text-[#101010] border-[#101010]/15';
     case 'UNCONFIGURED':
       return 'bg-amber-100 text-amber-900 border-amber-300';
     case 'ERROR':
       return 'bg-rose-100 text-rose-900 border-rose-300';
     case 'IDLE':
     case 'CHECKING':
-      return 'bg-slate-100 text-slate-700 border-slate-300';
+      return 'bg-[#f4f4f2] text-[#5c5b59] border-black/[0.08]';
     default: {
       const unreachable: never = status;
       return unreachable;
@@ -69,9 +96,9 @@ function SqlAuditTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-        <thead className="bg-slate-50 text-slate-700">
+    <div className="tx-well overflow-x-auto border border-black/[0.08]">
+      <table className="min-w-full divide-y divide-black/[0.08] text-left text-xs">
+        <thead className="bg-[#f4f4f2] text-[#5c5b59]">
           <tr>
             <th scope="col" className="px-2.5 py-1.5 font-semibold">
               Line
@@ -90,23 +117,26 @@ function SqlAuditTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 font-mono">
+        <tbody className="divide-y divide-black/[0.06] bg-white/80 font-mono">
           {entries.map((entry, idx) => (
-            <tr key={`${entry.line}-${entry.label}-${idx}`}>
-              <td className="px-2.5 py-1.5 text-slate-600">{entry.line}</td>
-              <td className="px-2.5 py-1.5 font-sans text-slate-800">
+            <tr
+              key={`${entry.line}-${entry.label}-${idx}`}
+              className="transition-colors duration-150 hover:bg-[#f4f4f2]"
+            >
+              <td className="px-2.5 py-1.5 text-[#5c5b59]">{entry.line}</td>
+              <td className="px-2.5 py-1.5 font-sans text-[#101010]">
                 {entry.label}
               </td>
-              <td className="px-2.5 py-1.5 text-slate-900">{entry.sql}</td>
-              <td className="px-2.5 py-1.5 text-slate-600">
+              <td className="px-2.5 py-1.5 text-[#101010]">{entry.sql}</td>
+              <td className="px-2.5 py-1.5 text-[#5c5b59]">
                 {entry.params.length > 0 ? JSON.stringify(entry.params) : '—'}
               </td>
               <td className="px-2.5 py-1.5">
                 <span
                   className={
                     entry.status === 'EXECUTED'
-                      ? 'rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-900'
-                      : 'rounded bg-rose-100 px-1.5 py-0.5 text-rose-900'
+                      ? 'rounded-full bg-[#daed6d] px-2 py-0.5 font-semibold text-[#101010]'
+                      : 'rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-900'
                   }
                 >
                   {entry.status}
@@ -127,9 +157,10 @@ function OutcomeBanner({ outcome }: { readonly outcome: LedgerOutcome }) {
     case 'COMMITTED':
       return (
         <div
+          key="COMMITTED"
           role="status"
           data-testid="ledger-outcome-banner"
-          className="space-y-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950"
+          className="tx-verdict-enter space-y-2 rounded-[14px] border border-[#101010]/12 bg-[#daed6d]/25 p-3.5 text-xs text-[#101010]"
         >
           <p className="font-semibold">
             COMMITTED (HTTP 200) — {outcome.executedSql.length} SQL statements
@@ -141,9 +172,10 @@ function OutcomeBanner({ outcome }: { readonly outcome: LedgerOutcome }) {
     case 'BLOCKED':
       return (
         <div
+          key={`BLOCKED-${outcome.reason}`}
           role="alert"
           data-testid="ledger-outcome-banner"
-          className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
+          className="tx-verdict-enter space-y-1 rounded-[14px] border border-amber-300/80 bg-amber-50/90 p-3.5 text-xs text-amber-950"
         >
           <p className="font-semibold">
             BLOCKED BY TXGUARD (HTTP 422 · {outcome.reason}) — 0 SQL statements
@@ -155,9 +187,10 @@ function OutcomeBanner({ outcome }: { readonly outcome: LedgerOutcome }) {
     case 'DB_RUNTIME_ERROR':
       return (
         <div
+          key={`DB_RUNTIME_ERROR-${outcome.pgCode ?? 'none'}`}
           role="alert"
           data-testid="ledger-outcome-banner"
-          className="space-y-2 rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950"
+          className="tx-verdict-enter space-y-2 rounded-[14px] border border-rose-300/80 bg-rose-50/90 p-3.5 text-xs text-rose-950"
         >
           <p className="font-semibold">
             POSTGRESQL RUNTIME ERROR (HTTP 409
@@ -173,9 +206,10 @@ function OutcomeBanner({ outcome }: { readonly outcome: LedgerOutcome }) {
     case 'ERROR':
       return (
         <div
+          key={`ERROR-${outcome.httpStatus}`}
           role="alert"
           data-testid="ledger-outcome-banner"
-          className="rounded-md border border-purple-300 bg-purple-50 p-3 text-xs text-purple-950"
+          className="tx-verdict-enter rounded-[14px] border border-purple-300/80 bg-purple-50/90 p-3.5 text-xs text-purple-950"
         >
           <p className="font-semibold">
             API UNAVAILABLE
@@ -208,6 +242,9 @@ export function LiveLedgerPanel({
   const execute = store((s) => s.execute);
   const resetAccounts = store((s) => s.resetAccounts);
 
+  const containerRef = useRef<HTMLElement | null>(null);
+  const prevBalancesRef = useRef<Map<string, number>>(new Map());
+
   const [pickedPresetId, setPickedPresetId] = useState<string>(
     () => store.getState().selectedPresetId ?? DEFAULT_LEDGER_EXAMPLE.id,
   );
@@ -215,6 +252,68 @@ export function LiveLedgerPanel({
   useEffect(() => {
     void store.getState().refreshStatus();
   }, [store]);
+
+  useEffect(() => {
+    const prevBalances = prevBalancesRef.current;
+    const changed: { readonly name: string; readonly delta: number }[] = [];
+
+    for (const account of accounts) {
+      const previous = prevBalances.get(account.name);
+      if (previous !== undefined && previous !== account.balance) {
+        changed.push({
+          name: account.name,
+          delta: account.balance - previous,
+        });
+      }
+    }
+
+    const nextBalances = new Map<string, number>();
+    for (const account of accounts) {
+      nextBalances.set(account.name, account.balance);
+    }
+    prevBalancesRef.current = nextBalances;
+
+    if (changed.length === 0 || prefersReducedMotion()) {
+      return;
+    }
+
+    const root = containerRef.current;
+    if (!root) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      for (const item of changed) {
+        const card = root.querySelector(
+          `[data-account-card="${CSS.escape(item.name)}"]`,
+        );
+        if (!card) {
+          continue;
+        }
+        const isIncrease = item.delta > 0;
+        gsap.fromTo(
+          card,
+          {
+            scale: 1.04,
+            backgroundColor: isIncrease ? '#ecfdf5' : '#fffbeb',
+            borderColor: isIncrease ? '#10b981' : '#f59e0b',
+          },
+          {
+            scale: 1,
+            backgroundColor: '#f8fafc',
+            borderColor: '#e2e8f0',
+            duration: 0.26,
+            ease: 'power2.out',
+            clearProps: 'transform,backgroundColor,borderColor',
+          },
+        );
+      }
+    }, containerRef);
+
+    return () => {
+      ctx.revert();
+    };
+  }, [accounts]);
 
   const pickedPreset =
     LEDGER_EXAMPLES.find((preset) => preset.id === pickedPresetId) ??
@@ -232,20 +331,21 @@ export function LiveLedgerPanel({
 
   return (
     <section
+      ref={containerRef}
       id="live-ledger-section"
       tabIndex={-1}
       aria-label="Live Supabase Transaction Guard"
-      className="space-y-4 rounded-lg border border-indigo-200 bg-white p-4 shadow-xs"
+      className="tx-card space-y-4 p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.08] pb-3">
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
+          <h2 className="text-base font-semibold tracking-[-0.015em] text-[#101010]">
             Live Supabase Transaction Guard (Opt-in Demo)
           </h2>
           <p
             data-testid="ledger-health-message"
             aria-live="polite"
-            className="text-xs text-slate-600"
+            className="text-xs text-[#5c5b59]"
           >
             {healthMessage}
           </p>
@@ -254,15 +354,19 @@ export function LiveLedgerPanel({
         <div className="flex items-center gap-2">
           <span
             data-testid="ledger-health-badge"
-            className={`rounded border px-2 py-0.5 text-xs font-semibold ${healthBadgeStyle(healthStatus)}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${healthBadgeStyle(healthStatus)}`}
           >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${healthDotStyle(healthStatus)}`}
+            />
             {healthBadgeLabel(healthStatus)}
           </span>
           <button
             type="button"
             disabled={isBusy || healthStatus === 'CHECKING'}
             onClick={() => void refreshStatus()}
-            className="tx-btn rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+            className="tx-btn rounded-full border border-black/[0.08] bg-white px-3.5 py-1 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:opacity-40"
           >
             Refresh
           </button>
@@ -274,7 +378,7 @@ export function LiveLedgerPanel({
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor="ledger-preset-select"
-              className="text-xs font-semibold text-slate-700"
+              className="text-xs font-semibold text-[#5c5b59]"
             >
               Ledger preset
             </label>
@@ -283,7 +387,7 @@ export function LiveLedgerPanel({
               aria-label="Ledger preset"
               value={pickedPreset.id}
               onChange={(event) => setPickedPresetId(event.target.value)}
-              className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500"
+              className="min-w-0 flex-1 rounded-full border border-black/[0.08] bg-[#f4f4f2] px-3.5 py-1.5 text-xs font-medium text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20"
             >
               {LEDGER_EXAMPLES.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -295,28 +399,28 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => loadPreset(pickedPreset)}
-              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+              className="tx-btn rounded-full border border-black/[0.08] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:opacity-40"
             >
               Load preset
             </button>
           </div>
 
-          <p className="text-xs text-slate-600">{pickedPreset.description}</p>
+          <p className="text-xs text-[#5c5b59]">{pickedPreset.description}</p>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="live-ledger-script"
-                className="text-xs font-semibold text-slate-700"
+                className="text-xs font-semibold text-[#5c5b59]"
               >
                 Transaction + TRANSFER script
               </label>
               <span
                 data-testid="ledger-client-preview"
-                className={`rounded px-2 py-0.5 font-mono text-xs font-medium ${
+                className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold transition-colors duration-150 ${
                   clientPreview.kind === 'CLOSED'
-                    ? 'bg-emerald-100 text-emerald-900'
-                    : 'bg-amber-100 text-amber-900'
+                    ? 'bg-[#daed6d] text-[#101010]'
+                    : 'bg-amber-100 text-amber-950'
                 }`}
               >
                 Client DPDA: {clientPreview.label}
@@ -329,7 +433,7 @@ export function LiveLedgerPanel({
               value={source}
               onChange={(event) => setSource(event.target.value)}
               spellCheck={false}
-              className="w-full rounded-md border border-slate-300 bg-slate-50 p-2.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full rounded-[14px] border border-black/[0.08] bg-[#f4f4f2] p-3 font-mono text-xs text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20"
             />
           </div>
 
@@ -338,7 +442,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => void execute()}
-              className="tx-btn rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+              className="tx-btn rounded-full bg-[#101010] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:opacity-40"
             >
               {isBusy ? 'Running...' : 'Execute via TxGuard'}
             </button>
@@ -346,7 +450,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={handleSync}
-              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+              className="tx-btn rounded-full border border-black/[0.08] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:opacity-40"
             >
               Sync control lines to DPDA Studio
             </button>
@@ -354,7 +458,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => void resetAccounts()}
-              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+              className="tx-btn rounded-full border border-black/[0.08] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:opacity-40"
             >
               Reset Demo Accounts
             </button>
@@ -363,26 +467,30 @@ export function LiveLedgerPanel({
 
         <div className="space-y-3 lg:col-span-5">
           <div>
-            <h3 className="text-xs font-semibold tracking-wide text-slate-700 uppercase">
+            <h3 className="text-xs font-semibold tracking-wide text-[#5c5b59] uppercase">
               Live Supabase Balances (
-              <code className="font-mono normal-case">demo_accounts</code>)
+              <code className="font-mono text-[#101010] normal-case">
+                demo_accounts
+              </code>
+              )
             </h3>
             {accounts.length > 0 ? (
               <dl
                 data-testid="ledger-accounts-list"
-                className="mt-2 grid grid-cols-3 gap-2"
+                className="mt-2 grid grid-cols-3 gap-2.5"
               >
                 {accounts.map((account) => (
                   <div
                     key={account.name}
-                    className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-center"
+                    data-account-card={account.name}
+                    className="tx-well border border-black/[0.07] p-3.5 text-center transition-[border-color,background-color] duration-150"
                   >
-                    <dt className="text-xs font-medium text-slate-600">
+                    <dt className="text-xs font-semibold text-[#5c5b59]">
                       {account.name}
                     </dt>
                     <dd
                       data-testid={`account-balance-${account.name}`}
-                      className="mt-0.5 font-mono text-base font-bold text-slate-900"
+                      className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#101010]"
                     >
                       {account.balance}
                     </dd>
@@ -390,10 +498,11 @@ export function LiveLedgerPanel({
                 ))}
               </dl>
             ) : (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#5c5b59]">
                 No live balances loaded. Configure{' '}
-                <code className="font-mono">.env</code> and start{' '}
-                <code className="font-mono">npm run server</code>.
+                <code className="font-mono text-[#101010]">.env</code> and start{' '}
+                <code className="font-mono text-[#101010]">npm run server</code>
+                .
               </p>
             )}
           </div>

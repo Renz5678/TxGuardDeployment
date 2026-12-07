@@ -688,4 +688,45 @@ describe('App workspace integration (T10)', () => {
     );
     expect(traceSection).not.toHaveTextContent(/prior pops remain removed/i);
   });
+
+  it('collapses and expands left and right sidebars and toggles DPDA-only focus mode', async () => {
+    const user = userEvent.setup();
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Expand Sequence panel' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Collapse Trace panel' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Expand Trace panel' }),
+    ).toBeInTheDocument();
+
+    const dpdaOnlyButton = screen.getByRole('button', { name: 'DPDA only' });
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(dpdaOnlyButton);
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse Trace panel' }),
+    ).toBeInTheDocument();
+
+    await user.click(dpdaOnlyButton);
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Expand Sequence panel' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Expand Trace panel' }),
+    ).toBeInTheDocument();
+  });
 });

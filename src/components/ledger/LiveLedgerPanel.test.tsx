@@ -1,11 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import gsap from 'gsap';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { LedgerAccount, LedgerApi } from '../../services/ledgerApi.ts';
 import { createLedgerStore } from '../../stores/ledgerStore.ts';
 import { createSimulationStore } from '../../stores/simulationStore.ts';
 import { LiveLedgerPanel } from './LiveLedgerPanel.tsx';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  gsap.globalTimeline.clear();
+});
 
 const SEED_ACCOUNTS: readonly LedgerAccount[] = [
   { name: 'Alice', balance: 1000 },
@@ -240,5 +246,146 @@ describe('LiveLedgerPanel', () => {
     expect(
       screen.queryByRole('region', { name: 'Live Supabase Transaction Guard' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('animates only changed account balance cards inside gsap.context() and cleans up on unmount', async () => {
+    const user = userEvent.setup();
+    const createdContexts: gsap.Context[] = [];
+    const originalContext = gsap.context.bind(gsap);
+    const contextSpy = vi
+      .spyOn(gsap, 'context')
+      .mockImplementation((func, scope) => {
+        const ctx = originalContext(func, scope);
+        createdContexts.push(ctx);
+        return ctx;
+      });
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      resetAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'COMMITTED',
+        accounts: [
+          { name: 'Alice', balance: 800 },
+          { name: 'Bob', balance: 700 },
+          { name: 'Carol', balance: 250 },
+        ],
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    const { unmount } = render(
+      <LiveLedgerPanel store={store} onSyncToStudio={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '1000',
+      );
+    });
+    expect(contextSpy).not.toHaveBeenCalled();
+    expect(fromToSpy).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Execute via TxGuard' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '800',
+      );
+    });
+
+    expect(contextSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy).toHaveBeenCalledTimes(2);
+    const animatedAccountNames = fromToSpy.mock.calls.map(([target]) =>
+      (target as HTMLElement).getAttribute('data-account-card'),
+    );
+    expect(animatedAccountNames).toEqual(['Alice', 'Bob']);
+
+    unmount();
+    expect(createdContexts[0]?.isReverted).toBe(true);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+  });
+
+  it('bypasses GSAP balance animations under prefers-reduced-motion while updating balances and outcome', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const contextSpy = vi.spyOn(gsap, 'context');
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      resetAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'COMMITTED',
+        accounts: [
+          { name: 'Alice', balance: 800 },
+          { name: 'Bob', balance: 700 },
+          { name: 'Carol', balance: 250 },
+        ],
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    render(<LiveLedgerPanel store={store} onSyncToStudio={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '1000',
+      );
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Execute via TxGuard' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
+        'COMMITTED (HTTP 200)',
+      );
+    });
+
+    expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+      '800',
+    );
+    expect(screen.getByTestId('account-balance-Bob')).toHaveTextContent('700');
+    expect(contextSpy).not.toHaveBeenCalled();
+    expect(fromToSpy).not.toHaveBeenCalled();
   });
 });
