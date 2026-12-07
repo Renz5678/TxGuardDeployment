@@ -3,7 +3,14 @@
  * unmount stops any playback timer, and WorkspaceErrorBoundary isolates UI
  * crashes as SOFTWARE ERROR.
  */
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { FormalRules } from '../components/diagram/FormalRules.tsx';
 import { StateDiagram } from '../components/diagram/StateDiagram.tsx';
 import { SequenceEditor } from '../components/editor/SequenceEditor.tsx';
@@ -46,6 +53,14 @@ type ErrorBoundaryState = {
 const INITIAL_STACK: StackSnapshot = Object.freeze([BOTTOM_SYMBOL]);
 const EMPTY_DIAGNOSTICS: readonly ParseDiagnostic[] = Object.freeze([]);
 const EMPTY_EVENTS: readonly TransitionEvent[] = Object.freeze([]);
+const LIVE_LEDGER_ENABLED = import.meta.env.VITE_ENABLE_LIVE_LEDGER === 'true';
+const LazyLiveLedgerPanel = LIVE_LEDGER_ENABLED
+  ? lazy(() =>
+      import('../components/ledger/LiveLedgerPanel.tsx').then((mod) => ({
+        default: mod.LiveLedgerPanel,
+      })),
+    )
+  : null;
 
 const CATEGORY_ORDER: readonly ExampleCategory[] = [
   'ACCEPTED_CLOSED',
@@ -246,6 +261,14 @@ function WorkspaceContent({
             >
               Examples
             </a>
+            {LIVE_LEDGER_ENABLED ? (
+              <a
+                href="#live-ledger-section"
+                className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
+              >
+                Live Ledger
+              </a>
+            ) : null}
             <a
               href="#formal-rules-section"
               className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
@@ -388,6 +411,17 @@ function WorkspaceContent({
             />
           </div>
         </div>
+
+        {LazyLiveLedgerPanel !== null ? (
+          <Suspense fallback={null}>
+            <LazyLiveLedgerPanel
+              onSyncToStudio={(controlSource) => {
+                setSource(controlSource);
+                validateSource();
+              }}
+            />
+          </Suspense>
+        ) : null}
 
         <div id="formal-rules-section" tabIndex={-1}>
           <FormalRules activeRule={activeRule} isPlaying={isPlaying} />

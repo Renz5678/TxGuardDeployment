@@ -66,6 +66,8 @@ If Docker is unavailable on a demo machine, use Node `22` LTS or newer (`.nvmrc`
 | `npm test` | Run Vitest unit and component integration tests. |
 | `npm run test:coverage` | Run Vitest with V8 branch and line coverage reports. |
 | `npm run test:e2e` | Build `dist/` and run Playwright Chromium E2E tests against `127.0.0.1:4173`. |
+| `npm run server` | Start the optional Node `22` Live Ledger API on port `4000` (requires `.env` `DATABASE_URL`; see [SUPABASE_GUIDE.md](docs/SUPABASE_GUIDE.md)). |
+| `npm run test:e2e:ledger` | Build with `VITE_ENABLE_LIVE_LEDGER=true` and run mocked Playwright Live Ledger E2E tests on port `4174`. |
 
 ## Architecture and limits
 
@@ -82,6 +84,7 @@ If Docker is unavailable on a demo machine, use Node `22` LTS or newer (`.nvmrc`
 - [Decision register](docs/DECISIONS.md) and [verification plan](docs/VERIFICATION.md) for `D01`–`D13` and `M1`/`M2` gates.
 - [Audited source of truth (v1.0.1)](TxGuard_Studio_Source_of_Truth_Audited.md) and [group planning brief PDF](output/pdf/TxGuard_Studio_Group_Planning_Brief.pdf).
 - [Presentation notes](docs/PRESENTATION_NOTES.md) for the five-part classroom demonstration script and instructor Q&A.
+- [Supabase live transaction guard guide](docs/SUPABASE_GUIDE.md) for the optional opt-in PostgreSQL demo (`VITE_ENABLE_LIVE_LEDGER=true`, disabled in default offline builds).
 
 ## Team roster
 

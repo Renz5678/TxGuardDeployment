@@ -169,3 +169,7 @@ Always keep these four non-acceptance categories clearly distinct during Q&A:
 ### Open academic reconciliation reminder (`D09`)
 
 Per [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal), TxGuard Studio is implemented against **audited v1.0.1** in TypeScript (including `R2b` rejecting `SAVE(x)` on `Z₀`, `ID = {a, b, c, d, e}`, and in-memory full-sequence validation). An alternate 17-page proposal PDF differs on `SAVE(a)` on `Z₀`, Python, and streaming deliverables. Confirm with the instructor which document governs final grading before claiming strict conformance to that 17-page PDF.
+
+### Optional live PostgreSQL extension (`D14`)
+
+If you want to show TxGuard blocking invalid transactions before they reach a real **Supabase PostgreSQL** database (`L02/G06`, `L03/G12`, `L04/G15` blocked with `422` and `0` SQL statements; `L01/G08` committed with `200`), follow the opt-in walkthrough in [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md). Keep `VITE_ENABLE_LIVE_LEDGER` unset for the core offline classroom presentation.

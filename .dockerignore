@@ -8,6 +8,7 @@ test-results
 .txguard-setup-done
 .env
 .env.*
+!.env.example
 .DS_Store
 output
 *.log
