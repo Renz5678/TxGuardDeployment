@@ -1,17 +1,17 @@
 # Operational checkpoint
 
-Updated on 5 December 2026.
+Updated on 7 December 2026.
 
 ## Current state
 
-- `T01`–`T09` are merged into `origin/dev` (`d2562a1`).
+- `T01`–`T11b` (including `T10` PR #15, `T11b` PR #16, and `T11a` PR #17) are merged into `origin/dev` (`a65d8c6`, CI run `47731149692` passed).
 - `M1` engine audit passed (`100%` rules `R1`–`R14`, `99.13%` engine branch coverage, `G01`–`G21`, `P01`–`P08`).
-- Phase `P4` (`T10` workspace integration on `ali-v1-T10`, PR #15) is active with audit fixes applied.
-- Named 4-dev split remains active: `Dev A` Joe (`T01`->`T05`->`T11b`, Neon), `Dev B` Ali (`T03`->`T06`->`T10`, Neon), `Dev C` Renz (`T04`->`T07`->`T11a`, Neon), `Dev D` Bea (`T02`->`T08`->`T09`, **Hydrogen only**).
+- `M2` **Neon** technical release audit passed on `origin/dev` (`a65d8c6`): `20/20` Vitest files (`158/158` tests, `99.13%` engine branch coverage), fresh Docker build, `14/14` Docker Playwright E2E specs against `dist/`, offline Monaco worker verification, `0` security/`any`/external-URL issues, and `75/75` valid Markdown links.
+- Release-prep branch `renz-v1-M2` updates checkpoints, locks `workers: 1` in `playwright.config.ts` for reliable local Docker E2E, deduplicates E2E step assertions into `e2e/helpers.ts`, links `docs/PRESENTATION_NOTES.md` in `README.md`, and removes unused `formatters.ts` exports.
 
 ## Next authorized action
 
-Approve and merge `T10` (PR #15, confirming teammate sign-off for cross-panel fixes) into `dev`, then execute `T11b` (`Dev A` Joe) and `T11a` (`Dev C` Renz) before the `M2` release audit and PR to `main`.
+Obtain teammate review (including `Dev A` sign-off for `T11b` file updates) and merge `renz-v1-M2` into `dev`. Complete the teammate offline dry-run of `docs/USER_GUIDE.md` and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
 
 ## Open follow-up
 

@@ -81,7 +81,7 @@ If Docker is unavailable on a demo machine, use Node `22` LTS or newer (`.nvmrc`
 - [Developer workflow](FOR-DEVS.md) for team assignments, per-task gates, and run-once setup.
 - [Decision register](docs/DECISIONS.md) and [verification plan](docs/VERIFICATION.md) for `D01`–`D13` and `M1`/`M2` gates.
 - [Audited source of truth (v1.0.1)](TxGuard_Studio_Source_of_Truth_Audited.md) and [group planning brief PDF](output/pdf/TxGuard_Studio_Group_Planning_Brief.pdf).
-- Presenter classroom script lives in `docs/PRESENTATION_NOTES.md` (delivered in `T11a`).
+- [Presentation notes](docs/PRESENTATION_NOTES.md) for the five-part classroom demonstration script and instructor Q&A.
 
 ## Team roster
 

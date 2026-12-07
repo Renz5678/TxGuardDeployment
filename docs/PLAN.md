@@ -204,9 +204,9 @@ UI tasks start as soon as their per-task contracts merge into `dev`. Keep contro
 | Test expectations | Mount smoke test, `G08` closed workflow, `G12` partial rejection, empty run, parse failure after valid lines, edit/load invalidation, 100-statement navigation check, and shared-frame parity across editor/stack/diagram/trace. |
 | Completion evidence | Merged PR to `dev` with integration output, screenshots, and 100-statement timing note. |
 
-- [ ] T10.1 Wire `examples.ts`, `SequenceEditor`, `ResultPanel`, and `simulationStore` inside `App.tsx`.
-- [ ] T10.2 Connect `PlaybackControls`, `StackView`, `TransitionTrace`, `StateDiagram`, and `FormalRules` to one selected frame.
-- [ ] T10.3 Verify responsive layout, keyboard focus, `SOFTWARE ERROR` boundary, and 100-statement navigation.
+- [x] T10.1 Wire `examples.ts`, `SequenceEditor`, `ResultPanel`, and `simulationStore` inside `App.tsx`.
+- [x] T10.2 Connect `PlaybackControls`, `StackView`, `TransitionTrace`, `StateDiagram`, and `FormalRules` to one selected frame.
+- [x] T10.3 Verify responsive layout, keyboard focus, `SOFTWARE ERROR` boundary, and 100-statement navigation.
 
 ## P5 - Browser verification, docs, and release
 
@@ -236,8 +236,8 @@ Split into two parallel-ready sub-tasks so `Dev A` and `Dev C` finish with unifo
 | Acceptance | Valid and rejected specs pass against production `dist/` inside Docker Playwright. A teammate can follow `PRESENTATION_NOTES.md` and `USER_GUIDE.md` to deliver the five-part classroom demo from `main`. |
 | Completion evidence | Merged PR to `dev`, Docker Playwright output, and `M2` release PR from `dev` to `main`. |
 
-- [ ] T11.1 Publish `playwright.config.ts`, `e2e/helpers.ts`, `eslint.config.js`, and `.prettierrc.json` (`T11b`).
-- [ ] T11.2 Pass all Playwright E2E specs against production `dist/` in Docker (`T11a`, `T11b`).
+- [x] T11.1 Publish `playwright.config.ts`, `e2e/helpers.ts`, `eslint.config.js`, and `.prettierrc.json` (`T11b`).
+- [x] T11.2 Pass all Playwright E2E specs against production `dist/` in Docker (`T11a`, `T11b`).
 - [ ] T11.3 Verify `USER_GUIDE.md`, `PRESENTATION_NOTES.md`, and `README.md` with a teammate (`T11a`, `T11b`).
 - [ ] T11.4 Complete `M2` **Neon** audit + teammate approval, resolve `D09` conformance claim if applicable, and merge `dev` into `main` for the classroom demo.
 

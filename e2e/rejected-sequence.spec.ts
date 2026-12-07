@@ -5,7 +5,9 @@
  */
 import { expect, test } from '@playwright/test';
 import {
+  assertSynchronizedStep,
   attachOfflineNetworkGuard,
+  expectCleanAudit,
   getDiagramSection,
   getEditorSummary,
   getPlaybackControls,
@@ -17,20 +19,10 @@ import {
   loadExample,
   openStudio,
   validateSequence,
+  type ExpectedSynchronizedStep,
 } from './helpers.ts';
 
-type ExpectedRejectedStep = {
-  readonly frame: number;
-  readonly line: number;
-  readonly rule: string;
-  readonly stateLabel: string;
-  readonly nodeKind: 'NORMAL' | 'ROLLBACK_SEARCH' | 'REJECT';
-  readonly stack: string;
-  readonly feedback: string;
-  readonly moveLabel: 'Input' | 'ε move';
-};
-
-const G12_STEPS: readonly ExpectedRejectedStep[] = [
+const G12_STEPS: readonly ExpectedSynchronizedStep[] = [
   {
     frame: 1,
     line: 1,
@@ -80,6 +72,7 @@ const G12_STEPS: readonly ExpectedRejectedStep[] = [
     stack: '[Z₀, B, S(a), B, S(b)]',
     feedback: 'Stack unchanged (R6).',
     moveLabel: 'Input',
+    searchNodeText: 'qRB(a)',
   },
   {
     frame: 6,
@@ -90,6 +83,8 @@ const G12_STEPS: readonly ExpectedRejectedStep[] = [
     stack: '[Z₀, B, S(a), B]',
     feedback: 'Popped S(b) from the stack (R9).',
     moveLabel: 'ε move',
+    searchNodeText: 'qRB(a)',
+    removedText: 'Removed: S(b)',
   },
   {
     frame: 7,
@@ -189,9 +184,7 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await status.getByRole('button', { name: 'Line 3' }).click();
     await expect(editorSummary).toContainText('Focused on line 3.');
 
-    expect(audit.blockedExternalRequests).toEqual([]);
-    expect(audit.pageErrors).toEqual([]);
-    expect(audit.consoleErrors).toEqual([]);
+    expectCleanAudit(audit);
   });
 
   test('rejects G12 on line 5 via R12 at inner boundary B and preserves R9 partial pop', async ({
@@ -203,11 +196,8 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await validateSequence(page);
 
     const status = getResultStatus(page);
-    const frameRegion = getSelectedFrameRegion(page);
     const playback = getPlaybackControls(page);
-    const stack = getStackSection(page);
     const trace = getTraceSection(page);
-    const diagram = getDiagramSection(page);
     const rules = getRulesSection(page);
     const editorSummary = getEditorSummary(page);
 
@@ -227,47 +217,7 @@ test.describe('Rejected transaction sequences (T11a)', () => {
 
     for (const step of G12_STEPS) {
       await nextTransition.click();
-
-      await expect(status).toContainText('REJECTED');
-      await expect(frameRegion).toContainText(`Frame ${step.frame} of 7`);
-      await expect(frameRegion).toContainText(step.rule);
-      await expect(diagram.getByTestId('active-state-summary')).toContainText(
-        step.stateLabel,
-      );
-      await expect(diagram.getByTestId('active-rule-summary')).toContainText(
-        `Rule: ${step.rule}`,
-      );
-      await expect(
-        diagram.locator(`[data-state-node="${step.nodeKind}"]`),
-      ).toHaveAttribute('data-active', 'true');
-      await expect(
-        rules.locator(`tr[data-rule="${step.rule}"]`),
-      ).toHaveAttribute('data-active', 'true');
-      await expect(
-        rules.locator(`tr[data-rule="${step.rule}"]`),
-      ).toHaveAttribute('aria-current', 'step');
-      await expect(stack).toContainText(`Bottom → Top: ${step.stack}`);
-      await expect(stack.getByTestId('stack-feedback')).toContainText(
-        step.feedback,
-      );
-      await expect(editorSummary).toContainText(
-        `Active playback line: ${step.line}.`,
-      );
-
-      const traceRow = trace.getByRole('button', {
-        name: new RegExp(`#${step.frame}\\b.*${step.rule}`),
-      });
-      await expect(traceRow).toHaveAttribute('aria-current', 'step');
-      await expect(traceRow).toContainText(step.moveLabel);
-
-      if (step.nodeKind === 'ROLLBACK_SEARCH') {
-        await expect(
-          diagram.locator('[data-state-node="ROLLBACK_SEARCH"]'),
-        ).toContainText('qRB(a)');
-      }
-      if (step.rule === 'R9') {
-        await expect(stack).toContainText('Removed: S(b)');
-      }
+      await assertSynchronizedStep(page, step, 7, 'REJECTED');
     }
 
     await expect(rules.locator('tr[data-rule="R12"]')).toHaveAttribute(
@@ -279,8 +229,6 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await status.getByRole('button', { name: 'Line 5' }).click();
     await expect(editorSummary).toContainText('Focused on line 5.');
 
-    expect(audit.blockedExternalRequests).toEqual([]);
-    expect(audit.pageErrors).toEqual([]);
-    expect(audit.consoleErrors).toEqual([]);
+    expectCleanAudit(audit);
   });
 });
