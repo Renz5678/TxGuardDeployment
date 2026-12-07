@@ -247,7 +247,7 @@ describe('TransitionTrace', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Rejected via ε move at B: S(a) was not found in the current scope; prior pops remain removed.',
+        'Rejected via ε move at B: S(a) was not found in the current scope.',
       ),
     ).toBeInTheDocument();
     expect(
@@ -415,4 +415,171 @@ describe('TransitionTrace', () => {
     expect(screen.getByText('Viewing Frame 0 (initial)')).toBeInTheDocument();
     expect(container.textContent).not.toContain('NaN');
   });
+
+  it('omits prior-pop wording on zero-pop R12/R13 rejections (G16, G17) while keeping it for G11', () => {
+    const g16Parsed = tokenize('BEGIN\nRELEASE(a)');
+    const g17Parsed = tokenize('ROLLBACK(a)');
+    const g11Parsed = tokenize('BEGIN\nSAVE(a)\nROLLBACK(b)');
+    expect(g16Parsed.ok && g17Parsed.ok && g11Parsed.ok).toBe(true);
+    if (!g16Parsed.ok || !g17Parsed.ok || !g11Parsed.ok) return;
+
+    const g16Events = validate(g16Parsed.operations).events;
+    const g17Events = validate(g17Parsed.operations).events;
+    const g11Events = validate(g11Parsed.operations).events;
+
+    const { rerender } = render(
+      <TransitionTrace
+        events={g16Events}
+        selectedFrameIndex={g16Events.length}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Rejected via ε move at B: S(a) was not found in the current scope.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/prior pops remain removed/i)).toBeNull();
+
+    rerender(
+      <TransitionTrace
+        events={g17Events}
+        selectedFrameIndex={g17Events.length}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Rejected via ε move at Z₀: S(a) was not found in the current scope.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/prior pops remain removed/i)).toBeNull();
+
+    rerender(
+      <TransitionTrace
+        events={g11Events}
+        selectedFrameIndex={g11Events.length}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Rejected via ε move at B: S(b) was not found in the current scope; prior pops remain removed.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps header/pagination outside the scrolling list, resets scrollTop on page flips, and keeps active step visible', async () => {
+    const user = userEvent.setup();
+    const deepSource = [
+      'BEGIN',
+      ...Array.from({ length: 998 }, () => 'SAVE(a)'),
+      'ROLLBACK(b)',
+    ].join('\n');
+    const parsed = tokenize(deepSource);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const result = validate(parsed.operations);
+    const { container, rerender } = render(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={0}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+
+    const section = container.querySelector('section');
+    const heading = screen.getByRole('heading', { name: 'Transition trace' });
+    const pagination = screen.getByRole('group', {
+      name: 'Trace window navigation',
+    });
+    const list = screen.getByRole('list', { name: 'Transition trace events' });
+
+    expect(section?.className).toContain('max-h-[28rem]');
+    expect(list.className).toContain('overflow-y-auto');
+    expect(list.contains(heading)).toBe(false);
+    expect(list.contains(pagination)).toBe(false);
+
+    list.scrollTop = 4000;
+    await user.click(screen.getByRole('button', { name: 'Next 100' }));
+    expect(list.scrollTop).toBe(0);
+
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={100}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    list.scrollTop = 4000;
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={101}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(list.scrollTop).toBe(0);
+
+    Object.defineProperty(list, 'clientHeight', {
+      configurable: true,
+      value: 300,
+    });
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({
+      top: 100,
+      bottom: 400,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 300,
+      x: 0,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+    const row105 = screen.getByRole('button', { name: /^#105(?!\d)/ });
+    vi.spyOn(row105, 'getBoundingClientRect').mockReturnValue({
+      top: 520,
+      bottom: 600,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 80,
+      x: 0,
+      y: 520,
+      toJSON: () => ({}),
+    });
+
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={105}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(list.scrollTop).toBe(200);
+
+    const row102 = screen.getByRole('button', { name: /^#102(?!\d)/ });
+    vi.spyOn(row102, 'getBoundingClientRect').mockReturnValue({
+      top: 20,
+      bottom: 100,
+      left: 0,
+      right: 500,
+      width: 500,
+      height: 80,
+      x: 0,
+      y: 20,
+      toJSON: () => ({}),
+    });
+
+    rerender(
+      <TransitionTrace
+        events={result.events}
+        selectedFrameIndex={102}
+        onSeekFrame={vi.fn()}
+      />,
+    );
+    expect(list.scrollTop).toBe(120);
+  }, 15_000);
 });
