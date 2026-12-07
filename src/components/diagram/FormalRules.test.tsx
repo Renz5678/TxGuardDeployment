@@ -264,4 +264,13 @@ describe('FormalRules', () => {
       expect(row).toHaveFocus();
     }
   });
+
+  it('mutes its active rule live region during playback', () => {
+    const { rerender } = render(<FormalRules activeRule="R1" />);
+    const liveSummary = screen.getByText('Active rule: R1 (q₀ → q₀)');
+    expect(liveSummary).toHaveAttribute('aria-live', 'polite');
+
+    rerender(<FormalRules activeRule="R1" isPlaying />);
+    expect(liveSummary).toHaveAttribute('aria-live', 'off');
+  });
 });

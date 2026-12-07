@@ -128,6 +128,7 @@ function deriveStackDelta(event: TransitionEvent | null): StackDelta {
 function formatFeedbackText(
   delta: StackDelta,
   topSymbol: StackSymbol | undefined,
+  hadPriorSearchPops: boolean,
 ): string {
   const topLabel = topSymbol ? formatStackSymbol(topSymbol) : 'empty stack';
   switch (delta.kind) {
@@ -146,7 +147,9 @@ function formatFeedbackText(
         delta.code === 'ROLLBACK_TARGET_NOT_IN_SCOPE' ||
         delta.code === 'RELEASE_TARGET_NOT_IN_SCOPE'
       ) {
-        return `Rejected at ${topLabel} (${delta.rule}); partial pops remain removed.`;
+        return hadPriorSearchPops
+          ? `Rejected at ${topLabel} (${delta.rule}); partial pops remain removed.`
+          : `Rejected at ${topLabel} (${delta.rule}); stack preserved.`;
       }
       return `Rejected (${delta.rule}); stack preserved at ${topLabel}.`;
     case 'UNCHANGED':
@@ -166,7 +169,12 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-export function StackView({ frameIndex, stack, event }: StackViewProps) {
+export function StackView({
+  frameIndex,
+  stack,
+  event,
+  hadPriorSearchPops = false,
+}: StackViewProps) {
   const headingId = useId();
   const containerRef = useRef<HTMLElement | null>(null);
   const stackDelta = useMemo(() => deriveStackDelta(event), [event]);
@@ -174,7 +182,11 @@ export function StackView({ frameIndex, stack, event }: StackViewProps) {
   const topSymbol: StackSymbol | undefined = stack[stack.length - 1];
   const topLabel = topSymbol ? formatStackSymbol(topSymbol) : 'Empty';
   const stackSummary = formatStackSnapshot(stack);
-  const feedbackText = formatFeedbackText(stackDelta, topSymbol);
+  const feedbackText = formatFeedbackText(
+    stackDelta,
+    topSymbol,
+    hadPriorSearchPops,
+  );
 
   useEffect(() => {
     if (stackDelta.kind !== 'PUSH' && stackDelta.kind !== 'POP') {

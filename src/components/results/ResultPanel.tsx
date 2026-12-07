@@ -9,6 +9,7 @@ import {
   extractRejectionTargetId,
   formatAutomatonState,
   formatStackSnapshot,
+  hasPriorSearchPopsForEvent,
 } from '../formatters.ts';
 
 function countOpenScopes(stack: StackSnapshot): {
@@ -192,14 +193,10 @@ export function ResultPanel({
           rule: result.rejection.rule,
           targetId,
         });
+        const lastEvent = result.events[result.events.length - 1];
         const hadPartialSearchPops =
-          (result.rejection.rule === 'R12' ||
-            result.rejection.rule === 'R13') &&
-          result.events.some(
-            (event) =>
-              event.triggeringLine === result.rejection.line &&
-              (event.rule === 'R9' || event.rule === 'R11'),
-          );
+          lastEvent !== undefined &&
+          hasPriorSearchPopsForEvent(result.events, lastEvent);
 
         return (
           <div className="rounded-md border border-rose-300 bg-rose-50 p-3 text-rose-950">

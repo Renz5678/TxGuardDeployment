@@ -612,4 +612,80 @@ describe('App workspace integration (T10)', () => {
 
     expect(elapsedMs).toBeLessThan(10_000);
   });
+
+  it('mutes non-playback live regions during Play and restores polite updates on Pause', async () => {
+    const user = userEvent.setup();
+    const store = createSimulationStore(undefined, {
+      playbackIntervalMs: 5_000,
+    });
+    render(<App store={store} />);
+
+    await user.selectOptions(screen.getByLabelText(/Example sequence/i), 'G08');
+    await user.click(screen.getByRole('button', { name: /Load example/i }));
+    await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+
+    const playbackFrameLive = within(
+      screen.getByRole('group', { name: /Playback controls/i }),
+    ).getByText('Frame 0 / 9');
+    const editorSummaryLive = screen.getByRole('region', {
+      name: /Editor status summary/i,
+    });
+    const diagramSummaryLive = screen
+      .getByTestId('active-state-summary')
+      .closest('[aria-live]');
+    const rulesLive = within(
+      getSectionByHeading(/Formal Transition Rules/i),
+    ).getByText(/Active rule:/i);
+
+    expect(playbackFrameLive).toHaveAttribute('aria-live', 'polite');
+    expect(editorSummaryLive).toHaveAttribute('aria-live', 'polite');
+    expect(diagramSummaryLive).toHaveAttribute('aria-live', 'polite');
+    expect(rulesLive).toHaveAttribute('aria-live', 'polite');
+
+    await user.click(screen.getByRole('button', { name: /^Play$/i }));
+
+    expect(playbackFrameLive).toHaveAttribute('aria-live', 'off');
+    expect(editorSummaryLive).toHaveAttribute('aria-live', 'off');
+    expect(diagramSummaryLive).toHaveAttribute('aria-live', 'off');
+    expect(rulesLive).toHaveAttribute('aria-live', 'off');
+
+    await user.click(screen.getByRole('button', { name: /^Pause$/i }));
+
+    expect(playbackFrameLive).toHaveAttribute('aria-live', 'polite');
+    expect(editorSummaryLive).toHaveAttribute('aria-live', 'polite');
+    expect(diagramSummaryLive).toHaveAttribute('aria-live', 'polite');
+    expect(rulesLive).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('omits partial-pop claims across ResultPanel, StackView, and TransitionTrace for zero-pop G17 (R12)', async () => {
+    const user = userEvent.setup();
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    await user.type(
+      screen.getByRole('textbox', { name: /^Transaction sequence editor$/i }),
+      'ROLLBACK(a)',
+    );
+    await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(/REJECTED/i);
+    expect(status).toHaveTextContent('R12');
+    expect(status).not.toHaveTextContent(/partial pops/i);
+
+    const traceSection = getSectionByHeading(/Transition trace/i);
+    const traceButtons = within(traceSection).getAllByRole('button');
+    await user.click(getButtonAt(traceButtons, 1));
+
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Rejected at Z₀ (R12); stack preserved.',
+    );
+    expect(screen.getByTestId('stack-feedback')).not.toHaveTextContent(
+      /partial pops/i,
+    );
+    expect(traceSection).toHaveTextContent(
+      'Rejected via ε move at Z₀: S(a) was not found in the current scope.',
+    );
+    expect(traceSection).not.toHaveTextContent(/prior pops remain removed/i);
+  });
 });

@@ -208,6 +208,7 @@ export function StateDiagram({
   activeState,
   activeRule,
   transitionFromState = null,
+  isPlaying = false,
 }: StateDiagramProps) {
   const baseId = useId();
   const titleId = `${baseId}-diagram-title`;
@@ -284,7 +285,7 @@ export function StateDiagram({
         </div>
 
         <div
-          aria-live="polite"
+          aria-live={isPlaying ? 'off' : 'polite'}
           className="flex flex-wrap items-center gap-2 text-xs"
         >
           <span

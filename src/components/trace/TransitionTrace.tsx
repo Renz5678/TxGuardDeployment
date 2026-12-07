@@ -3,13 +3,14 @@
  * Invariant: frame k > 0 corresponds to events[k - 1] (step === k); rows are
  * memoized and windowed above 200 events so stepping updates O(1) DOM nodes.
  */
-import { memo, useId, useMemo, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { RuleId, TransitionEvent } from '../../engine/types.ts';
 import type { TransitionTraceProps } from '../../stores/types.ts';
 import {
   formatAutomatonState,
   formatStackSnapshot,
   formatStackSymbol,
+  hasPriorSearchPopsForEvent,
 } from '../formatters.ts';
 
 const TRACE_WINDOW_THRESHOLD = 200;
@@ -47,7 +48,10 @@ function formatStackDelta(event: TransitionEvent): string {
   return 'No change';
 }
 
-function formatExplanation(event: TransitionEvent): string {
+function formatExplanation(
+  event: TransitionEvent,
+  hadPriorSearchPops: boolean,
+): string {
   const beforeTop = event.beforeStack[event.beforeStack.length - 1];
   const afterTop = event.afterStack[event.afterStack.length - 1];
   const beforeTopLabel = beforeTop ? formatStackSymbol(beforeTop) : 'top';
@@ -88,9 +92,10 @@ function formatExplanation(event: TransitionEvent): string {
     case 'RELEASE_POP_NEWER_SAVEPOINT':
       return `Popped newer savepoint ${beforeTopLabel} via ε move while searching to release ${searchTargetLabel}.`;
     case 'ROLLBACK_TARGET_NOT_IN_SCOPE':
-      return `Rejected via ε move at ${beforeTopLabel}: ${searchTargetLabel} was not found in the current scope; prior pops remain removed.`;
     case 'RELEASE_TARGET_NOT_IN_SCOPE':
-      return `Rejected via ε move at ${beforeTopLabel}: ${searchTargetLabel} was not found in the current scope; prior pops remain removed.`;
+      return hadPriorSearchPops
+        ? `Rejected via ε move at ${beforeTopLabel}: ${searchTargetLabel} was not found in the current scope; prior pops remain removed.`
+        : `Rejected via ε move at ${beforeTopLabel}: ${searchTargetLabel} was not found in the current scope.`;
     case 'REJECT_ABSORB_INPUT':
       return `Absorbed ${trimmedRaw ?? 'input'} in qreject without changing the stack.`;
     default: {
@@ -100,7 +105,11 @@ function formatExplanation(event: TransitionEvent): string {
   }
 }
 
-function buildTraceRow(event: TransitionEvent, index: number): TraceRowData {
+function buildTraceRow(
+  event: TransitionEvent,
+  index: number,
+  hadPriorSearchPops: boolean,
+): TraceRowData {
   return {
     frameIndex: index + 1,
     step: event.step,
@@ -113,7 +122,7 @@ function buildTraceRow(event: TransitionEvent, index: number): TraceRowData {
     stateTransition: `${formatAutomatonState(event.beforeState)} → ${formatAutomatonState(event.afterState)}`,
     stackDelta: formatStackDelta(event),
     stackTransition: `${formatStackSnapshot(event.beforeStack)} → ${formatStackSnapshot(event.afterStack)}`,
-    explanation: formatExplanation(event),
+    explanation: formatExplanation(event, hadPriorSearchPops),
   };
 }
 
@@ -132,7 +141,9 @@ function buildTraceViewData(events: readonly TransitionEvent[]): {
     if (event.consumedInput) {
       inputCount += 1;
     }
-    rows.push(buildTraceRow(event, index));
+    rows.push(
+      buildTraceRow(event, index, hasPriorSearchPopsForEvent(events, event)),
+    );
   }
   return {
     rows,
@@ -272,12 +283,61 @@ export function TransitionTrace({
     : rows.length;
   const visibleRows = isWindowed ? rows.slice(windowStart, windowEnd) : rows;
 
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const prevScrollScopeRef = useRef<{
+    readonly events: readonly TransitionEvent[];
+    readonly activePage: number;
+  }>({ events, activePage });
+
+  useEffect(() => {
+    const pageOrRunChanged =
+      prevScrollScopeRef.current.events !== events ||
+      prevScrollScopeRef.current.activePage !== activePage;
+    prevScrollScopeRef.current = { events, activePage };
+
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+
+    if (
+      pageOrRunChanged ||
+      manualPage !== null ||
+      normalizedSelectedFrameIndex === 0
+    ) {
+      list.scrollTop = 0;
+    }
+
+    if (manualPage !== null || normalizedSelectedFrameIndex === 0) {
+      return;
+    }
+
+    const activeRow = list.querySelector<HTMLElement>('[aria-current="step"]');
+    if (activeRow === null) {
+      return;
+    }
+
+    const listRect = list.getBoundingClientRect();
+    const rowRect = activeRow.getBoundingClientRect();
+    if (list.clientHeight <= 0 || rowRect.height <= 0) {
+      return;
+    }
+
+    const rowTop = rowRect.top - listRect.top + list.scrollTop;
+    const rowBottom = rowTop + rowRect.height;
+    if (rowTop < list.scrollTop) {
+      list.scrollTop = Math.max(0, rowTop);
+    } else if (rowBottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = Math.max(0, rowBottom - list.clientHeight);
+    }
+  }, [activePage, events, manualPage, normalizedSelectedFrameIndex]);
+
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-lg border border-slate-300 bg-white p-4 shadow-xs"
+      className="flex max-h-[28rem] flex-col rounded-lg border border-slate-300 bg-white p-4 shadow-xs"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
         <h2 id={headingId} className="text-base font-semibold text-slate-900">
           Transition trace
         </h2>
@@ -305,7 +365,7 @@ export function TransitionTrace({
             <div
               role="group"
               aria-label="Trace window navigation"
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-3 py-2 text-xs text-slate-700"
+              className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-3 py-2 text-xs text-slate-700"
             >
               <span className="font-medium">
                 Showing steps {windowStart + 1}–{windowEnd} of {rows.length}
@@ -331,7 +391,11 @@ export function TransitionTrace({
             </div>
           ) : null}
 
-          <ol aria-label="Transition trace events" className="mt-3 space-y-2">
+          <ol
+            ref={listRef}
+            aria-label="Transition trace events"
+            className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1"
+          >
             {visibleRows.map((row) => (
               <TransitionTraceRow
                 key={row.step}

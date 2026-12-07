@@ -344,4 +344,37 @@ describe('SequenceEditor real-engine workflows and accessibility (fallback mode 
     ).toBeInTheDocument();
     expect(screen.queryByText(/Command\+Enter/)).toBeNull();
   });
+
+  it('mutes the outside-Monaco live region during active playback', () => {
+    const { rerender } = render(
+      <SequenceEditor
+        source="BEGIN"
+        activeLine={1}
+        focusRequest={null}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={vi.fn()}
+        onValidate={vi.fn()}
+      />,
+    );
+
+    const summary = screen.getByRole('region', {
+      name: /Editor status summary/i,
+    });
+    expect(summary).toHaveAttribute('aria-live', 'polite');
+
+    rerender(
+      <SequenceEditor
+        source="BEGIN"
+        activeLine={1}
+        focusRequest={null}
+        diagnostics={[]}
+        rejection={null}
+        onChangeSource={vi.fn()}
+        onValidate={vi.fn()}
+        isPlaying
+      />,
+    );
+    expect(summary).toHaveAttribute('aria-live', 'off');
+  });
 });

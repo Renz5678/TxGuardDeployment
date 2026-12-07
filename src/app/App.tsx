@@ -14,7 +14,10 @@ import {
 import { FormalRules } from '../components/diagram/FormalRules.tsx';
 import { StateDiagram } from '../components/diagram/StateDiagram.tsx';
 import { SequenceEditor } from '../components/editor/SequenceEditor.tsx';
-import { extractRejectionTargetId } from '../components/formatters.ts';
+import {
+  extractRejectionTargetId,
+  hasPriorSearchPopsForEvent,
+} from '../components/formatters.ts';
 import { ResultPanel } from '../components/results/ResultPanel.tsx';
 import { StackView } from '../components/stack/StackView.tsx';
 import { PlaybackControls } from '../components/trace/PlaybackControls.tsx';
@@ -213,6 +216,10 @@ function WorkspaceContent({
       : null;
   const events =
     runState.status === 'VALIDATED' ? runState.result.events : EMPTY_EVENTS;
+  const hadPriorSearchPops =
+    currentFrame?.event !== undefined &&
+    currentFrame.event !== null &&
+    hasPriorSearchPopsForEvent(events, currentFrame.event);
 
   const canStepBackward = currentFrame !== null && currentFrame.frameIndex > 0;
   const canStepForward =
@@ -350,6 +357,7 @@ function WorkspaceContent({
               rejectionTargetId={rejectionTargetId}
               onChangeSource={setSource}
               onValidate={validateSource}
+              isPlaying={isPlaying}
             />
 
             <ResultPanel
@@ -385,21 +393,21 @@ function WorkspaceContent({
               activeState={activeState}
               activeRule={activeRule}
               transitionFromState={transitionFromState}
+              isPlaying={isPlaying}
             />
 
             <StackView
               frameIndex={currentFrame?.frameIndex ?? 0}
               stack={currentFrame?.stack ?? INITIAL_STACK}
               event={currentFrame?.event ?? null}
+              hadPriorSearchPops={hadPriorSearchPops}
             />
 
-            <div className="max-h-[28rem] overflow-y-auto rounded-lg">
-              <TransitionTrace
-                events={events}
-                selectedFrameIndex={currentFrame?.frameIndex ?? 0}
-                onSeekFrame={onSeekFrame}
-              />
-            </div>
+            <TransitionTrace
+              events={events}
+              selectedFrameIndex={currentFrame?.frameIndex ?? 0}
+              onSeekFrame={onSeekFrame}
+            />
           </div>
         </div>
 
@@ -415,7 +423,7 @@ function WorkspaceContent({
         ) : null}
 
         <div id="formal-rules-section" tabIndex={-1}>
-          <FormalRules activeRule={activeRule} />
+          <FormalRules activeRule={activeRule} isPlaying={isPlaying} />
         </div>
 
         <section

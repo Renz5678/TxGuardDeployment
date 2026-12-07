@@ -508,4 +508,24 @@ describe('StateDiagram', () => {
       'Current state: qRB(c). Active rule: R6.',
     );
   });
+
+  it('mutes its active summary live region during playback', () => {
+    const { rerender } = render(
+      <StateDiagram activeState={{ kind: 'NORMAL' }} activeRule="R1" />,
+    );
+
+    const summaryContainer = screen
+      .getByTestId('active-state-summary')
+      .closest('[aria-live]');
+    expect(summaryContainer).toHaveAttribute('aria-live', 'polite');
+
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        isPlaying
+      />,
+    );
+    expect(summaryContainer).toHaveAttribute('aria-live', 'off');
+  });
 });

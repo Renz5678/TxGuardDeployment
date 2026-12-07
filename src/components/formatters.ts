@@ -70,3 +70,24 @@ export function extractRejectionTargetId(
 
   return lastEvent.beforeState.id;
 }
+
+export function hasPriorSearchPopsForEvent(
+  events: readonly TransitionEvent[],
+  event: TransitionEvent,
+): boolean {
+  if (event.rule !== 'R12' && event.rule !== 'R13') {
+    return false;
+  }
+  for (const prior of events) {
+    if (prior.step >= event.step) {
+      continue;
+    }
+    if (
+      prior.triggeringLine === event.triggeringLine &&
+      (prior.rule === 'R9' || prior.rule === 'R11')
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
