@@ -132,3 +132,13 @@ Updated on 25 November 2026 (balanced revision). APPROVED means the user explici
 - Recommendation. Adopt the Hydrogen-safe 3-task-per-dev split, per-task dependency gates, and run-once Docker + Git setup.
 - Status. APPROVED (revised 25 November 2026).
 - Approval reference. On 25 November 2026 (`Q10`, `Q10a`, `Q14`, `Q15`), the user approved the run-once setup with `.txguard-setup-done`, the Hydrogen-only rebalance for Dev D (Bea), and per-task dependency gates.
+
+## D14 - Optional Supabase PostgreSQL live transaction guard demo
+
+- Question. How should TxGuard Studio demonstrate real-world PostgreSQL transaction guarding on Supabase without breaking the `v1.0.1` offline static release or formal engine purity?
+- Options. Modify the core `v1.0.1` workspace to depend on Supabase directly, or build an opt-in Node `22` (`node:http` + `pg`) pre-execution transaction guard and Live Ledger panel on a separate `feature/supabase-demo` branch gated by `VITE_ENABLE_LIVE_LEDGER=true`.
+- Advantages and disadvantages. Keeping the live database demo opt-in on `feature/supabase-demo` preserves the `v1.0.1` offline zero-network release on `dev` and `main`, keeps `src/engine/` 100% pure TypeScript shared by client and server, prevents SQL injection via allowlisted parameterized `TRANSFER(from, to, amount)` actions, and avoids Express/Fastify framework bloat under Ponytail Ultra. It requires a server-side `.env` with a Supabase Session Pooler URI (port `5432`) and synthetic PostgreSQL savepoints for nested `BEGIN`/`COMMIT`.
+- Consequences and dependencies. Adds `.env.example`, `docs/SUPABASE_PLAN.md`, `docs/SUPABASE_GUIDE.md`, `supabase/schema.sql`, `server/*`, opt-in frontend ledger modules (`src/data/ledgerExamples.ts`, `src/services/ledgerApi.ts`, `src/stores/ledgerStore.ts`, `src/components/ledger/LiveLedgerPanel.tsx`), and mocked E2E coverage (`e2e/live-ledger.spec.ts`) across six gated phases (`S01`–`S06`). Default builds with `VITE_ENABLE_LIVE_LEDGER` unset continue to make `0` external network requests.
+- Recommendation. Build the opt-in Node `22` `node:http` + `pg` live transaction guard on `feature/supabase-demo` gated by `VITE_ENABLE_LIVE_LEDGER=true`.
+- Status. APPROVED (7 December 2026 — `feature/supabase-demo` branch).
+- Approval reference. On 7 December 2026, the user explicitly approved all four `D14` choices: separate branch `feature/supabase-demo` from `origin/dev`, opt-in `VITE_ENABLE_LIVE_LEDGER=true` panel, Node `22` built-in `node:http` + `pg` backend, and dedicated plan/guide documentation (`docs/SUPABASE_PLAN.md` and `docs/SUPABASE_GUIDE.md`).

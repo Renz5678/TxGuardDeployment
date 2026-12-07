@@ -18,6 +18,8 @@ TxGuard Studio lets a learner enter abstract transaction commands and inspect a 
 | [WORKFLOW.md](WORKFLOW.md) | Check model routing (`Neon`/`Hydrogen`), coding skills, and PR commit rules. |
 | [GLOSSARY.md](GLOSSARY.md) | Check exact domain term definitions. |
 | [DEBUGGING.md](DEBUGGING.md) | Diagnose a defect or review anticipated risks. |
+| [SUPABASE_PLAN.md](SUPABASE_PLAN.md) | Follow phases (`S01`–`S06`) and verification gates for the optional Supabase demo (`D14`). |
+| [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) | Set up, run, and troubleshoot the optional Supabase PostgreSQL live transaction guard (`D14`). |
 
 The live checkpoint is in [TRACKER.md](../brain/TRACKER.md). The current active focus checklist is in [PHASE.md](../brain/PHASE.md). This directory, [FOR-DEVS.md](../FOR-DEVS.md), and planned root `README.md` form the single documentation set.
 

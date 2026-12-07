@@ -198,3 +198,16 @@ Connects the editor, examples, result panel, playback controls, stack view, tran
 | `e2e/playback.spec.ts`, `e2e/offline-accessibility.spec.ts`, `docs/USER_GUIDE.md`, `README.md` | `T11b` (Joe) | Playback/cap/offline Monaco/accessibility E2E specs and user instructions. |
 | `e2e/valid-sequence.spec.ts`, `e2e/rejected-sequence.spec.ts`, `docs/PRESENTATION_NOTES.md` | `T11a` (Renz) | `G08`/`G15` and `G06`/`G12` E2E specs plus classroom demo notes. |
 | `.github/workflows/ci.yml` | `T11b` (Joe) | Optional GitHub CI running `npm ci`, type check, lint, format check, Vitest, build, and Playwright E2E. |
+
+## Optional Supabase live transaction guard extension (`feature/supabase-demo`, `D14`)
+
+Planned and delivered incrementally across Phases `S01`–`S06` in [SUPABASE_PLAN.md](SUPABASE_PLAN.md). `src/engine/` remains 100% pure TypeScript with zero database or network imports.
+
+| File | Phase | Responsibility |
+|---|---|---|
+| `.env.example`, `docs/SUPABASE_PLAN.md`, `docs/SUPABASE_GUIDE.md` | `S01` | Server-only environment template (`DATABASE_URL`), 6-phase plan, and Supabase setup guide. |
+| `server/types.ts`, `server/ledgerScript.ts`, `server/sqlTranslator.ts` (+ `.test.ts`) | `S02` | Pure allowlisted script parsing, control-flow projection to `src/engine/`, and nested-savepoint SQL translation. |
+| `supabase/schema.sql`, `server/dbExecutor.ts` (+ `.test.ts`) | `S03` | `demo_accounts` PostgreSQL schema and single-`PoolClient` transactional executor with guaranteed rollback/release. |
+| `server/index.ts` (+ `.test.ts`) | `S04` | Minimal Node `22` `node:http` API server (`/api/ledger/*`) with strict `64 KB` body cap and DPDA `422` guard. |
+| `src/data/ledgerExamples.ts`, `src/services/ledgerApi.ts`, `src/stores/ledgerStore.ts`, `src/components/ledger/LiveLedgerPanel.tsx` (+ `.test.ts(x)`) | `S05` | Opt-in Live Ledger UI panel enabled only when `VITE_ENABLE_LIVE_LEDGER=true` (default offline build stays unchanged). |
+| `e2e/live-ledger.spec.ts` | `S06` | Offline-safe Playwright E2E spec mocking `/api/ledger/**` via `page.route`. |
