@@ -45,7 +45,7 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
 1. Copy `.env.example` to `.env` at the repository root.
 2. Replace `DATABASE_URL` in `.env` with your Supabase **Session Pooler** URI (port `5432`).
 3. Keep `LEDGER_API_PORT=4000`.
-4. Set `VITE_ENABLE_LIVE_LEDGER=true` only when you want the Live Ledger panel active during local dev.
+4. Keep `VITE_ENABLE_LIVE_LEDGER=false` in `.env` so default `npm run build` bundles remain 100% offline. Pass `VITE_ENABLE_LIVE_LEDGER=true` in the shell when starting `npm run dev` for the Live Ledger panel.
 
 ### Security rules
 

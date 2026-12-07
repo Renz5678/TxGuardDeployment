@@ -264,7 +264,7 @@ function WorkspaceContent({
             {LIVE_LEDGER_ENABLED ? (
               <a
                 href="#live-ledger-section"
-                className="rounded px-1.5 py-1 hover:text-slate-950"
+                className="tx-nav-link rounded px-1.5 py-1 hover:text-slate-950"
               >
                 Live Ledger
               </a>

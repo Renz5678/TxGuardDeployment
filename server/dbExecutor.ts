@@ -16,6 +16,7 @@ export type AccountRow = {
 
 export type QueryResultLike = {
   readonly rows: readonly Record<string, unknown>[];
+  readonly rowCount?: number | null;
 };
 
 export type PoolClientLike = {
@@ -65,19 +66,32 @@ VALUES ('Alice', 1000), ('Bob', 500), ('Carol', 250)
 ON CONFLICT (name) DO UPDATE
 SET balance = EXCLUDED.balance`;
 
+const PG_URI_SECRET_PATTERN = /(postgres(?:ql)?:\/\/[^:\s/@]+:)[^@\s/]+@/gi;
+
+export function redactDatabaseCredentials(text: string): string {
+  return text.replace(PG_URI_SECRET_PATTERN, '$1***@');
+}
+
 export function shouldUseSsl(databaseUrl: string): boolean {
-  if (/sslmode=disable/i.test(databaseUrl)) {
-    return false;
-  }
   try {
-    const host = new URL(databaseUrl).hostname.toLowerCase();
+    const parsed = new URL(databaseUrl);
+    if (parsed.searchParams.get('sslmode')?.toLowerCase() === 'disable') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
     return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
   } catch {
+    if (/sslmode=disable/i.test(databaseUrl)) {
+      return false;
+    }
     return !/(localhost|127\.0\.0\.1)/i.test(databaseUrl);
   }
 }
 
 export function resolvePoolConfig(databaseUrl: string): PoolConfig {
+  let connectionString = databaseUrl;
+  let strictSslMode = false;
+
   try {
     const parsed = new URL(databaseUrl);
     if (
@@ -88,6 +102,17 @@ export function resolvePoolConfig(databaseUrl: string): PoolConfig {
         'Supabase Transaction Pooler (port 6543) does not support multi-statement BEGIN/SAVEPOINT transactions. Use the Session Pooler URI on port 5432.',
       );
     }
+    const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
+    if (sslMode === 'verify-full' || sslMode === 'verify-ca') {
+      strictSslMode = true;
+    } else if (
+      sslMode === 'require' &&
+      !parsed.searchParams.has('uselibpqcompat')
+    ) {
+      // Prevent pg v8 from treating sslmode=require as verify-full and clobbering ssl options.
+      parsed.searchParams.set('uselibpqcompat', 'true');
+      connectionString = parsed.toString();
+    }
   } catch (error) {
     if (error instanceof Error && error.message.includes('6543')) {
       throw error;
@@ -95,12 +120,15 @@ export function resolvePoolConfig(databaseUrl: string): PoolConfig {
   }
 
   return {
-    connectionString: databaseUrl,
+    connectionString,
     max: 5,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
     query_timeout: 5_000,
-    ssl: shouldUseSsl(databaseUrl) ? { rejectUnauthorized: false } : undefined,
+    ssl:
+      !strictSslMode && shouldUseSsl(connectionString)
+        ? { rejectUnauthorized: false }
+        : undefined,
   };
 }
 
@@ -133,14 +161,18 @@ function extractPgCode(error: unknown): string | null {
 }
 
 function extractErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  const raw = error instanceof Error ? error.message : String(error);
+  return redactDatabaseCredentials(raw);
 }
 
 export function createPgPool(databaseUrl: string): PoolLike {
   const pool = new Pool(resolvePoolConfig(databaseUrl));
   // Prevent unhandled EventEmitter crashes when a remote pooler closes an idle socket.
   pool.on('error', (error: Error) => {
-    console.error('PostgreSQL pool idle client error:', error.message);
+    console.error(
+      'PostgreSQL pool idle client error:',
+      redactDatabaseCredentials(error.message),
+    );
   });
 
   return {
@@ -227,10 +259,18 @@ export async function executeGuardedPlan(
   try {
     for (const statement of statements) {
       currentStatement = statement;
-      await client.query(
+      const queryResult = await client.query(
         statement.sql,
         statement.params.length > 0 ? [...statement.params] : undefined,
       );
+      if (
+        statement.sql.startsWith('UPDATE demo_accounts') &&
+        queryResult.rowCount === 0
+      ) {
+        throw new Error(
+          `Account row not found for ${statement.label}. Run supabase/schema.sql or Reset Demo Accounts.`,
+        );
+      }
       executedSql.push({
         line: statement.line,
         label: statement.label,

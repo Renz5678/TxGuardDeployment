@@ -30,6 +30,10 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run preview -- --port ${PREVIEW_PORT} --strictPort`,
     url: `http://127.0.0.1:${PREVIEW_PORT}`,
+    // Pin flag explicitly so a developer's local .env never leaks into offline E2E runs.
+    env: {
+      VITE_ENABLE_LIVE_LEDGER: LIVE_LEDGER_E2E ? 'true' : 'false',
+    },
     reuseExistingServer: !process.env.CI && !LIVE_LEDGER_E2E,
     timeout: 120_000,
   },

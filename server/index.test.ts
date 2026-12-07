@@ -211,6 +211,7 @@ describe('ledger HTTP server', () => {
     const body = (await accounts.json()) as { error: string };
     expect(body.error).toBe('Internal database or server error.');
     expect(body.error).not.toContain('secret-pass');
+    expect(consoleSpy.mock.calls.flat().join(' ')).not.toContain('secret-pass');
     consoleSpy.mockRestore();
   });
 

@@ -38,6 +38,7 @@ export default defineConfig([
             'node:http',
           ],
           patterns: [
+            'node:*',
             '../components/**',
             '../stores/**',
             '../app/**',

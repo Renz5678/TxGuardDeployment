@@ -9,9 +9,6 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
-.env
-.env.*
-!.env.example
 *.local
 *.log
 npm-debug.log*

@@ -13,6 +13,7 @@ import {
   createPgPool,
   executeGuardedPlan,
   getAccounts,
+  redactDatabaseCredentials,
   resetAccounts,
 } from './dbExecutor.ts';
 import type { PoolLike } from './dbExecutor.ts';
@@ -201,7 +202,10 @@ export function createLedgerServer(options: LedgerServerOptions = {}): Server {
         return;
       }
       const detail = error instanceof Error ? error.message : String(error);
-      console.error('Ledger API unexpected error:', detail);
+      console.error(
+        'Ledger API unexpected error:',
+        redactDatabaseCredentials(detail),
+      );
       sendJson(res, 500, { error: 'Internal database or server error.' });
     }
   });
@@ -228,7 +232,7 @@ if (isEntrypoint) {
     Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
       ? parsedPort
       : 4000;
-  const host = process.env['LEDGER_API_HOST'] ?? '127.0.0.1';
+  const host = process.env['LEDGER_API_HOST']?.trim() || '127.0.0.1';
   const databaseUrl = process.env['DATABASE_URL'] ?? '';
   const pool = databaseUrl.trim().length > 0 ? createPgPool(databaseUrl) : null;
   const server = createLedgerServer({ pool });

@@ -252,7 +252,7 @@ export function LiveLedgerPanel({
             type="button"
             disabled={isBusy || healthStatus === 'CHECKING'}
             onClick={() => void refreshStatus()}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+            className="tx-btn rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
           >
             Refresh
           </button>
@@ -285,7 +285,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => loadPreset(pickedPreset)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
             >
               Load preset
             </button>
@@ -328,7 +328,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => void execute()}
-              className="rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
+              className="tx-btn rounded-md bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50"
             >
               {isBusy ? 'Running...' : 'Execute via TxGuard'}
             </button>
@@ -336,7 +336,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={handleSync}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
             >
               Sync control lines to DPDA Studio
             </button>
@@ -344,7 +344,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => void resetAccounts()}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 disabled:opacity-50"
+              className="tx-btn rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
             >
               Reset Demo Accounts
             </button>

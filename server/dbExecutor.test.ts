@@ -4,6 +4,7 @@ import {
   createPgPool,
   executeGuardedPlan,
   getAccounts,
+  redactDatabaseCredentials,
   resetAccounts,
   resolvePoolConfig,
   shouldUseSsl,
@@ -35,6 +36,7 @@ function createFakePool(
     ) => Error | null;
     readonly failRollback?: boolean;
     readonly rows?: readonly Record<string, unknown>[];
+    readonly updateRowCount?: number;
   } = {},
 ) {
   const queries: RecordedQuery[] = [];
@@ -56,6 +58,12 @@ function createFakePool(
       }
       if (sql.startsWith('SELECT name, balance')) {
         return { rows: options.rows ?? SEED_ROWS };
+      }
+      if (
+        sql.startsWith('UPDATE demo_accounts') &&
+        options.updateRowCount !== undefined
+      ) {
+        return { rows: [], rowCount: options.updateRowCount };
       }
       return { rows: [] };
     },
@@ -80,6 +88,12 @@ function createFakePool(
       }
       if (sql.startsWith('SELECT name, balance')) {
         return { rows: options.rows ?? SEED_ROWS };
+      }
+      if (
+        sql.startsWith('UPDATE demo_accounts') &&
+        options.updateRowCount !== undefined
+      ) {
+        return { rows: [], rowCount: options.updateRowCount };
       }
       return { rows: [] };
     },
@@ -114,23 +128,49 @@ describe('dbExecutor pool configuration', () => {
     ).toBe(true);
     expect(
       shouldUseSsl(
+        'postgresql://postgres.ref:sslmode=disable@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+      ),
+    ).toBe(true);
+    expect(
+      shouldUseSsl(
         'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=disable',
       ),
     ).toBe(false);
   });
 
-  it('builds PoolConfig with 5s query_timeout and rejects Supabase Transaction Pooler port 6543', () => {
+  it('builds PoolConfig with 5s query_timeout, preserves sslmode=require compatibility and verify-full, and rejects port 6543', () => {
     const config = resolvePoolConfig(
       'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
     );
     expect(config.query_timeout).toBe(5_000);
     expect(config.ssl).toEqual({ rejectUnauthorized: false });
 
+    const requireConfig = resolvePoolConfig(
+      'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require',
+    );
+    expect(requireConfig.connectionString).toContain('uselibpqcompat=true');
+    expect(requireConfig.ssl).toEqual({ rejectUnauthorized: false });
+
+    const strictConfig = resolvePoolConfig(
+      'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=verify-full',
+    );
+    expect(strictConfig.ssl).toBeUndefined();
+
     expect(() =>
       resolvePoolConfig(
         'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres',
       ),
     ).toThrow(/port 6543.*port 5432/i);
+  });
+
+  it('redacts PostgreSQL URI passwords in credentials helper and runtime errors', () => {
+    expect(
+      redactDatabaseCredentials(
+        'connect failed for postgresql://postgres.ref:super-secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+      ),
+    ).toBe(
+      'connect failed for postgresql://postgres.ref:***@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+    );
   });
 
   it('creates and cleanly ends a real pg Pool wrapper', async () => {
@@ -470,5 +510,46 @@ describe('dbExecutor', () => {
       /socket closed after reset commit/,
     );
     expect(resetPostCommitFail.releaseArgs).toEqual([true]);
+  });
+
+  it('rolls back and fails cleanly when an UPDATE matches 0 rows and redacts connection URIs in DB errors', async () => {
+    const script = ['BEGIN', 'TRANSFER(Alice, Bob, 50)', 'COMMIT'].join('\n');
+    const evaluated = evaluateLedgerScript(script);
+    if (evaluated.status !== 'ALLOWED') {
+      throw new Error(`Expected ALLOWED script, got ${evaluated.status}`);
+    }
+
+    const missingRowFake = createFakePool({ updateRowCount: 0 });
+    const missingRowResult = await executeGuardedPlan(
+      missingRowFake.pool,
+      translateStepsToSql(evaluated.steps),
+    );
+    expect(missingRowResult.status).toBe('DB_RUNTIME_ERROR');
+    if (missingRowResult.status !== 'DB_RUNTIME_ERROR') {
+      return;
+    }
+    expect(missingRowResult.rolledBack).toBe(true);
+    expect(missingRowResult.message).toContain('Account row not found');
+    expect(missingRowResult.failedStatement?.label).toBe('Debit Alice (-50)');
+    expect(missingRowFake.queries.map((q) => q.sql)).toContain('ROLLBACK');
+
+    const uriLeakFake = createFakePool({
+      failOnSql: (sql) =>
+        sql.includes('balance = balance - $1')
+          ? new Error(
+              'connection lost on postgresql://postgres:topsecret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+            )
+          : null,
+    });
+    const uriLeakResult = await executeGuardedPlan(
+      uriLeakFake.pool,
+      translateStepsToSql(evaluated.steps),
+    );
+    expect(uriLeakResult.status).toBe('DB_RUNTIME_ERROR');
+    if (uriLeakResult.status !== 'DB_RUNTIME_ERROR') {
+      return;
+    }
+    expect(uriLeakResult.message).not.toContain('topsecret');
+    expect(uriLeakResult.message).toContain('postgresql://postgres:***@');
   });
 });
