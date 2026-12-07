@@ -7,7 +7,7 @@ Use this script to deliver the five-part classroom demonstration for **COSC 302 
 ## Pre-demo setup checklist
 
 1. Verify the classroom machine runs the released `main` branch after the `M2` release gate passes (see [USER_GUIDE.md](USER_GUIDE.md) and [README.md](../README.md)).
-2. Start the offline static preview with Docker (`docker compose stop app` then `docker compose run --rm -p 4173:4173 app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
+2. Start the offline static preview with Docker (`docker compose stop app`, `docker compose run --rm app npm run build`, then `docker compose run --rm -p 4173:4173 app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
 3. Confirm the app loads locally with zero external network calls (local `Monaco` workers, inline `<svg>` diagram, and local styles).
 4. Confirm you can step with `Next transition`, `Next statement`, `Previous`, `Reset`, and `Play` / `Pause`, and that clicking any trace row seeks both the stack and the state diagram to the same playback frame.
 5. Verify the `D09` instructor reconciliation status in [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal) before making any academic conformance claim.
@@ -65,7 +65,7 @@ Step through with **Next transition** to show that one statement (`ROLLBACK(a)` 
 | `8` | `5` | `ε` | `R10` | `q₀` | `[Z₀, B]` | Epsilon move finds `S(a)`, **pops** `S(a)`, and returns to `q₀`. |
 | `9` | `6` | `COMMIT` | `R3` | `q₀` | `[Z₀]` | Top is `B`, so `COMMIT` pops `B`. Stack returns to `[Z₀]`. |
 
-Optional button demo: click **Reset**, then click **Next statement** to show that line `4` jumps directly across `R6 → R9 → R8` to Frame `6`, grouping by physical line `4`.
+Optional button demo: click **Reset**, click **Next statement** three times to reach Frame `3`, then click **Next statement** once more to show that line `4` jumps directly across `R6 → R9 → R8` to Frame `6`, grouping by physical line `4`.
 
 ### Part 3 — Strict commit restriction (`G06`, ~1.5 minutes)
 
