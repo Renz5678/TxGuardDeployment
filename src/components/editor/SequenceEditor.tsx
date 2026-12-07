@@ -125,6 +125,8 @@ export function SequenceEditor({
   const modelRef = useRef<Monaco.editor.ITextModel | null>(null);
   const decorationsRef =
     useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
+  const hasActiveMarkersRef = useRef(false);
+  const hasActiveDecorationsRef = useRef(false);
   const isSyncingModelRef = useRef(false);
   const onChangeSourceRef = useRef(onChangeSource);
   const onValidateRef = useRef(onValidate);
@@ -219,6 +221,8 @@ export function SequenceEditor({
       editor?.dispose();
       model?.dispose();
       decorationsRef.current = null;
+      hasActiveMarkersRef.current = false;
+      hasActiveDecorationsRef.current = false;
       editorRef.current = null;
       modelRef.current = null;
       monacoRef.current = null;
@@ -247,6 +251,16 @@ export function SequenceEditor({
       !monacoReady ||
       monacoModule === null ||
       model === null
+    ) {
+      return;
+    }
+
+    if (
+      activeLine === null &&
+      diagnostics.length === 0 &&
+      rejection === null &&
+      !hasActiveMarkersRef.current &&
+      !hasActiveDecorationsRef.current
     ) {
       return;
     }
@@ -282,16 +296,19 @@ export function SequenceEditor({
       });
     }
 
-    monacoModule.editor.setModelMarkers(model, TXGUARD_LANGUAGE_ID, markers);
+    if (markers.length > 0 || hasActiveMarkersRef.current) {
+      monacoModule.editor.setModelMarkers(model, TXGUARD_LANGUAGE_ID, markers);
+      hasActiveMarkersRef.current = markers.length > 0;
 
-    if (markers.length === 0) {
-      const editor = editorRef.current;
-      if (editor !== null && typeof editor.getContribution === 'function') {
-        const markerController =
-          editor.getContribution<MarkerControllerContribution>(
-            'editor.contrib.markerController',
-          );
-        markerController?.close?.(false);
+      if (markers.length === 0) {
+        const editor = editorRef.current;
+        if (editor !== null && typeof editor.getContribution === 'function') {
+          const markerController =
+            editor.getContribution<MarkerControllerContribution>(
+              'editor.contrib.markerController',
+            );
+          markerController?.close?.(false);
+        }
       }
     }
 
@@ -330,7 +347,10 @@ export function SequenceEditor({
           },
         });
       }
-      decorations.set(nextDecorations);
+      if (nextDecorations.length > 0 || hasActiveDecorationsRef.current) {
+        decorations.set(nextDecorations);
+        hasActiveDecorationsRef.current = nextDecorations.length > 0;
+      }
     }
   }, [
     activeLine,

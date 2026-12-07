@@ -704,4 +704,91 @@ describe('StateDiagram', () => {
     expect(fromToSpy).not.toHaveBeenCalled();
     expect(toSpy).not.toHaveBeenCalled();
   });
+
+  it('moves the traveling token along CUBIC, QUADRATIC, and LINE edges and hides it on completion', () => {
+    const tweens: gsap.core.Tween[] = [];
+    const originalTo = gsap.to.bind(gsap);
+    vi.spyOn(gsap, 'to').mockImplementation((targets, vars) => {
+      const tween = originalTo(targets, vars);
+      tweens.push(tween);
+      return tween;
+    });
+
+    // CUBIC edge (q0-self, R1): check fade-in, midpoint, fade-out, and completion cleanup.
+    const { container, rerender, unmount } = render(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        frameIndex={1}
+      />,
+    );
+
+    const token = container.querySelector('[data-motion-token="true"]');
+    const glow = container.querySelector('[data-motion-token-glow="true"]');
+    expect(token).not.toBeNull();
+    expect(glow).not.toBeNull();
+
+    const cubicTween = tweens.at(-1);
+    expect(cubicTween).toBeDefined();
+    cubicTween!.progress(0.06);
+    const fadeInOpacity = Number(token!.getAttribute('opacity'));
+    expect(fadeInOpacity).toBeGreaterThan(0);
+    expect(fadeInOpacity).toBeLessThan(1);
+
+    cubicTween!.progress(0.5);
+    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(151.75, 2);
+    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(161.38, 2);
+    expect(Number(token!.getAttribute('opacity'))).toBe(1);
+    expect(Number(glow!.getAttribute('opacity'))).toBeCloseTo(0.28, 2);
+
+    cubicTween!.progress(0.91);
+    const fadeOutOpacity = Number(token!.getAttribute('opacity'));
+    expect(fadeOutOpacity).toBeGreaterThan(0);
+    expect(fadeOutOpacity).toBeLessThan(1);
+
+    cubicTween!.progress(1);
+    expect(token!.getAttribute('opacity')).toBe('0');
+    expect(glow!.getAttribute('opacity')).toBe('0');
+
+    // QUADRATIC edge (q0-to-qRB, R6): midpoint and completion cleanup.
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'ROLLBACK_SEARCH', id: 'a' }}
+        activeRule="R6"
+        transitionFromState={{ kind: 'NORMAL' }}
+        frameIndex={2}
+      />,
+    );
+    const quadraticTween = tweens.at(-1);
+    expect(quadraticTween).toBeDefined();
+    quadraticTween!.progress(0.5);
+    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(272.75, 2);
+    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(128, 2);
+    expect(Number(token!.getAttribute('opacity'))).toBe(1);
+    quadraticTween!.progress(1);
+    expect(token!.getAttribute('opacity')).toBe('0');
+    expect(glow!.getAttribute('opacity')).toBe('0');
+
+    // LINE edge (qRB-to-qreject, R12): midpoint and completion cleanup.
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'REJECT' }}
+        activeRule="R12"
+        transitionFromState={{ kind: 'ROLLBACK_SEARCH', id: 'a' }}
+        frameIndex={3}
+      />,
+    );
+    const lineTween = tweens.at(-1);
+    expect(lineTween).toBeDefined();
+    lineTween!.progress(0.5);
+    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(592.5, 2);
+    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(193.5, 2);
+    expect(Number(token!.getAttribute('opacity'))).toBe(1);
+    lineTween!.progress(1);
+    expect(token!.getAttribute('opacity')).toBe('0');
+    expect(glow!.getAttribute('opacity')).toBe('0');
+
+    unmount();
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+  });
 });
