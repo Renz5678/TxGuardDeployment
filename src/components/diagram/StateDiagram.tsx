@@ -1169,7 +1169,7 @@ export function StateDiagram({
               className="tx-svg-node-circle"
               cx={STATE_NODE_GEOMETRY.NORMAL.cx}
               cy={STATE_NODE_GEOMETRY.NORMAL.cy}
-              r="48"
+              r="50"
               fill="none"
               stroke={
                 activeState?.kind === 'NORMAL' ? '#daed6d' : q0Colors.stroke
