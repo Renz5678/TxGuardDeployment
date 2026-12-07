@@ -262,6 +262,8 @@ describe('StackView', () => {
 
     const pushStep = getTraceEvent('G08', 2);
     const popStep = getTraceEvent('G08', 5);
+    const retainStep = getTraceEvent('G08', 6);
+    const rejectStep = getTraceEvent('G12', 7);
 
     const { rerender } = render(
       <StackView frameIndex={2} stack={pushStep.afterStack} event={pushStep} />,
@@ -276,8 +278,113 @@ describe('StackView', () => {
     expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
       'Popped S(b) from the stack (R9).',
     );
+
+    rerender(
+      <StackView
+        frameIndex={6}
+        stack={retainStep.afterStack}
+        event={retainStep}
+      />,
+    );
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Retained target S(a) at the top (R8).',
+    );
+
+    rerender(
+      <StackView
+        frameIndex={7}
+        stack={rejectStep.afterStack}
+        event={rejectStep}
+        hadPriorSearchPops
+      />,
+    );
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Rejected at B (R12); partial pops remain removed.',
+    );
+
     expect(contextSpy).not.toHaveBeenCalled();
     expect(fromToSpy).not.toHaveBeenCalled();
+  });
+
+  it('animates RETAIN and REJECT_PRESERVED feedback inside gsap.context() and cleans up on unmount', () => {
+    const createdContexts: gsap.Context[] = [];
+    const originalContext = gsap.context.bind(gsap);
+    const contextSpy = vi
+      .spyOn(gsap, 'context')
+      .mockImplementation((func, scope) => {
+        const ctx = originalContext(func, scope);
+        createdContexts.push(ctx);
+        return ctx;
+      });
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const retainStep = getTraceEvent('G08', 6);
+    const rejectStep = getTraceEvent('G12', 7);
+
+    const { rerender, unmount } = render(
+      <StackView
+        frameIndex={6}
+        stack={retainStep.afterStack}
+        event={retainStep}
+      />,
+    );
+
+    expect(contextSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy).toHaveBeenLastCalledWith(
+      expect.any(HTMLElement),
+      { scale: 1.035 },
+      expect.objectContaining({
+        scale: 1,
+        duration: 0.2,
+        ease: 'power2.out',
+      }),
+    );
+
+    rerender(
+      <StackView
+        frameIndex={7}
+        stack={rejectStep.afterStack}
+        event={rejectStep}
+        hadPriorSearchPops
+      />,
+    );
+
+    expect(createdContexts[0]?.isReverted).toBe(true);
+    expect(contextSpy).toHaveBeenCalledTimes(2);
+    expect(fromToSpy).toHaveBeenCalledTimes(2);
+    expect(fromToSpy).toHaveBeenLastCalledWith(
+      expect.any(HTMLElement),
+      { x: 0 },
+      expect.objectContaining({
+        keyframes: [
+          expect.objectContaining({
+            x: -3,
+            duration: 0.055,
+            ease: 'power2.out',
+          }),
+          expect.objectContaining({
+            x: 3,
+            duration: 0.055,
+            ease: 'power2.out',
+          }),
+          expect.objectContaining({
+            x: -2,
+            duration: 0.055,
+            ease: 'power2.out',
+          }),
+          expect.objectContaining({
+            x: 0,
+            duration: 0.055,
+            ease: 'power2.out',
+          }),
+        ],
+      }),
+    );
+
+    unmount();
+    expect(createdContexts[1]?.isReverted).toBe(true);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
   });
 
   it('guards an empty runtime stack without throwing TypeError', () => {

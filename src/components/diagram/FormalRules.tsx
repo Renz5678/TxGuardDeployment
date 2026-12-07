@@ -150,7 +150,7 @@ const FORMAL_RULES: readonly FormalRuleRow[] = RULE_IDS.map((id) => ({
 
 function getRowClassName(isActive: boolean, isRejection: boolean): string {
   const base =
-    'border-b border-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600';
+    'border-b border-slate-200 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600';
   if (!isActive) {
     return `${base} bg-white text-slate-800 hover:bg-slate-50`;
   }
@@ -246,8 +246,8 @@ export function FormalRules({
                       <span
                         className={
                           rule.isRejection
-                            ? 'ml-1.5 inline-block rounded bg-rose-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-rose-900'
-                            : 'ml-1.5 inline-block rounded bg-blue-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-blue-900'
+                            ? 'tx-badge-enter ml-1.5 inline-block rounded bg-rose-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-rose-900'
+                            : 'tx-badge-enter ml-1.5 inline-block rounded bg-blue-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-blue-900'
                         }
                       >
                         Active

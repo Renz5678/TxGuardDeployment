@@ -1,8 +1,10 @@
 /*
  * Inline SVG textbook DPDA diagram for TxGuard (q0, qRB(x), qRL(x), qreject).
- * Invariant: RuleBadge boxes are placed clear of all state circles, edge paths, and sibling badges.
+ * Invariant: RuleBadge boxes are placed clear of all state circles, edge paths, and sibling badges;
+ * decorative motion layers sit outside data-state-node/data-edge/data-rule groups and animate inside gsap.context().
  */
-import { useId } from 'react';
+import gsap from 'gsap';
+import { useEffect, useId, useRef } from 'react';
 import type {
   AutomatonState,
   RuleId,
@@ -11,6 +13,216 @@ import type {
 import type { StateDiagramProps } from '../../stores/types.ts';
 
 type StateNodeKind = AutomatonState['kind'];
+
+type StateHaloSpec = {
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+  readonly fill: string;
+  readonly stroke: string;
+};
+
+type EdgeGeometry =
+  | {
+      readonly kind: 'LINE';
+      readonly x0: number;
+      readonly y0: number;
+      readonly x1: number;
+      readonly y1: number;
+    }
+  | {
+      readonly kind: 'QUADRATIC';
+      readonly x0: number;
+      readonly y0: number;
+      readonly cx: number;
+      readonly cy: number;
+      readonly x1: number;
+      readonly y1: number;
+    }
+  | {
+      readonly kind: 'CUBIC';
+      readonly x0: number;
+      readonly y0: number;
+      readonly c1x: number;
+      readonly c1y: number;
+      readonly c2x: number;
+      readonly c2y: number;
+      readonly x1: number;
+      readonly y1: number;
+    };
+
+const Q0_SELF_GEOMETRY: EdgeGeometry = {
+  kind: 'CUBIC',
+  x0: 136,
+  y0: 225,
+  c1x: 102,
+  c1y: 142,
+  c2x: 198,
+  c2y: 142,
+  x1: 178,
+  y1: 214,
+};
+
+const Q0_TO_QREJECT_GEOMETRY: EdgeGeometry = {
+  kind: 'LINE',
+  x0: 211,
+  y0: 260,
+  x1: 668,
+  y1: 260,
+};
+
+const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
+  R1: Q0_SELF_GEOMETRY,
+  R2a: Q0_SELF_GEOMETRY,
+  R2b: Q0_TO_QREJECT_GEOMETRY,
+  R3: Q0_SELF_GEOMETRY,
+  R4: Q0_TO_QREJECT_GEOMETRY,
+  R5: Q0_TO_QREJECT_GEOMETRY,
+  R6: {
+    kind: 'QUADRATIC',
+    x0: 186,
+    y0: 220,
+    cx: 238,
+    cy: 88,
+    x1: 429,
+    y1: 116,
+  },
+  R7: {
+    kind: 'QUADRATIC',
+    x0: 186,
+    y0: 300,
+    cx: 238,
+    cy: 432,
+    x1: 429,
+    y1: 404,
+  },
+  R8: {
+    kind: 'QUADRATIC',
+    x0: 440,
+    y0: 160,
+    cx: 355,
+    cy: 232,
+    x1: 208,
+    y1: 246,
+  },
+  R9: {
+    kind: 'CUBIC',
+    x0: 446,
+    y0: 94,
+    c1x: 425,
+    c1y: 34,
+    c2x: 515,
+    c2y: 34,
+    x1: 494,
+    y1: 94,
+  },
+  R10: {
+    kind: 'QUADRATIC',
+    x0: 440,
+    y0: 360,
+    cx: 355,
+    cy: 288,
+    x1: 208,
+    y1: 274,
+  },
+  R11: {
+    kind: 'CUBIC',
+    x0: 446,
+    y0: 426,
+    c1x: 425,
+    c1y: 486,
+    c2x: 515,
+    c2y: 486,
+    x1: 494,
+    y1: 426,
+  },
+  R12: { kind: 'LINE', x0: 509, y0: 148, x1: 676, y1: 239 },
+  R13: { kind: 'LINE', x0: 509, y0: 372, x1: 676, y1: 281 },
+  R14: {
+    kind: 'CUBIC',
+    x0: 754,
+    y0: 238,
+    c1x: 806,
+    c1y: 208,
+    c2x: 806,
+    c2y: 312,
+    x1: 754,
+    y1: 282,
+  },
+};
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function getStateHaloSpec(kind: StateNodeKind): StateHaloSpec {
+  switch (kind) {
+    case 'NORMAL':
+      return { cx: 165, cy: 260, r: 50, fill: '#10b981', stroke: '#10b981' };
+    case 'ROLLBACK_SEARCH':
+      return { cx: 470, cy: 130, r: 48, fill: '#f59e0b', stroke: '#f59e0b' };
+    case 'RELEASE_SEARCH':
+      return { cx: 470, cy: 390, r: 48, fill: '#f59e0b', stroke: '#f59e0b' };
+    case 'REJECT':
+      return { cx: 716, cy: 260, r: 48, fill: '#f43f5e', stroke: '#f43f5e' };
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
+
+function evaluateEdgePoint(
+  geometry: EdgeGeometry,
+  rawT: number,
+): { readonly x: number; readonly y: number } {
+  const t = Math.max(0, Math.min(1, rawT));
+  const u = 1 - t;
+  switch (geometry.kind) {
+    case 'LINE':
+      return {
+        x: geometry.x0 + (geometry.x1 - geometry.x0) * t,
+        y: geometry.y0 + (geometry.y1 - geometry.y0) * t,
+      };
+    case 'QUADRATIC':
+      return {
+        x: u * u * geometry.x0 + 2 * u * t * geometry.cx + t * t * geometry.x1,
+        y: u * u * geometry.y0 + 2 * u * t * geometry.cy + t * t * geometry.y1,
+      };
+    case 'CUBIC':
+      return {
+        x:
+          u * u * u * geometry.x0 +
+          3 * u * u * t * geometry.c1x +
+          3 * u * t * t * geometry.c2x +
+          t * t * t * geometry.x1,
+        y:
+          u * u * u * geometry.y0 +
+          3 * u * u * t * geometry.c1y +
+          3 * u * t * t * geometry.c2y +
+          t * t * t * geometry.y1,
+      };
+    default: {
+      const exhaustive: never = geometry;
+      return exhaustive;
+    }
+  }
+}
+
+function computeTokenOpacity(rawT: number): number {
+  const t = Math.max(0, Math.min(1, rawT));
+  if (t < 0.12) {
+    return t / 0.12;
+  }
+  if (t > 0.82) {
+    return (1 - t) / 0.18;
+  }
+  return 1;
+}
 
 type RuleBadgeProps = {
   readonly rule: RuleId;
@@ -180,6 +392,7 @@ function RuleBadge({
       data-rejection={isRejection ? 'true' : 'false'}
     >
       <rect
+        className="tx-svg-rule-rect"
         x={x}
         y={y}
         width={width}
@@ -190,6 +403,7 @@ function RuleBadge({
         strokeWidth={isActive ? 2 : 1}
       />
       <text
+        className="tx-svg-rule-text"
         x={x + width / 2}
         y={y + 15}
         textAnchor="middle"
@@ -209,8 +423,13 @@ export function StateDiagram({
   activeRule,
   transitionFromState = null,
   isPlaying = false,
+  frameIndex,
 }: StateDiagramProps) {
   const baseId = useId();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const haloRef = useRef<SVGCircleElement | null>(null);
+  const tokenRef = useRef<SVGCircleElement | null>(null);
+  const tokenGlowRef = useRef<SVGCircleElement | null>(null);
   const titleId = `${baseId}-diagram-title`;
   const descId = `${baseId}-diagram-desc`;
   const headingId = `${baseId}-diagram-heading`;
@@ -268,6 +487,98 @@ export function StateDiagram({
   const activeRuleIsRejection =
     activeRule !== null && REJECTION_RULES.has(activeRule);
 
+  const activeStateKind = activeState?.kind ?? null;
+  const activeStateId =
+    activeState !== null && 'id' in activeState ? activeState.id : null;
+  const haloSpec =
+    activeStateKind !== null ? getStateHaloSpec(activeStateKind) : null;
+  const tokenStart =
+    activeRule !== null
+      ? evaluateEdgePoint(RULE_EDGE_GEOMETRY[activeRule], 0)
+      : null;
+  const tokenColor = activeRuleIsRejection ? '#e11d48' : '#2563eb';
+
+  useEffect(() => {
+    if (activeStateKind === null && activeRule === null) {
+      return;
+    }
+    if (prefersReducedMotion()) {
+      return;
+    }
+    const svgEl = svgRef.current;
+    if (!svgEl) {
+      return;
+    }
+
+    const haloEl = haloRef.current;
+    const tokenEl = tokenRef.current;
+    const glowEl = tokenGlowRef.current;
+
+    // Scope GSAP tweens to the diagram SVG so rapid seeks and unmount revert cleanly.
+    const ctx = gsap.context(() => {
+      if (haloEl && activeStateKind !== null) {
+        const spec = getStateHaloSpec(activeStateKind);
+        gsap.fromTo(
+          haloEl,
+          {
+            scale: 0.92,
+            opacity: 0,
+            svgOrigin: `${spec.cx} ${spec.cy}`,
+          },
+          {
+            keyframes: [
+              {
+                scale: 1.03,
+                opacity: 0.55,
+                duration: 0.14,
+                ease: 'power2.out',
+              },
+              {
+                scale: 1,
+                opacity: 0.24,
+                duration: 0.1,
+                ease: 'power2.out',
+              },
+            ],
+            svgOrigin: `${spec.cx} ${spec.cy}`,
+          },
+        );
+      }
+
+      if (tokenEl && glowEl && activeRule !== null) {
+        const edgeGeom = RULE_EDGE_GEOMETRY[activeRule];
+        const progress = { t: 0 };
+        gsap.to(progress, {
+          t: 1,
+          duration: 0.26,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            const point = evaluateEdgePoint(edgeGeom, progress.t);
+            const alpha = computeTokenOpacity(progress.t);
+            const cx = point.x.toFixed(2);
+            const cy = point.y.toFixed(2);
+            tokenEl.setAttribute('cx', cx);
+            tokenEl.setAttribute('cy', cy);
+            tokenEl.setAttribute('opacity', alpha.toFixed(3));
+            glowEl.setAttribute('cx', cx);
+            glowEl.setAttribute('cy', cy);
+            glowEl.setAttribute('opacity', (alpha * 0.28).toFixed(3));
+          },
+          onComplete: () => {
+            tokenEl.setAttribute('opacity', '0');
+            glowEl.setAttribute('opacity', '0');
+          },
+        });
+      }
+    }, svgRef);
+
+    return () => {
+      ctx.revert();
+      tokenEl?.setAttribute('opacity', '0');
+      glowEl?.setAttribute('opacity', '0');
+    };
+  }, [activeStateKind, activeStateId, activeRule, frameIndex]);
+
   return (
     <section
       aria-labelledby={headingId}
@@ -290,13 +601,13 @@ export function StateDiagram({
         >
           <span
             data-testid="active-state-summary"
-            className={`rounded px-2.5 py-1 font-medium ${stateSummary.badgeClass}`}
+            className={`rounded px-2.5 py-1 font-medium transition-colors duration-150 ${stateSummary.badgeClass}`}
           >
             State: {stateSummary.label} ({stateSummary.detail})
           </span>
           <span
             data-testid="active-rule-summary"
-            className={`rounded px-2.5 py-1 font-medium ${
+            className={`rounded px-2.5 py-1 font-medium transition-colors duration-150 ${
               activeRule === null
                 ? 'bg-slate-100 text-slate-800'
                 : activeRuleIsRejection
@@ -316,6 +627,7 @@ export function StateDiagram({
         className="overflow-x-auto rounded border border-slate-200 bg-slate-50/60 p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
       >
         <svg
+          ref={svgRef}
           viewBox="0 0 956 520"
           role="img"
           aria-labelledby={`${titleId} ${descId}`}
@@ -393,6 +705,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R1', 'R2a', 'R3']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 136 225 C 102 142, 198 142, 178 214"
               fill="none"
               stroke={edgeStroke(['R1', 'R2a', 'R3'])}
@@ -431,6 +744,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R6']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 186 220 Q 238 88 429 116"
               fill="none"
               stroke={edgeStroke(['R6'])}
@@ -453,6 +767,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R8']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 440 160 Q 355 232 208 246"
               fill="none"
               stroke={edgeStroke(['R8'])}
@@ -475,6 +790,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R9']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 446 94 C 425 34, 515 34, 494 94"
               fill="none"
               stroke={edgeStroke(['R9'])}
@@ -497,6 +813,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R7']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 186 300 Q 238 432 429 404"
               fill="none"
               stroke={edgeStroke(['R7'])}
@@ -519,6 +836,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R10']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 440 360 Q 355 288 208 274"
               fill="none"
               stroke={edgeStroke(['R10'])}
@@ -541,6 +859,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R11']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 446 426 C 425 486, 515 486, 494 426"
               fill="none"
               stroke={edgeStroke(['R11'])}
@@ -563,6 +882,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R2b', 'R4', 'R5']) ? 'true' : 'false'}
           >
             <line
+              className="tx-svg-edge"
               x1="211"
               y1="260"
               x2="668"
@@ -606,6 +926,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R12']) ? 'true' : 'false'}
           >
             <line
+              className="tx-svg-edge"
               x1="509"
               y1="148"
               x2="676"
@@ -631,6 +952,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R13']) ? 'true' : 'false'}
           >
             <line
+              className="tx-svg-edge"
               x1="509"
               y1="372"
               x2="676"
@@ -656,6 +978,7 @@ export function StateDiagram({
             data-active={isEdgeActive(['R14']) ? 'true' : 'false'}
           >
             <path
+              className="tx-svg-edge"
               d="M 754 238 C 806 208, 806 312, 754 282"
               fill="none"
               stroke={edgeStroke(['R14'], true)}
@@ -673,6 +996,24 @@ export function StateDiagram({
             />
           </g>
 
+          {/* Decorative active state halo ring behind state nodes */}
+          <g data-diagram-motion-back="true" aria-hidden="true">
+            {haloSpec ? (
+              <circle
+                ref={haloRef}
+                data-motion-halo="true"
+                cx={haloSpec.cx}
+                cy={haloSpec.cy}
+                r={haloSpec.r}
+                fill={haloSpec.fill}
+                fillOpacity={0.32}
+                stroke={haloSpec.stroke}
+                strokeWidth={2}
+                opacity={0.24}
+              />
+            ) : null}
+          </g>
+
           {/* Node: q₀ (accepting double circle) */}
           <g
             data-state-node="NORMAL"
@@ -680,6 +1021,7 @@ export function StateDiagram({
             data-active={activeState?.kind === 'NORMAL' ? 'true' : 'false'}
           >
             <circle
+              className="tx-svg-node-circle"
               cx="165"
               cy="260"
               r="44"
@@ -688,6 +1030,7 @@ export function StateDiagram({
               strokeWidth={q0Colors.strokeWidth}
             />
             <circle
+              className="tx-svg-node-circle"
               cx="165"
               cy="260"
               r="37"
@@ -696,6 +1039,7 @@ export function StateDiagram({
               strokeWidth={1.75}
             />
             <text
+              className="tx-svg-node-text"
               x="165"
               y="256"
               textAnchor="middle"
@@ -707,6 +1051,7 @@ export function StateDiagram({
               q₀
             </text>
             <text
+              className="tx-svg-node-text"
               x="165"
               y="274"
               textAnchor="middle"
@@ -727,6 +1072,7 @@ export function StateDiagram({
             }
           >
             <circle
+              className="tx-svg-node-circle"
               cx="470"
               cy="130"
               r="42"
@@ -735,6 +1081,7 @@ export function StateDiagram({
               strokeWidth={qRbColors.strokeWidth}
             />
             <text
+              className="tx-svg-node-text"
               x="470"
               y="126"
               textAnchor="middle"
@@ -746,6 +1093,7 @@ export function StateDiagram({
               {`qRB(${rbTarget})`}
             </text>
             <text
+              className="tx-svg-node-text"
               x="470"
               y="144"
               textAnchor="middle"
@@ -766,6 +1114,7 @@ export function StateDiagram({
             }
           >
             <circle
+              className="tx-svg-node-circle"
               cx="470"
               cy="390"
               r="42"
@@ -774,6 +1123,7 @@ export function StateDiagram({
               strokeWidth={qRlColors.strokeWidth}
             />
             <text
+              className="tx-svg-node-text"
               x="470"
               y="386"
               textAnchor="middle"
@@ -785,6 +1135,7 @@ export function StateDiagram({
               {`qRL(${rlTarget})`}
             </text>
             <text
+              className="tx-svg-node-text"
               x="470"
               y="404"
               textAnchor="middle"
@@ -803,6 +1154,7 @@ export function StateDiagram({
             data-active={activeState?.kind === 'REJECT' ? 'true' : 'false'}
           >
             <circle
+              className="tx-svg-node-circle"
               cx="716"
               cy="260"
               r="42"
@@ -811,6 +1163,7 @@ export function StateDiagram({
               strokeWidth={qRejectColors.strokeWidth}
             />
             <text
+              className="tx-svg-node-text"
               x="716"
               y="256"
               textAnchor="middle"
@@ -822,6 +1175,7 @@ export function StateDiagram({
               qreject
             </text>
             <text
+              className="tx-svg-node-text"
               x="716"
               y="274"
               textAnchor="middle"
@@ -831,6 +1185,32 @@ export function StateDiagram({
             >
               Trap / Reject
             </text>
+          </g>
+
+          {/* Decorative traveling edge token in front of state nodes */}
+          <g data-diagram-motion-front="true" aria-hidden="true">
+            {activeRule !== null && tokenStart !== null ? (
+              <>
+                <circle
+                  ref={tokenGlowRef}
+                  data-motion-token-glow="true"
+                  cx={tokenStart.x}
+                  cy={tokenStart.y}
+                  r={9}
+                  fill={tokenColor}
+                  opacity={0}
+                />
+                <circle
+                  ref={tokenRef}
+                  data-motion-token="true"
+                  cx={tokenStart.x}
+                  cy={tokenStart.y}
+                  r={5}
+                  fill={tokenColor}
+                  opacity={0}
+                />
+              </>
+            ) : null}
           </g>
         </svg>
       </div>
