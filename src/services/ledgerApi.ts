@@ -4,7 +4,6 @@
  * make zero network requests.
  */
 import { isAccountName, type AccountName } from '../../server/types.ts';
-import type { RejectionRuleId } from '../engine/index.ts';
 
 export type LedgerAccount = {
   readonly name: AccountName;
@@ -45,8 +44,6 @@ export type LedgerExecuteResult =
       readonly reason: LedgerBlockedReason;
       readonly message: string;
       readonly controlSource: string;
-      readonly rejectionRule?: RejectionRuleId;
-      readonly rejectionLine?: number;
     }
   | {
       readonly status: 'DB_RUNTIME_ERROR';
@@ -224,6 +221,13 @@ export function createLedgerApi(options?: {
               `Failed to load accounts (HTTP ${res.status}).`,
           };
         }
+        if (body === null || !Array.isArray(body['accounts'])) {
+          return {
+            ok: false,
+            status: res.status,
+            error: 'Invalid JSON response from /api/ledger/accounts.',
+          };
+        }
         return { ok: true, accounts: extractAccounts(body) };
       } catch {
         return {
@@ -239,7 +243,10 @@ export function createLedgerApi(options?: {
         return { ok: false, status: 0, error: disabledError };
       }
       try {
-        const res = await fetchFn('/api/ledger/reset', { method: 'POST' });
+        const res = await fetchFn('/api/ledger/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        });
         const body = asRecord(await parseJsonSafe(res));
         if (!res.ok) {
           return {
@@ -248,6 +255,13 @@ export function createLedgerApi(options?: {
             error:
               extractString(body, 'error') ??
               `Failed to reset accounts (HTTP ${res.status}).`,
+          };
+        }
+        if (body === null || !Array.isArray(body['accounts'])) {
+          return {
+            ok: false,
+            status: res.status,
+            error: 'Invalid JSON response from /api/ledger/reset.',
           };
         }
         return { ok: true, accounts: extractAccounts(body) };
@@ -290,21 +304,6 @@ export function createLedgerApi(options?: {
             rawReason === 'OPEN_SCOPES'
               ? rawReason
               : 'INPUT_ERROR';
-          const validation = asRecord(body['validation']);
-          const rejection = asRecord(validation?.['rejection']);
-          const ruleRaw = extractString(rejection, 'rule');
-          const rejectionRule =
-            ruleRaw === 'R2b' ||
-            ruleRaw === 'R4' ||
-            ruleRaw === 'R5' ||
-            ruleRaw === 'R12' ||
-            ruleRaw === 'R13'
-              ? ruleRaw
-              : undefined;
-          const rejectionLine =
-            typeof rejection?.['line'] === 'number'
-              ? rejection['line']
-              : undefined;
           return {
             status: 'BLOCKED',
             reason,
@@ -312,8 +311,6 @@ export function createLedgerApi(options?: {
               extractString(body, 'message') ??
               'Blocked by TxGuard DPDA pre-execution gate.',
             controlSource: extractString(body, 'controlSource') ?? '',
-            rejectionRule,
-            rejectionLine,
           };
         }
 

@@ -122,6 +122,7 @@ describe('ledger HTTP server', () => {
 
     const reset = await fetch(`${baseUrl}/api/ledger/reset`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
     });
     expect(reset.status).toBe(200);
     expect(mock.getConnectCount()).toBe(1);
@@ -233,6 +234,7 @@ describe('ledger HTTP server', () => {
 
     const reset = await fetch(`${baseUrl}/api/ledger/reset`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
     });
     expect(reset.status).toBe(503);
 
@@ -304,6 +306,63 @@ describe('ledger HTTP server', () => {
       req.end(`${'B'.repeat(30 * 1024)}"}`);
     });
     expect(chunkedStatus).toBe(413);
+  });
+
+  it('rejects cross-origin POST requests (403) and non-JSON Content-Type (415) without touching DB', async () => {
+    const mock = createMockPool();
+    const { server, baseUrl } = await startTestServer(mock.pool);
+    openServers.push(server);
+
+    const crossOriginExec = await fetch(`${baseUrl}/api/ledger/execute`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://evil.example',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ source: 'BEGIN\nCOMMIT' }),
+    });
+    expect(crossOriginExec.status).toBe(403);
+
+    const crossOriginReset = await fetch(`${baseUrl}/api/ledger/reset`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://evil.example',
+        'Content-Type': 'application/json',
+      },
+    });
+    expect(crossOriginReset.status).toBe(403);
+
+    const plainTextExec = await fetch(`${baseUrl}/api/ledger/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ source: 'BEGIN\nCOMMIT' }),
+    });
+    expect(plainTextExec.status).toBe(415);
+
+    const headerlessReset = await fetch(`${baseUrl}/api/ledger/reset`, {
+      method: 'POST',
+    });
+    expect(headerlessReset.status).toBe(415);
+
+    const localOriginReset = await fetch(`${baseUrl}/api/ledger/reset`, {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Content-Type': 'application/json',
+      },
+    });
+    expect(localOriginReset.status).toBe(200);
+    expect(mock.getConnectCount()).toBe(1);
+  });
+
+  it('creates and cleanly closes an owned pg pool from databaseUrl on server.close()', async () => {
+    const server = createLedgerServer({
+      databaseUrl: 'postgresql://postgres:pw@127.0.0.1:5432/postgres',
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', () => resolve());
+    });
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
   it('rejects Supabase Transaction Pooler port 6543 when creating server from databaseUrl', () => {

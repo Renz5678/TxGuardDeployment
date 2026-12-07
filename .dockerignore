@@ -1,6 +1,7 @@
 .git
 node_modules
 dist
+dist-ledger
 coverage
 playwright-report
 test-results

@@ -199,7 +199,7 @@ Connects the editor, examples, result panel, playback controls, stack view, tran
 | `e2e/valid-sequence.spec.ts`, `e2e/rejected-sequence.spec.ts`, `docs/PRESENTATION_NOTES.md` | `T11a` (Renz) | `G08`/`G15` and `G06`/`G12` E2E specs plus classroom demo notes. |
 | `.github/workflows/ci.yml` | `T11b` (Joe) | Optional GitHub CI running `npm ci`, type check, lint, format check, Vitest, build, and Playwright E2E. |
 
-## Optional Supabase live transaction guard extension (`feature/supabase-demo`, `D14`)
+## Optional Supabase live transaction guard extension (`D14`, opt-in)
 
 Planned and delivered incrementally across Phases `S01`–`S06` in [SUPABASE_PLAN.md](SUPABASE_PLAN.md). `src/engine/` remains 100% pure TypeScript with zero database or network imports.
 

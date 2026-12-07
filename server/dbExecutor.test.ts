@@ -163,23 +163,48 @@ describe('dbExecutor pool configuration', () => {
     ).toThrow(/port 6543.*port 5432/i);
   });
 
-  it('redacts PostgreSQL URI passwords in credentials helper and runtime errors', () => {
+  it('redacts PostgreSQL URI passwords including slashes and rejects malformed DATABASE_URL without leaking secrets', () => {
     expect(
       redactDatabaseCredentials(
-        'connect failed for postgresql://postgres.ref:super-secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+        'connect failed for postgresql://postgres.ref:super/secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
       ),
     ).toBe(
       'connect failed for postgresql://postgres.ref:***@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
     );
+
+    let caughtMessage = '';
+    try {
+      resolvePoolConfig(
+        'postgresql://postgres.ref:raw/pass@host:badport/postgres',
+      );
+    } catch (error) {
+      caughtMessage = error instanceof Error ? error.message : String(error);
+    }
+    expect(caughtMessage).toMatch(/Invalid DATABASE_URL/i);
+    expect(caughtMessage).not.toContain('raw/pass');
+    expect(caughtMessage).toContain('postgresql://postgres.ref:***@');
   });
 
-  it('creates and cleanly ends a real pg Pool wrapper', async () => {
-    const pool = createPgPool(
+  it('creates a pg Pool wrapper and warns when remote TLS verification is relaxed', async () => {
+    const warnSpy = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    const localPool = createPgPool(
       'postgresql://postgres:pw@127.0.0.1:5432/postgres',
     );
-    expect(typeof pool.connect).toBe('function');
-    expect(typeof pool.query).toBe('function');
-    await expect(pool.end()).resolves.toBeUndefined();
+    expect(typeof localPool.connect).toBe('function');
+    expect(typeof localPool.query).toBe('function');
+    expect(warnSpy).not.toHaveBeenCalled();
+    await expect(localPool.end()).resolves.toBeUndefined();
+
+    const remotePool = createPgPool(
+      'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+    );
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/sslmode=verify-full/i),
+    );
+    warnSpy.mockRestore();
+    await expect(remotePool.end()).resolves.toBeUndefined();
   });
 });
 
@@ -330,7 +355,8 @@ describe('dbExecutor', () => {
 
     expect(result.pgCode).toBe('23514');
     expect(result.rolledBack).toBe(true);
-    expect(result.failedStatement?.label).toBe('Debit Alice (-5000)');
+    expect(result.executedSql.at(-1)?.label).toBe('Debit Alice (-5000)');
+    expect(result.executedSql.at(-1)?.status).toBe('FAILED');
     expect(result.accounts).toEqual(SEED_ROWS);
     expect(fake.queries.map((q) => q.sql)).toEqual([
       'BEGIN',
@@ -472,7 +498,6 @@ describe('dbExecutor', () => {
       return;
     }
     expect(timeoutResult.rolledBack).toBe(true);
-    expect(timeoutResult.failedStatement).toBeNull();
     expect(timeoutResult.executedSql).toEqual([
       { line: 1, label: 'BEGIN', sql: 'BEGIN', params: [], status: 'EXECUTED' },
     ]);
@@ -530,7 +555,10 @@ describe('dbExecutor', () => {
     }
     expect(missingRowResult.rolledBack).toBe(true);
     expect(missingRowResult.message).toContain('Account row not found');
-    expect(missingRowResult.failedStatement?.label).toBe('Debit Alice (-50)');
+    expect(missingRowResult.executedSql.at(-1)?.label).toBe(
+      'Debit Alice (-50)',
+    );
+    expect(missingRowResult.executedSql.at(-1)?.status).toBe('FAILED');
     expect(missingRowFake.queries.map((q) => q.sql)).toContain('ROLLBACK');
 
     const uriLeakFake = createFakePool({

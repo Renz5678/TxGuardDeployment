@@ -1,6 +1,6 @@
 # Supabase PostgreSQL live transaction guard plan
 
-Updated on 7 December 2026 for branch `feature/supabase-demo` under decision `D14` in [DECISIONS.md](DECISIONS.md). See [README.md](README.md) for the full documentation reading order and [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) for setup instructions.
+Updated on 7 December 2026 for decision `D14` in [DECISIONS.md](DECISIONS.md) (built on `feature/supabase-demo` and merged into `dev` via PR #19). See [README.md](README.md) for the full documentation reading order and [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) for setup instructions.
 
 ## Goal and invariants
 

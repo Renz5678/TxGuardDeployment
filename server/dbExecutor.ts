@@ -48,7 +48,6 @@ export type DbExecutionResult =
       readonly status: 'DB_RUNTIME_ERROR';
       readonly message: string;
       readonly pgCode: string | null;
-      readonly failedStatement: TranslatedSqlStatement | null;
       readonly rolledBack: boolean;
       readonly accounts: readonly AccountRow[];
       readonly executedSql: readonly ExecutedSqlLogEntry[];
@@ -66,7 +65,7 @@ VALUES ('Alice', 1000), ('Bob', 500), ('Carol', 250)
 ON CONFLICT (name) DO UPDATE
 SET balance = EXCLUDED.balance`;
 
-const PG_URI_SECRET_PATTERN = /(postgres(?:ql)?:\/\/[^:\s/@]+:)[^@\s/]+@/gi;
+const PG_URI_SECRET_PATTERN = /(postgres(?:ql)?:\/\/[^:\s/@]+:)[^@\s]+@/gi;
 
 export function redactDatabaseCredentials(text: string): string {
   return text.replace(PG_URI_SECRET_PATTERN, '$1***@');
@@ -81,44 +80,44 @@ export function shouldUseSsl(databaseUrl: string): boolean {
     const host = parsed.hostname.toLowerCase();
     return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
   } catch {
-    if (/sslmode=disable/i.test(databaseUrl)) {
-      return false;
-    }
-    return !/(localhost|127\.0\.0\.1)/i.test(databaseUrl);
+    return !/[?&]sslmode=disable(?:&|$)/i.test(databaseUrl);
   }
 }
 
 export function resolvePoolConfig(databaseUrl: string): PoolConfig {
-  let connectionString = databaseUrl;
-  let strictSslMode = false;
-
+  let parsed: URL;
   try {
-    const parsed = new URL(databaseUrl);
-    if (
-      parsed.hostname.toLowerCase().endsWith('pooler.supabase.com') &&
-      parsed.port === '6543'
-    ) {
-      throw new Error(
-        'Supabase Transaction Pooler (port 6543) does not support multi-statement BEGIN/SAVEPOINT transactions. Use the Session Pooler URI on port 5432.',
-      );
-    }
-    const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
-    if (sslMode === 'verify-full' || sslMode === 'verify-ca') {
-      strictSslMode = true;
-    } else if (
-      sslMode === 'require' &&
-      !parsed.searchParams.has('uselibpqcompat')
-    ) {
-      // Prevent pg v8 from treating sslmode=require as verify-full and clobbering ssl options.
-      parsed.searchParams.set('uselibpqcompat', 'true');
-      connectionString = parsed.toString();
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('6543')) {
-      throw error;
-    }
+    parsed = new URL(databaseUrl);
+  } catch {
+    throw new Error(
+      `Invalid DATABASE_URL format (${redactDatabaseCredentials(databaseUrl)}). URL-encode special password characters.`,
+    );
   }
 
+  if (
+    parsed.hostname.toLowerCase().endsWith('pooler.supabase.com') &&
+    parsed.port === '6543'
+  ) {
+    throw new Error(
+      'Supabase Transaction Pooler (port 6543) does not support multi-statement BEGIN/SAVEPOINT transactions. Use the Session Pooler URI on port 5432.',
+    );
+  }
+
+  let connectionString = databaseUrl;
+  let strictSslMode = false;
+  const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
+  if (sslMode === 'verify-full' || sslMode === 'verify-ca') {
+    strictSslMode = true;
+  } else if (
+    sslMode === 'require' &&
+    !parsed.searchParams.has('uselibpqcompat')
+  ) {
+    // Prevent pg v8 from treating sslmode=require as verify-full and clobbering ssl options.
+    parsed.searchParams.set('uselibpqcompat', 'true');
+    connectionString = parsed.toString();
+  }
+
+  // shortcut: Supabase Session Pooler uses a custom CA not in Node defaults; use sslmode=verify-full + NODE_EXTRA_CA_CERTS on untrusted networks.
   return {
     connectionString,
     max: 5,
@@ -166,7 +165,17 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function createPgPool(databaseUrl: string): PoolLike {
-  const pool = new Pool(resolvePoolConfig(databaseUrl));
+  const poolConfig = resolvePoolConfig(databaseUrl);
+  if (
+    typeof poolConfig.ssl === 'object' &&
+    poolConfig.ssl !== null &&
+    poolConfig.ssl.rejectUnauthorized === false
+  ) {
+    console.warn(
+      'PostgreSQL TLS certificate verification is relaxed (rejectUnauthorized: false). On untrusted networks, set sslmode=verify-full with NODE_EXTRA_CA_CERTS.',
+    );
+  }
+  const pool = new Pool(poolConfig);
   // Prevent unhandled EventEmitter crashes when a remote pooler closes an idle socket.
   pool.on('error', (error: Error) => {
     console.error(
@@ -342,7 +351,6 @@ export async function executeGuardedPlan(
       status: 'DB_RUNTIME_ERROR',
       message: extractErrorMessage(error),
       pgCode: extractPgCode(error),
-      failedStatement: currentStatement,
       rolledBack,
       accounts,
       executedSql,

@@ -39,6 +39,41 @@ class InvalidJsonError extends Error {
   }
 }
 
+function isAllowedOrigin(origin: string | undefined): boolean {
+  if (origin === undefined) {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+function isJsonContentType(req: IncomingMessage): boolean {
+  const raw = req.headers['content-type'];
+  return (
+    typeof raw === 'string' && /^application\/json(?:\s*;|$)/i.test(raw.trim())
+  );
+}
+
+function guardPostMutation(req: IncomingMessage, res: ServerResponse): boolean {
+  if (!isAllowedOrigin(req.headers['origin'])) {
+    sendJson(res, 403, { error: 'Cross-origin request rejected.' });
+    return false;
+  }
+  if (!isJsonContentType(req)) {
+    sendJson(res, 415, { error: 'Content-Type must be application/json.' });
+    return false;
+  }
+  return true;
+}
+
 function sendJson(
   res: ServerResponse,
   statusCode: number,
@@ -147,6 +182,9 @@ export function createLedgerServer(options: LedgerServerOptions = {}): Server {
       }
 
       if (method === 'POST' && pathname === '/api/ledger/reset') {
+        if (!guardPostMutation(req, res)) {
+          return;
+        }
         if (pool === null) {
           sendJson(res, 503, { error: 'DATABASE_URL is not configured.' });
           return;
@@ -157,6 +195,9 @@ export function createLedgerServer(options: LedgerServerOptions = {}): Server {
       }
 
       if (method === 'POST' && pathname === '/api/ledger/execute') {
+        if (!guardPostMutation(req, res)) {
+          return;
+        }
         const body = await readJsonBody(req);
         if (
           typeof body !== 'object' ||
@@ -233,19 +274,11 @@ if (isEntrypoint) {
       ? parsedPort
       : 4000;
   const host = process.env['LEDGER_API_HOST']?.trim() || '127.0.0.1';
-  const databaseUrl = process.env['DATABASE_URL'] ?? '';
-  const pool = databaseUrl.trim().length > 0 ? createPgPool(databaseUrl) : null;
-  const server = createLedgerServer({ pool });
+  const server = createLedgerServer();
 
   const shutdown = () => {
     server.closeIdleConnections();
-    server.close(() => {
-      void (pool ? pool.end().catch(() => {}) : Promise.resolve()).finally(
-        () => {
-          process.exit(0);
-        },
-      );
-    });
+    server.close();
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
