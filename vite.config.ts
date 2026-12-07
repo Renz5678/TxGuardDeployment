@@ -25,6 +25,7 @@ export default defineConfig({
         'src/app/**/*.{ts,tsx}',
         'src/data/**/*.ts',
         'src/engine/**/*.ts',
+        'src/services/**/*.ts',
         'src/stores/**/*.ts',
         'src/components/**/*.{ts,tsx}',
         'server/**/*.ts',

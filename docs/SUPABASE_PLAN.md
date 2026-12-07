@@ -41,8 +41,8 @@ flowchart TD
 | `S02` | Pure script projection (`server/ledgerScript.ts`) and SQL translator (`server/sqlTranslator.ts`) | Passed (7 December 2026) |
 | `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Passed (7 December 2026) |
 | `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Passed (7 December 2026) |
-| `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Ready |
-| `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Pending `S05` |
+| `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Passed (7 December 2026) |
+| `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Ready |
 
 ---
 
@@ -138,12 +138,12 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 ### Deliverables
 
-- [ ] Add `src/data/ledgerExamples.ts` with typed presets (`L01/G08`, `L02/G06`, `L03/G12`, `L04/G15`).
-- [ ] Add `src/services/ledgerApi.ts` gated by `import.meta.env.VITE_ENABLE_LIVE_LEDGER === 'true'`.
-- [ ] Add `src/stores/ledgerStore.ts` (keep `src/stores/simulationStore.ts` unchanged).
-- [ ] Add `src/components/ledger/LiveLedgerPanel.tsx` using plain accessible Tailwind HTML controls with **Sync control lines to DPDA Studio**, **Execute via TxGuard**, **Reset Demo Accounts**, live balances, and SQL audit log.
-- [ ] Conditionally mount `<LiveLedgerPanel />` in `src/app/App.tsx` only when `VITE_ENABLE_LIVE_LEDGER === 'true'`.
-- [ ] Add `src/stores/ledgerStore.test.ts` and `src/components/ledger/LiveLedgerPanel.test.tsx`.
+- [x] Add `src/data/ledgerExamples.ts` with typed presets (`L01/G08`, `L02/G06`, `L03/G12`, `L04/G15`).
+- [x] Add `src/services/ledgerApi.ts` gated by `import.meta.env.VITE_ENABLE_LIVE_LEDGER === 'true'`.
+- [x] Add `src/stores/ledgerStore.ts` (keep `src/stores/simulationStore.ts` unchanged).
+- [x] Add `src/components/ledger/LiveLedgerPanel.tsx` using plain accessible Tailwind HTML controls with **Sync control lines to DPDA Studio**, **Execute via TxGuard**, **Reset Demo Accounts**, live balances, and SQL audit log.
+- [x] Conditionally mount `<LiveLedgerPanel />` in `src/app/App.tsx` only when `VITE_ENABLE_LIVE_LEDGER === 'true'`.
+- [x] Add `src/stores/ledgerStore.test.ts` and `src/components/ledger/LiveLedgerPanel.test.tsx`.
 
 ### Verification Gate `S05` (must pass before `S06`)
 
