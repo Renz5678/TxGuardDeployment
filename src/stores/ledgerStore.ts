@@ -109,6 +109,7 @@ const IDLE_OUTCOME: LedgerOutcome = Object.freeze({ status: 'IDLE' });
 
 export function createLedgerStore(api: LedgerApi = ledgerApi) {
   let requestVersion = 0;
+  let statusVersion = 0;
 
   return create<LedgerStore>((set, get) => ({
     source: DEFAULT_LEDGER_EXAMPLE.source,
@@ -138,42 +139,61 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
     },
 
     refreshStatus: async () => {
+      statusVersion += 1;
+      const version = statusVersion;
       set({ healthStatus: 'CHECKING', healthMessage: 'Checking API...' });
-      const health = await api.getHealth();
-      if (!health.configured) {
-        set({
-          healthStatus: health.error ? 'ERROR' : 'UNCONFIGURED',
-          healthMessage:
-            health.error ?? 'DATABASE_URL is not configured in server .env.',
-          accounts: [],
-        });
-        return;
-      }
+      try {
+        const health = await api.getHealth();
+        if (version !== statusVersion) {
+          return;
+        }
+        if (!health.configured) {
+          set({
+            healthStatus: health.error ? 'ERROR' : 'UNCONFIGURED',
+            healthMessage:
+              health.error ?? 'DATABASE_URL is not configured in server .env.',
+            accounts: [],
+          });
+          return;
+        }
 
-      if (!health.connected || !health.ok) {
+        if (!health.connected || !health.ok) {
+          set({
+            healthStatus: 'ERROR',
+            healthMessage: health.error ?? 'Supabase database is unreachable.',
+            accounts: [],
+          });
+          return;
+        }
+
+        const accountsResult = await api.getAccounts();
+        if (version !== statusVersion) {
+          return;
+        }
+        if (!accountsResult.ok) {
+          set({
+            healthStatus: 'ERROR',
+            healthMessage: accountsResult.error,
+            accounts: [],
+          });
+          return;
+        }
+
+        set({
+          healthStatus: 'CONNECTED',
+          healthMessage: 'Connected to Supabase PostgreSQL (Session Pooler).',
+          accounts: accountsResult.accounts,
+        });
+      } catch (error) {
+        if (version !== statusVersion) {
+          return;
+        }
         set({
           healthStatus: 'ERROR',
-          healthMessage: health.error ?? 'Supabase database is unreachable.',
+          healthMessage: error instanceof Error ? error.message : String(error),
           accounts: [],
         });
-        return;
       }
-
-      const accountsResult = await api.getAccounts();
-      if (!accountsResult.ok) {
-        set({
-          healthStatus: 'ERROR',
-          healthMessage: accountsResult.error,
-          accounts: [],
-        });
-        return;
-      }
-
-      set({
-        healthStatus: 'CONNECTED',
-        healthMessage: 'Connected to Supabase PostgreSQL (Session Pooler).',
-        accounts: accountsResult.accounts,
-      });
     },
 
     execute: async () => {
@@ -186,30 +206,42 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
       try {
         const result = await api.executeScript(get().source);
         const isCurrent = versionAtStart === requestVersion;
-        if (result.status === 'COMMITTED') {
-          set({
-            isBusy: false,
-            lastOutcome: isCurrent ? result : get().lastOutcome,
-            accounts:
-              result.accounts.length > 0 ? result.accounts : get().accounts,
-            healthStatus: 'CONNECTED',
-            healthMessage: 'Connected to Supabase PostgreSQL (Session Pooler).',
-          });
-          return;
+        switch (result.status) {
+          case 'COMMITTED':
+            statusVersion += 1;
+            set({
+              isBusy: false,
+              lastOutcome: isCurrent ? result : get().lastOutcome,
+              accounts:
+                result.accounts.length > 0 ? result.accounts : get().accounts,
+              healthStatus: 'CONNECTED',
+              healthMessage:
+                'Connected to Supabase PostgreSQL (Session Pooler).',
+            });
+            return;
+          case 'DB_RUNTIME_ERROR':
+            if (result.accounts.length > 0) {
+              statusVersion += 1;
+            }
+            set({
+              isBusy: false,
+              lastOutcome: isCurrent ? result : get().lastOutcome,
+              accounts:
+                result.accounts.length > 0 ? result.accounts : get().accounts,
+            });
+            return;
+          case 'BLOCKED':
+          case 'ERROR':
+            set({
+              isBusy: false,
+              lastOutcome: isCurrent ? result : get().lastOutcome,
+            });
+            return;
+          default: {
+            const unreachable: never = result;
+            return unreachable;
+          }
         }
-        if (result.status === 'DB_RUNTIME_ERROR') {
-          set({
-            isBusy: false,
-            lastOutcome: isCurrent ? result : get().lastOutcome,
-            accounts:
-              result.accounts.length > 0 ? result.accounts : get().accounts,
-          });
-          return;
-        }
-        set({
-          isBusy: false,
-          lastOutcome: isCurrent ? result : get().lastOutcome,
-        });
       } catch (error) {
         const isCurrent = versionAtStart === requestVersion;
         set({
@@ -243,6 +275,7 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
           });
           return;
         }
+        statusVersion += 1;
         set({
           isBusy: false,
           accounts: result.accounts,

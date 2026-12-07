@@ -44,16 +44,25 @@ function sendJson(
   payload: unknown,
   extraHeaders: Record<string, string> = {},
 ): void {
+  if (res.headersSent || res.writableEnded) {
+    return;
+  }
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store',
     ...extraHeaders,
   });
   res.end(body);
 }
 
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
+  const declaredLength = Number(req.headers['content-length']);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    throw new PayloadTooLargeError();
+  }
+
   const chunks: Buffer[] = [];
   let totalBytes = 0;
 

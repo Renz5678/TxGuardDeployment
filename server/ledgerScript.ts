@@ -220,20 +220,19 @@ export function evaluateLedgerScript(source: string): GuardEvaluationResult {
   const parsedControl = tokenize(alignedControlLines.join('\n'));
 
   if (!parsedControl.ok) {
-    const combinedDiagnostics: ScriptDiagnostic[] = [
+    const [firstParsed, ...restParsed] = parsedControl.diagnostics;
+    const combinedDiagnostics: [ScriptDiagnostic, ...ScriptDiagnostic[]] = [
+      firstParsed,
+      ...restParsed,
       ...actionDiagnostics,
-      ...parsedControl.diagnostics,
-    ].sort((a, b) => a.line - b.line);
-    const [firstDiagnostic, ...restDiagnostics] = combinedDiagnostics as [
-      ScriptDiagnostic,
-      ...ScriptDiagnostic[],
     ];
+    combinedDiagnostics.sort((a, b) => a.line - b.line);
     return {
       status: 'BLOCKED',
       reason: 'INPUT_ERROR',
       controlSource,
-      diagnostics: [firstDiagnostic, ...restDiagnostics],
-      message: firstDiagnostic.message,
+      diagnostics: combinedDiagnostics,
+      message: combinedDiagnostics[0].message,
     };
   }
 

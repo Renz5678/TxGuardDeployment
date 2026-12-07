@@ -169,10 +169,13 @@ describe('createLedgerApi', () => {
     }
   });
 
-  it('handles network rejections and non-JSON 502 proxy errors cleanly', async () => {
+  it('handles network rejections and non-JSON 502 proxy errors cleanly on health and execute', async () => {
     const failingFetch = vi
       .fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(
+        new Response('<html>Bad Gateway</html>', { status: 502 }),
+      )
       .mockResolvedValueOnce(
         new Response('<html>Bad Gateway</html>', { status: 502 }),
       );
@@ -182,9 +185,15 @@ describe('createLedgerApi', () => {
       fetchImpl: failingFetch as unknown as typeof fetch,
     });
 
-    const health = await api.getHealth();
-    expect(health.ok).toBe(false);
-    expect(health.error).toContain('npm run server');
+    const healthNetworkErr = await api.getHealth();
+    expect(healthNetworkErr.ok).toBe(false);
+    expect(healthNetworkErr.error).toContain('npm run server');
+
+    const healthProxyErr = await api.getHealth();
+    expect(healthProxyErr.ok).toBe(false);
+    expect(healthProxyErr.configured).toBe(false);
+    expect(healthProxyErr.error).toContain('HTTP 502');
+    expect(healthProxyErr.error).toContain('npm run server');
 
     const exec = await api.executeScript('BEGIN\nCOMMIT');
     expect(exec.status).toBe('ERROR');
@@ -315,5 +324,65 @@ describe('createLedgerStore', () => {
 
     expect(store.getState().isBusy).toBe(false);
     expect(store.getState().lastOutcome.status).toBe('IDLE');
+  });
+
+  it('prevents stale refreshStatus from overwriting newer execute balances and handles rejections cleanly', async () => {
+    let resolveAccounts!: (value: {
+      readonly ok: true;
+      readonly accounts: readonly LedgerAccount[];
+    }) => void;
+    const pendingAccounts = new Promise<{
+      readonly ok: true;
+      readonly accounts: readonly LedgerAccount[];
+    }>((resolve) => {
+      resolveAccounts = resolve;
+    });
+
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockReturnValue(pendingAccounts),
+      resetAccounts: vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        error: 'DATABASE_URL is not configured.',
+      }),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'COMMITTED',
+        accounts: [
+          { name: 'Alice', balance: 800 },
+          { name: 'Bob', balance: 700 },
+          { name: 'Carol', balance: 250 },
+        ],
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    const refreshPromise = store.getState().refreshStatus();
+    await store.getState().execute();
+    expect(store.getState().accounts[0]?.balance).toBe(800);
+
+    resolveAccounts({ ok: true, accounts: SEED_ACCOUNTS });
+    await refreshPromise;
+    expect(store.getState().accounts[0]?.balance).toBe(800);
+
+    await store.getState().resetAccounts();
+    expect(store.getState().lastOutcome.status).toBe('ERROR');
+
+    const throwingApi: LedgerApi = {
+      getHealth: vi.fn().mockRejectedValue(new Error('unexpected failure')),
+      getAccounts: vi.fn(),
+      resetAccounts: vi.fn(),
+      executeScript: vi.fn(),
+    };
+    const errStore = createLedgerStore(throwingApi);
+    await errStore.getState().refreshStatus();
+    expect(errStore.getState().healthStatus).toBe('ERROR');
+    expect(errStore.getState().healthMessage).toBe('unexpected failure');
   });
 });

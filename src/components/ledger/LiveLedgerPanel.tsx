@@ -3,7 +3,7 @@
  * Mounted only when VITE_ENABLE_LIVE_LEDGER === 'true' so default v1.0.1 builds
  * stay 100% offline with zero network calls.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_LEDGER_EXAMPLE,
   LEDGER_EXAMPLES,
@@ -14,6 +14,7 @@ import {
   projectControlLines,
   useLedgerStore,
   type LedgerHealthStatus,
+  type LedgerOutcome,
 } from '../../stores/ledgerStore.ts';
 
 export type LiveLedgerPanelProps = {
@@ -29,8 +30,13 @@ function healthBadgeStyle(status: LedgerHealthStatus): string {
       return 'bg-amber-100 text-amber-900 border-amber-300';
     case 'ERROR':
       return 'bg-rose-100 text-rose-900 border-rose-300';
-    default:
+    case 'IDLE':
+    case 'CHECKING':
       return 'bg-slate-100 text-slate-700 border-slate-300';
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
   }
 }
 
@@ -44,8 +50,12 @@ function healthBadgeLabel(status: LedgerHealthStatus): string {
       return 'Unavailable';
     case 'CHECKING':
       return 'Checking...';
-    default:
+    case 'IDLE':
       return 'Idle';
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
   }
 }
 
@@ -110,12 +120,82 @@ function SqlAuditTable({
   );
 }
 
+function OutcomeBanner({ outcome }: { readonly outcome: LedgerOutcome }) {
+  switch (outcome.status) {
+    case 'IDLE':
+      return null;
+    case 'COMMITTED':
+      return (
+        <div
+          role="status"
+          data-testid="ledger-outcome-banner"
+          className="space-y-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950"
+        >
+          <p className="font-semibold">
+            COMMITTED (HTTP 200) — {outcome.executedSql.length} SQL statements
+            executed atomically.
+          </p>
+          <SqlAuditTable entries={outcome.executedSql} />
+        </div>
+      );
+    case 'BLOCKED':
+      return (
+        <div
+          role="alert"
+          data-testid="ledger-outcome-banner"
+          className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
+        >
+          <p className="font-semibold">
+            BLOCKED BY TXGUARD (HTTP 422 · {outcome.reason}) — 0 SQL statements
+            sent to PostgreSQL.
+          </p>
+          <p>{outcome.message}</p>
+        </div>
+      );
+    case 'DB_RUNTIME_ERROR':
+      return (
+        <div
+          role="alert"
+          data-testid="ledger-outcome-banner"
+          className="space-y-2 rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950"
+        >
+          <p className="font-semibold">
+            POSTGRESQL RUNTIME ERROR (HTTP 409
+            {outcome.pgCode ? ` · SQLSTATE ${outcome.pgCode}` : ''}) —{' '}
+            {outcome.rolledBack
+              ? 'Transaction rolled back.'
+              : 'Rollback status unknown.'}
+          </p>
+          <p>{outcome.message}</p>
+          <SqlAuditTable entries={outcome.executedSql} />
+        </div>
+      );
+    case 'ERROR':
+      return (
+        <div
+          role="alert"
+          data-testid="ledger-outcome-banner"
+          className="rounded-md border border-purple-300 bg-purple-50 p-3 text-xs text-purple-950"
+        >
+          <p className="font-semibold">
+            API UNAVAILABLE
+            {outcome.httpStatus > 0 ? ` (HTTP ${outcome.httpStatus})` : ''}
+          </p>
+          <p className="mt-1">{outcome.error}</p>
+        </div>
+      );
+    default: {
+      const unreachable: never = outcome;
+      return unreachable;
+    }
+  }
+}
+
 export function LiveLedgerPanel({
   store = useLedgerStore,
   onSyncToStudio,
 }: LiveLedgerPanelProps) {
   const source = store((s) => s.source);
-  const selectedPresetId = store((s) => s.selectedPresetId);
   const healthStatus = store((s) => s.healthStatus);
   const healthMessage = store((s) => s.healthMessage);
   const accounts = store((s) => s.accounts);
@@ -129,7 +209,7 @@ export function LiveLedgerPanel({
   const resetAccounts = store((s) => s.resetAccounts);
 
   const [pickedPresetId, setPickedPresetId] = useState<string>(
-    selectedPresetId ?? DEFAULT_LEDGER_EXAMPLE.id,
+    () => store.getState().selectedPresetId ?? DEFAULT_LEDGER_EXAMPLE.id,
   );
 
   useEffect(() => {
@@ -140,7 +220,7 @@ export function LiveLedgerPanel({
     LEDGER_EXAMPLES.find((preset) => preset.id === pickedPresetId) ??
     DEFAULT_LEDGER_EXAMPLE;
 
-  const clientPreview = previewClientGuard(source);
+  const clientPreview = useMemo(() => previewClientGuard(source), [source]);
 
   const handleSync = () => {
     onSyncToStudio(projectControlLines(source));
@@ -308,68 +388,7 @@ export function LiveLedgerPanel({
             )}
           </div>
 
-          {lastOutcome.status === 'COMMITTED' ? (
-            <div
-              role="status"
-              data-testid="ledger-outcome-banner"
-              className="space-y-2 rounded-md border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950"
-            >
-              <p className="font-semibold">
-                COMMITTED (HTTP 200) — {lastOutcome.executedSql.length} SQL
-                statements executed atomically.
-              </p>
-              <SqlAuditTable entries={lastOutcome.executedSql} />
-            </div>
-          ) : null}
-
-          {lastOutcome.status === 'BLOCKED' ? (
-            <div
-              role="alert"
-              data-testid="ledger-outcome-banner"
-              className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
-            >
-              <p className="font-semibold">
-                BLOCKED BY TXGUARD (HTTP 422 · {lastOutcome.reason}) — 0 SQL
-                statements sent to PostgreSQL.
-              </p>
-              <p>{lastOutcome.message}</p>
-            </div>
-          ) : null}
-
-          {lastOutcome.status === 'DB_RUNTIME_ERROR' ? (
-            <div
-              role="alert"
-              data-testid="ledger-outcome-banner"
-              className="space-y-2 rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-950"
-            >
-              <p className="font-semibold">
-                POSTGRESQL RUNTIME ERROR (HTTP 409
-                {lastOutcome.pgCode ? ` · SQLSTATE ${lastOutcome.pgCode}` : ''})
-                —{' '}
-                {lastOutcome.rolledBack
-                  ? 'Transaction rolled back.'
-                  : 'Rollback status unknown.'}
-              </p>
-              <p>{lastOutcome.message}</p>
-              <SqlAuditTable entries={lastOutcome.executedSql} />
-            </div>
-          ) : null}
-
-          {lastOutcome.status === 'ERROR' ? (
-            <div
-              role="alert"
-              data-testid="ledger-outcome-banner"
-              className="rounded-md border border-purple-300 bg-purple-50 p-3 text-xs text-purple-950"
-            >
-              <p className="font-semibold">
-                API UNAVAILABLE
-                {lastOutcome.httpStatus > 0
-                  ? ` (HTTP ${lastOutcome.httpStatus})`
-                  : ''}
-              </p>
-              <p className="mt-1">{lastOutcome.error}</p>
-            </div>
-          ) : null}
+          <OutcomeBanner outcome={lastOutcome} />
         </div>
       </div>
     </section>

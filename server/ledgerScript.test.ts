@@ -208,6 +208,24 @@ describe('evaluateLedgerScript', () => {
     expect(blocked.limit).toBe(1000);
   });
 
+  it('merges and sorts combined TRANSFER and control syntax diagnostics by physical line', () => {
+    const script = [
+      'BEGIN',
+      'TRANSFER(Alice, Alice, 50)',
+      'BAD_COMMAND',
+      'TRANSFER(Dave, Bob, 10)',
+      'COMMIT',
+    ].join('\n');
+
+    const result = evaluateLedgerScript(script);
+    expect(result.status).toBe('BLOCKED');
+    if (result.status !== 'BLOCKED' || result.reason !== 'INPUT_ERROR') {
+      throw new Error(`Expected INPUT_ERROR, got ${result.status}`);
+    }
+    expect(result.diagnostics.map((d) => d.line)).toEqual([2, 3, 4]);
+    expect(result.message).toBe(result.diagnostics[0].message);
+  });
+
   it('extracts compact control lines for DPDA Studio sync', () => {
     const script = [
       '  BEGIN  ',

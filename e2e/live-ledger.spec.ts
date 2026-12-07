@@ -194,4 +194,143 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
+
+  test('verifies L04 (G15) OPEN_SCOPES 422 block and 409 overdraft rollback banner with FAILED audit row', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (
+        message.type() === 'error' &&
+        !message.text().includes('status of 422') &&
+        !message.text().includes('status of 409')
+      ) {
+        consoleErrors.push(message.text());
+      }
+    });
+
+    await page.route('**/api/ledger/**', async (route) => {
+      const url = new URL(route.request().url());
+      const method = route.request().method();
+
+      if (method === 'GET' && url.pathname === '/api/ledger/health') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, configured: true, connected: true }),
+        });
+        return;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/ledger/accounts') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ accounts: SEED_ACCOUNTS }),
+        });
+        return;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/ledger/execute') {
+        const body = route.request().postDataJSON() as {
+          readonly source?: string;
+        };
+        const source = body?.source ?? '';
+
+        if (source.includes('5000')) {
+          await route.fulfill({
+            status: 409,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              status: 'DB_RUNTIME_ERROR',
+              message:
+                'new row for relation "demo_accounts" violates check constraint "demo_accounts_balance_check"',
+              pgCode: '23514',
+              rolledBack: true,
+              accounts: SEED_ACCOUNTS,
+              executedSql: [
+                {
+                  line: 1,
+                  label: 'BEGIN',
+                  sql: 'BEGIN',
+                  params: [],
+                  status: 'EXECUTED',
+                },
+                {
+                  line: 2,
+                  label: 'Debit Alice (-5000)',
+                  sql: 'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
+                  params: [5000, 'Alice'],
+                  status: 'FAILED',
+                },
+              ],
+              controlSource: 'BEGIN\nCOMMIT',
+            }),
+          });
+          return;
+        }
+
+        await route.fulfill({
+          status: 422,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            status: 'BLOCKED',
+            reason: 'OPEN_SCOPES',
+            message:
+              'Script ended in ACCEPTED OPEN_SCOPES. Close all transactions before executing SQL.',
+            controlSource: 'BEGIN\nSAVE(a)',
+          }),
+        });
+        return;
+      }
+
+      await route.fulfill({ status: 404, body: '{}' });
+    });
+
+    await openStudio(page);
+
+    const ledgerSection = page.getByRole('region', {
+      name: 'Live Supabase Transaction Guard',
+    });
+    await expect(ledgerSection.getByTestId('ledger-health-badge')).toHaveText(
+      'Connected',
+    );
+
+    // 1. Verify L04 (G15) OPEN_SCOPES block with 422.
+    await ledgerSection.getByLabel('Ledger preset').selectOption('L04');
+    await ledgerSection.getByRole('button', { name: 'Load preset' }).click();
+    await expect(
+      ledgerSection.getByTestId('ledger-client-preview'),
+    ).toContainText('OPEN SCOPES');
+    await ledgerSection
+      .getByRole('button', { name: 'Execute via TxGuard' })
+      .click();
+    await expect(
+      ledgerSection.getByTestId('ledger-outcome-banner'),
+    ).toContainText(
+      'BLOCKED BY TXGUARD (HTTP 422 · OPEN_SCOPES) — 0 SQL statements sent',
+    );
+
+    // 2. Verify 409 PostgreSQL overdraft rollback preserves balances and logs FAILED SQL row.
+    await ledgerSection
+      .getByLabel('Live ledger transaction script')
+      .fill('BEGIN\nTRANSFER(Alice, Bob, 5000)\nCOMMIT');
+    await ledgerSection
+      .getByRole('button', { name: 'Execute via TxGuard' })
+      .click();
+    await expect(
+      ledgerSection.getByTestId('ledger-outcome-banner'),
+    ).toContainText(
+      'POSTGRESQL RUNTIME ERROR (HTTP 409 · SQLSTATE 23514) — Transaction rolled back.',
+    );
+    await expect(ledgerSection.getByText('FAILED')).toBeVisible();
+    await expect(ledgerSection.getByTestId('account-balance-Alice')).toHaveText(
+      '1000',
+    );
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });

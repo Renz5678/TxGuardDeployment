@@ -104,6 +104,14 @@ describe('dbExecutor pool configuration', () => {
     expect(
       shouldUseSsl('postgresql://postgres:pw@127.0.0.1:5432/postgres'),
     ).toBe(false);
+    expect(shouldUseSsl('postgresql://postgres:pw@[::1]:5432/postgres')).toBe(
+      false,
+    );
+    expect(
+      shouldUseSsl(
+        'postgresql://postgres.ref:localhost-pass@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+      ),
+    ).toBe(true);
     expect(
       shouldUseSsl(
         'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=disable',
@@ -400,5 +408,67 @@ describe('dbExecutor', () => {
       result.executedSql.every((entry) => entry.status === 'EXECUTED'),
     ).toBe(true);
     expect(fake.releaseArgs).toEqual([true]);
+  });
+
+  it('does not log BEGIN twice if SET LOCAL statement_timeout fails and destroys client if post-rollback read fails', async () => {
+    const script = ['BEGIN', 'TRANSFER(Alice, Bob, 50)', 'COMMIT'].join('\n');
+    const evaluated = evaluateLedgerScript(script);
+    if (evaluated.status !== 'ALLOWED') {
+      throw new Error(`Expected ALLOWED script, got ${evaluated.status}`);
+    }
+
+    const timeoutFail = createFakePool({
+      failOnSql: (sql) =>
+        sql.startsWith('SET LOCAL statement_timeout')
+          ? new Error('timeout parameter rejected')
+          : null,
+    });
+    const timeoutResult = await executeGuardedPlan(
+      timeoutFail.pool,
+      translateStepsToSql(evaluated.steps),
+    );
+    expect(timeoutResult.status).toBe('DB_RUNTIME_ERROR');
+    if (timeoutResult.status !== 'DB_RUNTIME_ERROR') {
+      return;
+    }
+    expect(timeoutResult.rolledBack).toBe(true);
+    expect(timeoutResult.failedStatement).toBeNull();
+    expect(timeoutResult.executedSql).toEqual([
+      { line: 1, label: 'BEGIN', sql: 'BEGIN', params: [], status: 'EXECUTED' },
+    ]);
+
+    const postRollbackReadFail = createFakePool({
+      failOnSql: (sql) => {
+        if (sql.includes('balance = balance - $1')) {
+          return new Error('check violation');
+        }
+        if (sql.startsWith('SELECT name, balance')) {
+          return new Error('socket closed after rollback');
+        }
+        return null;
+      },
+    });
+    const readFailResult = await executeGuardedPlan(
+      postRollbackReadFail.pool,
+      translateStepsToSql(evaluated.steps),
+    );
+    expect(readFailResult.status).toBe('DB_RUNTIME_ERROR');
+    if (readFailResult.status !== 'DB_RUNTIME_ERROR') {
+      return;
+    }
+    expect(readFailResult.rolledBack).toBe(true);
+    expect(readFailResult.accounts).toEqual([]);
+    expect(postRollbackReadFail.releaseArgs).toEqual([true]);
+
+    const resetPostCommitFail = createFakePool({
+      failOnSql: (sql) =>
+        sql.startsWith('SELECT name, balance')
+          ? new Error('socket closed after reset commit')
+          : null,
+    });
+    await expect(resetAccounts(resetPostCommitFail.pool)).rejects.toThrow(
+      /socket closed after reset commit/,
+    );
+    expect(resetPostCommitFail.releaseArgs).toEqual([true]);
   });
 });

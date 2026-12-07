@@ -35,7 +35,7 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
 3. Copy the **Session Pooler** URI (port **`5432`**).
    - Do **not** use the Transaction Pooler URI (port `6543`). Multi-statement `BEGIN` and `SAVEPOINT` sequences require session affinity on port `5432`.
    - Do **not** use the browser PostgREST REST API for multi-step transactions, because each HTTP REST request auto-commits independently.
-4. Open the **SQL Editor** in Supabase and run `supabase/schema.sql` (delivered in Phase `S03`) to create and seed `demo_accounts`:
+4. Open the **SQL Editor** in Supabase and run `supabase/schema.sql` to create and seed `demo_accounts`:
    - `Alice`: `1000`
    - `Bob`: `500`
    - `Carol`: `250`
@@ -53,7 +53,7 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
 - Never prefix `DATABASE_URL` or any Supabase service-role key with `VITE_`. Vite embeds `VITE_*` variables into public browser bundles.
 - Never execute raw user SQL. Only allowlisted `TRANSFER(from, to, amount)` actions with parameterized `$1`/`$2` queries are accepted.
 
-## Step 3 — Run the backend and frontend (available after `S04`–`S05`)
+## Step 3 — Run the backend and frontend
 
 ### Host Node (`>= 22`)
 
@@ -69,7 +69,7 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
 
 ### Docker
 
-1. Rebuild the container after `S03` adds `pg`:
+1. Rebuild the container image so `pg` is installed inside Docker:
    ```powershell
    docker compose build
    ```

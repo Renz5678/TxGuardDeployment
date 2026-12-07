@@ -1,3 +1,4 @@
+import { request as httpRequest } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
@@ -102,6 +103,7 @@ describe('ledger HTTP server', () => {
 
     const health = await fetch(`${baseUrl}/api/ledger/health`);
     expect(health.status).toBe(200);
+    expect(health.headers.get('cache-control')).toBe('no-store');
     expect(await health.json()).toEqual({
       ok: true,
       configured: true,
@@ -218,6 +220,7 @@ describe('ledger HTTP server', () => {
 
     const health = await fetch(`${baseUrl}/api/ledger/health`);
     expect(health.status).toBe(200);
+    expect(health.headers.get('cache-control')).toBe('no-store');
     expect(await health.json()).toEqual({
       ok: true,
       configured: false,
@@ -278,6 +281,28 @@ describe('ledger HTTP server', () => {
     });
     expect(oversized.status).toBe(413);
     expect(oversized.headers.get('connection')).toBe('close');
+
+    // Also verify chunked requests without Content-Length cannot bypass the 64 KB cap.
+    const chunkedStatus = await new Promise<number>((resolve, reject) => {
+      const req = httpRequest(
+        `${baseUrl}/api/ledger/execute`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Transfer-Encoding': 'chunked',
+          },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on('error', reject);
+      req.write(`{"source":"${'A'.repeat(40 * 1024)}`);
+      req.end(`${'B'.repeat(30 * 1024)}"}`);
+    });
+    expect(chunkedStatus).toBe(413);
   });
 
   it('rejects Supabase Transaction Pooler port 6543 when creating server from databaseUrl', () => {

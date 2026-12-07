@@ -195,6 +195,43 @@ describe('LiveLedgerPanel', () => {
     });
   });
 
+  it('renders Unavailable badge and API UNAVAILABLE banner when API is unreachable', async () => {
+    const user = userEvent.setup();
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: false,
+        configured: false,
+        connected: false,
+        error: 'Ledger API returned HTTP 502. Start npm run server.',
+      }),
+      getAccounts: vi.fn(),
+      resetAccounts: vi.fn(),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'ERROR',
+        httpStatus: 502,
+        error: 'Execution request failed (HTTP 502).',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    render(<LiveLedgerPanel store={store} onSyncToStudio={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ledger-health-badge')).toHaveTextContent(
+        'Unavailable',
+      );
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Execute via TxGuard' }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
+        'API UNAVAILABLE (HTTP 502)',
+      );
+    });
+  });
+
   it('does not mount LiveLedgerPanel inside App when VITE_ENABLE_LIVE_LEDGER is unset', () => {
     const simStore = createSimulationStore();
     render(<App store={simStore} />);

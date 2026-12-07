@@ -3,10 +3,11 @@
  * Invariants: gated by VITE_ENABLE_LIVE_LEDGER === 'true' so offline builds
  * make zero network requests.
  */
+import { isAccountName, type AccountName } from '../../server/types.ts';
 import type { RejectionRuleId } from '../engine/index.ts';
 
 export type LedgerAccount = {
-  readonly name: 'Alice' | 'Bob' | 'Carol';
+  readonly name: AccountName;
   readonly balance: number;
 };
 
@@ -107,8 +108,10 @@ function extractAccounts(
     const name = row?.['name'];
     const balance = row?.['balance'];
     if (
-      (name === 'Alice' || name === 'Bob' || name === 'Carol') &&
-      typeof balance === 'number'
+      typeof name === 'string' &&
+      isAccountName(name) &&
+      typeof balance === 'number' &&
+      Number.isFinite(balance)
     ) {
       accounts.push({ name, balance });
     }
@@ -176,11 +179,24 @@ export function createLedgerApi(options?: {
       try {
         const res = await fetchFn('/api/ledger/health');
         const body = asRecord(await parseJsonSafe(res));
+        if (body === null) {
+          return {
+            ok: false,
+            configured: false,
+            connected: false,
+            error: `Ledger API returned HTTP ${res.status}. Start npm run server.`,
+          };
+        }
+        const errorMessage =
+          extractString(body, 'error') ??
+          (!res.ok
+            ? `Ledger API health check failed (HTTP ${res.status}).`
+            : undefined);
         return {
-          ok: body?.['ok'] === true,
-          configured: body?.['configured'] === true,
-          connected: body?.['connected'] === true,
-          error: extractString(body, 'error') ?? undefined,
+          ok: res.ok && body['ok'] === true,
+          configured: body['configured'] === true,
+          connected: body['connected'] === true,
+          error: errorMessage,
         };
       } catch {
         return {

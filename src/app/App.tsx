@@ -3,12 +3,18 @@
  * unmount stops any playback timer, and WorkspaceErrorBoundary isolates UI
  * crashes as SOFTWARE ERROR.
  */
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { FormalRules } from '../components/diagram/FormalRules.tsx';
 import { StateDiagram } from '../components/diagram/StateDiagram.tsx';
 import { SequenceEditor } from '../components/editor/SequenceEditor.tsx';
 import { extractRejectionTargetId } from '../components/formatters.ts';
-import { LiveLedgerPanel } from '../components/ledger/LiveLedgerPanel.tsx';
 import { ResultPanel } from '../components/results/ResultPanel.tsx';
 import { StackView } from '../components/stack/StackView.tsx';
 import { PlaybackControls } from '../components/trace/PlaybackControls.tsx';
@@ -45,6 +51,13 @@ const INITIAL_STACK: StackSnapshot = Object.freeze([BOTTOM_SYMBOL]);
 const EMPTY_DIAGNOSTICS: readonly ParseDiagnostic[] = Object.freeze([]);
 const EMPTY_EVENTS: readonly TransitionEvent[] = Object.freeze([]);
 const LIVE_LEDGER_ENABLED = import.meta.env.VITE_ENABLE_LIVE_LEDGER === 'true';
+const LazyLiveLedgerPanel = LIVE_LEDGER_ENABLED
+  ? lazy(() =>
+      import('../components/ledger/LiveLedgerPanel.tsx').then((mod) => ({
+        default: mod.LiveLedgerPanel,
+      })),
+    )
+  : null;
 
 const CATEGORY_ORDER: readonly ExampleCategory[] = [
   'ACCEPTED_CLOSED',
@@ -390,13 +403,15 @@ function WorkspaceContent({
           </div>
         </div>
 
-        {LIVE_LEDGER_ENABLED ? (
-          <LiveLedgerPanel
-            onSyncToStudio={(controlSource) => {
-              setSource(controlSource);
-              validateSource();
-            }}
-          />
+        {LazyLiveLedgerPanel !== null ? (
+          <Suspense fallback={null}>
+            <LazyLiveLedgerPanel
+              onSyncToStudio={(controlSource) => {
+                setSource(controlSource);
+                validateSource();
+              }}
+            />
+          </Suspense>
         ) : null}
 
         <div id="formal-rules-section" tabIndex={-1}>

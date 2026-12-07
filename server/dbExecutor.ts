@@ -69,7 +69,12 @@ export function shouldUseSsl(databaseUrl: string): boolean {
   if (/sslmode=disable/i.test(databaseUrl)) {
     return false;
   }
-  return !/(localhost|127\.0\.0\.1)/i.test(databaseUrl);
+  try {
+    const host = new URL(databaseUrl).hostname.toLowerCase();
+    return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]';
+  } catch {
+    return !/(localhost|127\.0\.0\.1)/i.test(databaseUrl);
+  }
 }
 
 export function resolvePoolConfig(databaseUrl: string): PoolConfig {
@@ -191,6 +196,8 @@ export async function resetAccounts(
       } catch {
         destroyOnRelease = true;
       }
+    } else {
+      destroyOnRelease = true;
     }
     throw error;
   } finally {
@@ -234,6 +241,8 @@ export async function executeGuardedPlan(
 
       if (statement.sql === 'BEGIN') {
         inTransaction = true;
+        // Clear currentStatement so a SET LOCAL timeout failure never logs BEGIN twice.
+        currentStatement = null;
         // Apply timeout after every top-level BEGIN because SET LOCAL resets at COMMIT.
         await client.query(STATEMENT_TIMEOUT_SQL);
       } else if (statement.sql === 'COMMIT') {
@@ -284,6 +293,7 @@ export async function executeGuardedPlan(
         const result = await client.query(SELECT_ACCOUNTS_SQL);
         accounts = parseAccountRows(result.rows);
       } catch {
+        destroyOnRelease = true;
         accounts = [];
       }
     }
