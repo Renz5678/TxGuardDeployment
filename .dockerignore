@@ -7,5 +7,8 @@ test-results
 .vite
 .txguard-setup-done
 .DS_Store
+.env
+.env.*
+!.env.example
 output
 *.log

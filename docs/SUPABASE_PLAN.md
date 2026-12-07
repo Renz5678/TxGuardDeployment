@@ -38,8 +38,8 @@ flowchart TD
 | Phase | Scope | Gate status |
 |---|---|---|
 | `S01` | Branch setup, `D14`, secrets hygiene, `.env.example`, and Supabase docs | Passed (7 December 2026) |
-| `S02` | Pure script projection (`server/ledgerScript.ts`) and SQL translator (`server/sqlTranslator.ts`) | Ready |
-| `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Pending `S02` |
+| `S02` | Pure script projection (`server/ledgerScript.ts`) and SQL translator (`server/sqlTranslator.ts`) | Passed (7 December 2026) |
+| `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Ready |
 | `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Pending `S03` |
 | `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Pending `S04` |
 | `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Pending `S05` |
@@ -72,16 +72,16 @@ flowchart TD
 
 ### Deliverables
 
-- [ ] Add `server/types.ts` with discriminated unions for `AccountName` (`'Alice' | 'Bob' | 'Carol'`), `LedgerAction`, `LedgerStep`, `TranslatedSqlStatement`, and `GuardEvaluationResult`.
-- [ ] Add `server/ledgerScript.ts` to parse mixed control + `TRANSFER(from, to, amount)` lines, project control lines to `src/engine/index.ts` (`tokenize()` + `validate()`), enforce `MAX_OPERATIONS_LIMIT` (`1,000`), and block non-`ACCEPTED · CLOSED` runs.
-- [ ] Add `server/sqlTranslator.ts` to translate validated `ALLOWED` scripts to parameterized SQL:
+- [x] Add `server/types.ts` with discriminated unions for `AccountName` (`'Alice' | 'Bob' | 'Carol'`), `LedgerAction`, `LedgerStep`, `TranslatedSqlStatement`, and `GuardEvaluationResult`.
+- [x] Add `server/ledgerScript.ts` to parse mixed control + `TRANSFER(from, to, amount)` lines, project control lines to `src/engine/index.ts` (`tokenize()` + `validate()`), enforce `MAX_OPERATIONS_LIMIT` (`1,000`), and block non-`ACCEPTED · CLOSED` runs.
+- [x] Add `server/sqlTranslator.ts` to translate validated `ALLOWED` scripts to parameterized SQL:
   - Outer `BEGIN` (depth `0 -> 1`) -> `BEGIN`; nested `BEGIN` (depth `>= 1`) -> `SAVEPOINT __tx_scope_<depth>`.
   - `SAVE(x)` -> `SAVEPOINT sp_<x>`; `ROLLBACK(x)` -> `ROLLBACK TO SAVEPOINT sp_<x>`; `RELEASE(x)` -> `RELEASE SAVEPOINT sp_<x>`.
   - Inner `COMMIT` (depth `>= 2`) -> `RELEASE SAVEPOINT __tx_scope_<depth>`; outer `COMMIT` (depth `1 -> 0`) -> `COMMIT`.
   - `TRANSFER(from, to, amount)` -> two parameterized `UPDATE demo_accounts` statements (`$1`, `$2`).
-- [ ] Update `eslint.config.js` to forbid `pg`, `node:http`, `../services/**`, and `../../server/**` inside `src/engine/**/*.ts`, and add a Node ESLint block for `server/**/*.ts`.
-- [ ] Include `server/` in `tsconfig.node.json`, `vite.config.ts` Vitest `include`, and `package.json` `format:check`.
-- [ ] Add unit tests `server/ledgerScript.test.ts` and `server/sqlTranslator.test.ts` covering `G08` + transfers, nested `BEGIN`/`COMMIT` synthetic savepoints, `G06` (`R4`), `G12` (`R12`), `G04` (`R2b`), `G15` (`OPEN_SCOPES`), SQL injection inputs, invalid amounts, and `1,001`-op cap.
+- [x] Update `eslint.config.js` to forbid `pg`, `node:http`, `../services/**`, and `../../server/**` inside `src/engine/**/*.ts`, and add a Node ESLint block for `server/**/*.ts`.
+- [x] Include `server/` in `tsconfig.node.json`, `vite.config.ts` Vitest `include`, and `package.json` `format:check`.
+- [x] Add unit tests `server/ledgerScript.test.ts` and `server/sqlTranslator.test.ts` covering `G08` + transfers, nested `BEGIN`/`COMMIT` synthetic savepoints, `G06` (`R4`), `G12` (`R12`), `G04` (`R2b`), `G15` (`OPEN_SCOPES`), SQL injection inputs, invalid amounts, and `1,001`-op cap.
 
 ### Verification Gate `S02` (must pass before `S03`)
 
@@ -100,7 +100,7 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 - [ ] Add `supabase/schema.sql` defining `demo_accounts (name TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK (balance >= 0))` seeded with `Alice (1000)`, `Bob (500)`, and `Carol (250)`.
 - [ ] Install `pg` and `@types/pg` and update `package.json` and `package-lock.json`.
-- [ ] Add `server/dbExecutor.ts` with an injectable `PoolLike` interface implementing `getAccounts`, `resetAccounts`, and `executeGuardedPlan` on one dedicated `pg.PoolClient` (`SET LOCAL statement_timeout = '5000ms'`, guaranteed `ROLLBACK` on DB runtime error, guaranteed `client.release()` in `finally`).
+- [ ] Add `server/dbExecutor.ts` with an injectable `PoolLike` interface implementing `getAccounts`, `resetAccounts`, and `executeGuardedPlan` on one dedicated `pg.PoolClient` (apply `SET LOCAL statement_timeout = '5000ms'` after every top-level `BEGIN`, track `inTransaction` for guaranteed `ROLLBACK` on DB runtime error, guaranteed `client.release()` in `finally`).
 - [ ] Add `server/dbExecutor.test.ts` with a fake `PoolClient` testing exact query sequence, mid-transaction overdraft rollback (`DB_RUNTIME_ERROR`), and cleanup even when `ROLLBACK` throws.
 
 ### Verification Gate `S03` (must pass before `S04`)
@@ -120,7 +120,7 @@ Confirm all `server/` unit tests and all `158` original tests pass.
   - `GET /api/ledger/accounts`
   - `POST /api/ledger/reset`
   - `POST /api/ledger/execute` (`422` + `0` DB queries when blocked by DPDA; `200` when committed; `409` on DB runtime rollback; `503` when `DATABASE_URL` is unset)
-- [ ] Add Vite dev proxy `/api/ledger -> http://127.0.0.1:4000` in `vite.config.ts`, `npm run server` in `package.json`, and port `4000:4000` in `docker-compose.yml`.
+- [ ] Add Vite dev proxy `/api/ledger -> process.env.LEDGER_API_TARGET ?? 'http://127.0.0.1:4000'` in `vite.config.ts`, `npm run server` (`node --env-file-if-exists=.env server/index.ts`) in `package.json`, configurable bind host (`LEDGER_API_HOST`), and port `4000:4000` in `docker-compose.yml`.
 - [ ] Add `server/index.test.ts` testing `200`, `422` (zero DB calls), `503`, `400`, and `413` on an ephemeral port.
 
 ### Verification Gate `S04` (must pass before `S05`)
@@ -156,7 +156,7 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 ### Deliverables
 
-- [ ] Add `e2e/live-ledger.spec.ts` mocking `/api/ledger/**` via Playwright `page.route` for deterministic offline CI verification of `L02 (G06)` block, `L01 (G08)` execution, **Reset Demo Accounts**, and DPDA sync.
+- [ ] Add `e2e/live-ledger.spec.ts` mocking `/api/ledger/**` via Playwright `page.route` for deterministic offline CI verification of `L02 (G06)` block, `L01 (G08)` execution, **Reset Demo Accounts**, and DPDA sync. Keep `npm run test:e2e` strictly on the offline default build (excluding `live-ledger.spec.ts` when `VITE_ENABLE_LIVE_LEDGER` is unset) and add `npm run test:e2e:ledger` with `VITE_ENABLE_LIVE_LEDGER=true`.
 - [ ] Update root `README.md`, [USER_GUIDE.md](USER_GUIDE.md), and [PRESENTATION_NOTES.md](PRESENTATION_NOTES.md) on `feature/supabase-demo` with concise opt-in pointers to [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md).
 
 ### Verification Gate `S06` (final sign-off)

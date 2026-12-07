@@ -24,19 +24,37 @@ export default defineConfig([
     files: ['src/engine/**/*.ts'],
     ignores: ['src/engine/**/*.test.ts'],
     rules: {
-      // Keep the formal DPDA engine pure and free of UI, state, animation, and editor imports (Q01).
+      // Keep the formal DPDA engine pure and free of UI, state, animation, editor, network, and DB imports (Q01, D14).
       'no-restricted-imports': [
         'error',
         {
-          paths: ['react', 'react-dom', 'zustand', 'gsap', 'monaco-editor'],
+          paths: [
+            'react',
+            'react-dom',
+            'zustand',
+            'gsap',
+            'monaco-editor',
+            'pg',
+            'node:http',
+          ],
           patterns: [
             '../components/**',
             '../stores/**',
             '../app/**',
             '../data/**',
+            '../services/**',
+            '../../server/**',
           ],
         },
       ],
+    },
+  },
+  {
+    files: ['server/**/*.ts'],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 2023,
+      globals: globals.node,
     },
   },
   {
