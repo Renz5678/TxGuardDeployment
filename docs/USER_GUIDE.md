@@ -112,7 +112,9 @@ This cap is a defensive UI boundary under decision `D08`, not a language rejecti
 
 ## Offline operation and known limitations
 
-TxGuard bundles the Monaco editor worker, Tailwind CSS, GSAP, and SVG graphics locally inside `dist/`. The app makes zero external network requests at runtime and works offline from a local preview server.
+TxGuard bundles the Monaco editor worker, Tailwind CSS, GSAP, and SVG graphics locally inside `dist/`. The default build makes zero external network requests at runtime and works offline from a local preview server.
+
+**Optional Supabase live transaction guard (`D14`).** On branch `feature/supabase-demo`, setting `VITE_ENABLE_LIVE_LEDGER=true` enables an opt-in **Live Supabase Transaction Guard** panel backed by a local Node `22` API server (`npm run server`). See [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) for setup instructions.
 
 **Academic conformance note (`D09`).** TxGuard Studio implements the audited `v1.0.1` specification in [TxGuard Studio Source of Truth](../TxGuard_Studio_Source_of_Truth_Audited.md) (`ID = {a, b, c, d, e}`, `R2b` rejecting `SAVE(x)` on `Z₀`, pure TypeScript engine). Reconcile any differences against the 17-page course proposal PDF with your instructor before final grading.
 

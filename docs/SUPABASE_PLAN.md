@@ -42,7 +42,7 @@ flowchart TD
 | `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Passed (7 December 2026) |
 | `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Passed (7 December 2026) |
 | `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Passed (7 December 2026) |
-| `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Ready |
+| `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Passed (7 December 2026) |
 
 ---
 
@@ -156,8 +156,8 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 ### Deliverables
 
-- [ ] Add `e2e/live-ledger.spec.ts` mocking `/api/ledger/**` via Playwright `page.route` for deterministic offline CI verification of `L02 (G06)` block, `L01 (G08)` execution, **Reset Demo Accounts**, and DPDA sync. Keep `npm run test:e2e` strictly on the offline default build (excluding `live-ledger.spec.ts` when `VITE_ENABLE_LIVE_LEDGER` is unset) and add `npm run test:e2e:ledger` with `VITE_ENABLE_LIVE_LEDGER=true`.
-- [ ] Update root `README.md`, [USER_GUIDE.md](USER_GUIDE.md), and [PRESENTATION_NOTES.md](PRESENTATION_NOTES.md) on `feature/supabase-demo` with concise opt-in pointers to [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md).
+- [x] Add `e2e/live-ledger.spec.ts` mocking `/api/ledger/**` via Playwright `page.route` for deterministic offline CI verification of `L02 (G06)` block, `L01 (G08)` execution, **Reset Demo Accounts**, and DPDA sync. Keep `npm run test:e2e` strictly on the offline default build (excluding `live-ledger.spec.ts` when `VITE_ENABLE_LIVE_LEDGER` is unset) and add `npm run test:e2e:ledger` with `VITE_ENABLE_LIVE_LEDGER=true`.
+- [x] Update root `README.md`, [USER_GUIDE.md](USER_GUIDE.md), and [PRESENTATION_NOTES.md](PRESENTATION_NOTES.md) on `feature/supabase-demo` with concise opt-in pointers to [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md).
 
 ### Verification Gate `S06` (final sign-off)
 

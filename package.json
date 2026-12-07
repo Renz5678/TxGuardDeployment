@@ -16,7 +16,8 @@
     "format:check": "prettier --check src server e2e vite.config.ts playwright.config.ts eslint.config.js",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test e2e"
+    "test:e2e": "playwright test e2e",
+    "test:e2e:ledger": "node -e \"import('node:child_process').then(c => process.exit(c.spawnSync('npx', ['playwright', 'test', 'e2e/live-ledger.spec.ts'], { stdio: 'inherit', shell: true, env: { ...process.env, VITE_ENABLE_LIVE_LEDGER: 'true' } }).status ?? 1))\""
   },
   "dependencies": {
     "gsap": "^3.15.1",
