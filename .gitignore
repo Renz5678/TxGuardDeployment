@@ -5,6 +5,9 @@ playwright-report/
 test-results/
 .vite/
 .txguard-setup-done
+.env
+.env.*
+!.env.example
 .DS_Store
 *.local
 *.log

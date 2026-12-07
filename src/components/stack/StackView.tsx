@@ -13,7 +13,11 @@ import type {
   TransitionExplanationCode,
 } from '../../engine/types.ts';
 import type { StackViewProps } from '../../stores/types.ts';
-import { formatStackSnapshot, formatStackSymbol } from '../formatters.ts';
+import {
+  formatStackSnapshot,
+  formatStackSymbol,
+  prefersReducedMotion,
+} from '../formatters.ts';
 
 const STACK_DISPLAY_LIMIT = 40;
 const STACK_DISPLAY_TAIL = 24;
@@ -159,14 +163,6 @@ function formatFeedbackText(
       return exhaustive;
     }
   }
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 export function StackView({

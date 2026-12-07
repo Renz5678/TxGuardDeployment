@@ -11,25 +11,47 @@ import type {
   SearchState,
 } from '../../engine/types.ts';
 import type { StateDiagramProps } from '../../stores/types.ts';
+import { prefersReducedMotion } from '../formatters.ts';
 
 type StateNodeKind = AutomatonState['kind'];
 
-type StateHaloSpec = {
+type StateNodeGeometry = {
   readonly cx: number;
   readonly cy: number;
   readonly r: number;
-  readonly fill: string;
-  readonly stroke: string;
+  readonly haloR: number;
+  readonly haloColor: string;
 };
 
-type EdgeGeometry =
-  | {
-      readonly kind: 'LINE';
-      readonly x0: number;
-      readonly y0: number;
-      readonly x1: number;
-      readonly y1: number;
-    }
+const STATE_NODE_GEOMETRY: Readonly<Record<StateNodeKind, StateNodeGeometry>> =
+  {
+    NORMAL: { cx: 165, cy: 260, r: 44, haloR: 50, haloColor: '#10b981' },
+    ROLLBACK_SEARCH: {
+      cx: 470,
+      cy: 130,
+      r: 42,
+      haloR: 48,
+      haloColor: '#f59e0b',
+    },
+    RELEASE_SEARCH: {
+      cx: 470,
+      cy: 390,
+      r: 42,
+      haloR: 48,
+      haloColor: '#f59e0b',
+    },
+    REJECT: { cx: 716, cy: 260, r: 42, haloR: 48, haloColor: '#f43f5e' },
+  };
+
+type LineEdgeGeometry = {
+  readonly kind: 'LINE';
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+};
+
+type CurveEdgeGeometry =
   | {
       readonly kind: 'QUADRATIC';
       readonly x0: number;
@@ -51,34 +73,29 @@ type EdgeGeometry =
       readonly y1: number;
     };
 
-const Q0_SELF_GEOMETRY: EdgeGeometry = {
-  kind: 'CUBIC',
-  x0: 136,
-  y0: 225,
-  c1x: 102,
-  c1y: 142,
-  c2x: 198,
-  c2y: 142,
-  x1: 178,
-  y1: 214,
-};
+type EdgeGeometry = LineEdgeGeometry | CurveEdgeGeometry;
 
-const Q0_TO_QREJECT_GEOMETRY: EdgeGeometry = {
-  kind: 'LINE',
-  x0: 211,
-  y0: 260,
-  x1: 668,
-  y1: 260,
-};
-
-const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
-  R1: Q0_SELF_GEOMETRY,
-  R2a: Q0_SELF_GEOMETRY,
-  R2b: Q0_TO_QREJECT_GEOMETRY,
-  R3: Q0_SELF_GEOMETRY,
-  R4: Q0_TO_QREJECT_GEOMETRY,
-  R5: Q0_TO_QREJECT_GEOMETRY,
-  R6: {
+// Single source of truth shared between rendered SVG edges and GSAP token paths.
+const EDGES = {
+  q0Self: {
+    kind: 'CUBIC',
+    x0: 136,
+    y0: 225,
+    c1x: 102,
+    c1y: 142,
+    c2x: 198,
+    c2y: 142,
+    x1: 178,
+    y1: 214,
+  },
+  q0ToQreject: {
+    kind: 'LINE',
+    x0: 211,
+    y0: 260,
+    x1: 668,
+    y1: 260,
+  },
+  q0ToQrb: {
     kind: 'QUADRATIC',
     x0: 186,
     y0: 220,
@@ -87,7 +104,7 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 429,
     y1: 116,
   },
-  R7: {
+  q0ToQrl: {
     kind: 'QUADRATIC',
     x0: 186,
     y0: 300,
@@ -96,7 +113,7 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 429,
     y1: 404,
   },
-  R8: {
+  qrbToQ0: {
     kind: 'QUADRATIC',
     x0: 440,
     y0: 160,
@@ -105,7 +122,7 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 208,
     y1: 246,
   },
-  R9: {
+  qrbSelf: {
     kind: 'CUBIC',
     x0: 446,
     y0: 94,
@@ -116,7 +133,7 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 494,
     y1: 94,
   },
-  R10: {
+  qrlToQ0: {
     kind: 'QUADRATIC',
     x0: 440,
     y0: 360,
@@ -125,7 +142,7 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 208,
     y1: 274,
   },
-  R11: {
+  qrlSelf: {
     kind: 'CUBIC',
     x0: 446,
     y0: 426,
@@ -136,9 +153,9 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 494,
     y1: 426,
   },
-  R12: { kind: 'LINE', x0: 509, y0: 148, x1: 676, y1: 239 },
-  R13: { kind: 'LINE', x0: 509, y0: 372, x1: 676, y1: 281 },
-  R14: {
+  qrbToQreject: { kind: 'LINE', x0: 509, y0: 148, x1: 676, y1: 239 },
+  qrlToQreject: { kind: 'LINE', x0: 509, y0: 372, x1: 676, y1: 281 },
+  qrejectSelf: {
     kind: 'CUBIC',
     x0: 754,
     y0: 238,
@@ -149,28 +166,34 @@ const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
     x1: 754,
     y1: 282,
   },
+} as const satisfies Record<string, EdgeGeometry>;
+
+const RULE_EDGE_GEOMETRY: Readonly<Record<RuleId, EdgeGeometry>> = {
+  R1: EDGES.q0Self,
+  R2a: EDGES.q0Self,
+  R2b: EDGES.q0ToQreject,
+  R3: EDGES.q0Self,
+  R4: EDGES.q0ToQreject,
+  R5: EDGES.q0ToQreject,
+  R6: EDGES.q0ToQrb,
+  R7: EDGES.q0ToQrl,
+  R8: EDGES.qrbToQ0,
+  R9: EDGES.qrbSelf,
+  R10: EDGES.qrlToQ0,
+  R11: EDGES.qrlSelf,
+  R12: EDGES.qrbToQreject,
+  R13: EDGES.qrlToQreject,
+  R14: EDGES.qrejectSelf,
 };
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function getStateHaloSpec(kind: StateNodeKind): StateHaloSpec {
-  switch (kind) {
-    case 'NORMAL':
-      return { cx: 165, cy: 260, r: 50, fill: '#10b981', stroke: '#10b981' };
-    case 'ROLLBACK_SEARCH':
-      return { cx: 470, cy: 130, r: 48, fill: '#f59e0b', stroke: '#f59e0b' };
-    case 'RELEASE_SEARCH':
-      return { cx: 470, cy: 390, r: 48, fill: '#f59e0b', stroke: '#f59e0b' };
-    case 'REJECT':
-      return { cx: 716, cy: 260, r: 48, fill: '#f43f5e', stroke: '#f43f5e' };
+function formatCurvePath(geometry: CurveEdgeGeometry): string {
+  switch (geometry.kind) {
+    case 'QUADRATIC':
+      return `M ${geometry.x0} ${geometry.y0} Q ${geometry.cx} ${geometry.cy} ${geometry.x1} ${geometry.y1}`;
+    case 'CUBIC':
+      return `M ${geometry.x0} ${geometry.y0} C ${geometry.c1x} ${geometry.c1y}, ${geometry.c2x} ${geometry.c2y}, ${geometry.x1} ${geometry.y1}`;
     default: {
-      const exhaustive: never = kind;
+      const exhaustive: never = geometry;
       return exhaustive;
     }
   }
@@ -491,7 +514,7 @@ export function StateDiagram({
   const activeStateId =
     activeState !== null && 'id' in activeState ? activeState.id : null;
   const haloSpec =
-    activeStateKind !== null ? getStateHaloSpec(activeStateKind) : null;
+    activeStateKind !== null ? STATE_NODE_GEOMETRY[activeStateKind] : null;
   const tokenStart =
     activeRule !== null
       ? evaluateEdgePoint(RULE_EDGE_GEOMETRY[activeRule], 0)
@@ -517,7 +540,7 @@ export function StateDiagram({
     // Scope GSAP tweens to the diagram SVG so rapid seeks and unmount revert cleanly.
     const ctx = gsap.context(() => {
       if (haloEl && activeStateKind !== null) {
-        const spec = getStateHaloSpec(activeStateKind);
+        const spec = STATE_NODE_GEOMETRY[activeStateKind];
         gsap.fromTo(
           haloEl,
           {
@@ -706,7 +729,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 136 225 C 102 142, 198 142, 178 214"
+              d={formatCurvePath(EDGES.q0Self)}
               fill="none"
               stroke={edgeStroke(['R1', 'R2a', 'R3'])}
               strokeWidth={edgeWidth(['R1', 'R2a', 'R3'])}
@@ -745,7 +768,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 186 220 Q 238 88 429 116"
+              d={formatCurvePath(EDGES.q0ToQrb)}
               fill="none"
               stroke={edgeStroke(['R6'])}
               strokeWidth={edgeWidth(['R6'])}
@@ -768,7 +791,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 440 160 Q 355 232 208 246"
+              d={formatCurvePath(EDGES.qrbToQ0)}
               fill="none"
               stroke={edgeStroke(['R8'])}
               strokeWidth={edgeWidth(['R8'])}
@@ -791,7 +814,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 446 94 C 425 34, 515 34, 494 94"
+              d={formatCurvePath(EDGES.qrbSelf)}
               fill="none"
               stroke={edgeStroke(['R9'])}
               strokeWidth={edgeWidth(['R9'])}
@@ -814,7 +837,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 186 300 Q 238 432 429 404"
+              d={formatCurvePath(EDGES.q0ToQrl)}
               fill="none"
               stroke={edgeStroke(['R7'])}
               strokeWidth={edgeWidth(['R7'])}
@@ -837,7 +860,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 440 360 Q 355 288 208 274"
+              d={formatCurvePath(EDGES.qrlToQ0)}
               fill="none"
               stroke={edgeStroke(['R10'])}
               strokeWidth={edgeWidth(['R10'])}
@@ -860,7 +883,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 446 426 C 425 486, 515 486, 494 426"
+              d={formatCurvePath(EDGES.qrlSelf)}
               fill="none"
               stroke={edgeStroke(['R11'])}
               strokeWidth={edgeWidth(['R11'])}
@@ -883,10 +906,10 @@ export function StateDiagram({
           >
             <line
               className="tx-svg-edge"
-              x1="211"
-              y1="260"
-              x2="668"
-              y2="260"
+              x1={EDGES.q0ToQreject.x0}
+              y1={EDGES.q0ToQreject.y0}
+              x2={EDGES.q0ToQreject.x1}
+              y2={EDGES.q0ToQreject.y1}
               stroke={edgeStroke(['R2b', 'R4', 'R5'], true)}
               strokeWidth={edgeWidth(['R2b', 'R4', 'R5'])}
               markerEnd={edgeMarker(['R2b', 'R4', 'R5'], true)}
@@ -927,10 +950,10 @@ export function StateDiagram({
           >
             <line
               className="tx-svg-edge"
-              x1="509"
-              y1="148"
-              x2="676"
-              y2="239"
+              x1={EDGES.qrbToQreject.x0}
+              y1={EDGES.qrbToQreject.y0}
+              x2={EDGES.qrbToQreject.x1}
+              y2={EDGES.qrbToQreject.y1}
               stroke={edgeStroke(['R12'], true)}
               strokeWidth={edgeWidth(['R12'])}
               markerEnd={edgeMarker(['R12'], true)}
@@ -953,10 +976,10 @@ export function StateDiagram({
           >
             <line
               className="tx-svg-edge"
-              x1="509"
-              y1="372"
-              x2="676"
-              y2="281"
+              x1={EDGES.qrlToQreject.x0}
+              y1={EDGES.qrlToQreject.y0}
+              x2={EDGES.qrlToQreject.x1}
+              y2={EDGES.qrlToQreject.y1}
               stroke={edgeStroke(['R13'], true)}
               strokeWidth={edgeWidth(['R13'])}
               markerEnd={edgeMarker(['R13'], true)}
@@ -979,7 +1002,7 @@ export function StateDiagram({
           >
             <path
               className="tx-svg-edge"
-              d="M 754 238 C 806 208, 806 312, 754 282"
+              d={formatCurvePath(EDGES.qrejectSelf)}
               fill="none"
               stroke={edgeStroke(['R14'], true)}
               strokeWidth={edgeWidth(['R14'])}
@@ -1004,10 +1027,10 @@ export function StateDiagram({
                 data-motion-halo="true"
                 cx={haloSpec.cx}
                 cy={haloSpec.cy}
-                r={haloSpec.r}
-                fill={haloSpec.fill}
+                r={haloSpec.haloR}
+                fill={haloSpec.haloColor}
                 fillOpacity={0.32}
-                stroke={haloSpec.stroke}
+                stroke={haloSpec.haloColor}
                 strokeWidth={2}
                 opacity={0.24}
               />
@@ -1022,17 +1045,17 @@ export function StateDiagram({
           >
             <circle
               className="tx-svg-node-circle"
-              cx="165"
-              cy="260"
-              r="44"
+              cx={STATE_NODE_GEOMETRY.NORMAL.cx}
+              cy={STATE_NODE_GEOMETRY.NORMAL.cy}
+              r={STATE_NODE_GEOMETRY.NORMAL.r}
               fill={q0Colors.fill}
               stroke={q0Colors.stroke}
               strokeWidth={q0Colors.strokeWidth}
             />
             <circle
               className="tx-svg-node-circle"
-              cx="165"
-              cy="260"
+              cx={STATE_NODE_GEOMETRY.NORMAL.cx}
+              cy={STATE_NODE_GEOMETRY.NORMAL.cy}
               r="37"
               fill="none"
               stroke={q0Colors.stroke}
@@ -1040,8 +1063,8 @@ export function StateDiagram({
             />
             <text
               className="tx-svg-node-text"
-              x="165"
-              y="256"
+              x={STATE_NODE_GEOMETRY.NORMAL.cx}
+              y={STATE_NODE_GEOMETRY.NORMAL.cy - 4}
               textAnchor="middle"
               fill={q0Colors.textFill}
               fontSize={16}
@@ -1052,8 +1075,8 @@ export function StateDiagram({
             </text>
             <text
               className="tx-svg-node-text"
-              x="165"
-              y="274"
+              x={STATE_NODE_GEOMETRY.NORMAL.cx}
+              y={STATE_NODE_GEOMETRY.NORMAL.cy + 14}
               textAnchor="middle"
               fill={q0Colors.subFill}
               fontSize={10}
@@ -1073,17 +1096,17 @@ export function StateDiagram({
           >
             <circle
               className="tx-svg-node-circle"
-              cx="470"
-              cy="130"
-              r="42"
+              cx={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cx}
+              cy={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy}
+              r={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.r}
               fill={qRbColors.fill}
               stroke={qRbColors.stroke}
               strokeWidth={qRbColors.strokeWidth}
             />
             <text
               className="tx-svg-node-text"
-              x="470"
-              y="126"
+              x={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cx}
+              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy - 4}
               textAnchor="middle"
               fill={qRbColors.textFill}
               fontSize={15}
@@ -1094,8 +1117,8 @@ export function StateDiagram({
             </text>
             <text
               className="tx-svg-node-text"
-              x="470"
-              y="144"
+              x={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cx}
+              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy + 14}
               textAnchor="middle"
               fill={qRbColors.subFill}
               fontSize={10}
@@ -1115,17 +1138,17 @@ export function StateDiagram({
           >
             <circle
               className="tx-svg-node-circle"
-              cx="470"
-              cy="390"
-              r="42"
+              cx={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cx}
+              cy={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy}
+              r={STATE_NODE_GEOMETRY.RELEASE_SEARCH.r}
               fill={qRlColors.fill}
               stroke={qRlColors.stroke}
               strokeWidth={qRlColors.strokeWidth}
             />
             <text
               className="tx-svg-node-text"
-              x="470"
-              y="386"
+              x={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cx}
+              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy - 4}
               textAnchor="middle"
               fill={qRlColors.textFill}
               fontSize={15}
@@ -1136,8 +1159,8 @@ export function StateDiagram({
             </text>
             <text
               className="tx-svg-node-text"
-              x="470"
-              y="404"
+              x={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cx}
+              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy + 14}
               textAnchor="middle"
               fill={qRlColors.subFill}
               fontSize={10}
@@ -1155,17 +1178,17 @@ export function StateDiagram({
           >
             <circle
               className="tx-svg-node-circle"
-              cx="716"
-              cy="260"
-              r="42"
+              cx={STATE_NODE_GEOMETRY.REJECT.cx}
+              cy={STATE_NODE_GEOMETRY.REJECT.cy}
+              r={STATE_NODE_GEOMETRY.REJECT.r}
               fill={qRejectColors.fill}
               stroke={qRejectColors.stroke}
               strokeWidth={qRejectColors.strokeWidth}
             />
             <text
               className="tx-svg-node-text"
-              x="716"
-              y="256"
+              x={STATE_NODE_GEOMETRY.REJECT.cx}
+              y={STATE_NODE_GEOMETRY.REJECT.cy - 4}
               textAnchor="middle"
               fill={qRejectColors.textFill}
               fontSize={15}
@@ -1176,8 +1199,8 @@ export function StateDiagram({
             </text>
             <text
               className="tx-svg-node-text"
-              x="716"
-              y="274"
+              x={STATE_NODE_GEOMETRY.REJECT.cx}
+              y={STATE_NODE_GEOMETRY.REJECT.cy + 14}
               textAnchor="middle"
               fill={qRejectColors.subFill}
               fontSize={10}

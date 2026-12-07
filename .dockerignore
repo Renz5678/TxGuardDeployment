@@ -6,6 +6,8 @@ playwright-report
 test-results
 .vite
 .txguard-setup-done
+.env
+.env.*
 .DS_Store
 output
 *.log
