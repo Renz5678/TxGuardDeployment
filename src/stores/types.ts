@@ -128,6 +128,7 @@ export type StateDiagramProps = {
   readonly activeRule: RuleId | null;
   readonly transitionFromState?: AutomatonState | null;
   readonly isPlaying?: boolean;
+  readonly frameIndex?: number;
 };
 
 export type FormalRulesProps = {

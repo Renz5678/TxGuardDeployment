@@ -413,7 +413,7 @@ export function SequenceEditor({
         <button
           type="button"
           onClick={onValidate}
-          className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500"
+          className="tx-btn rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500"
         >
           Validate
         </button>

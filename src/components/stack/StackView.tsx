@@ -189,7 +189,12 @@ export function StackView({
   );
 
   useEffect(() => {
-    if (stackDelta.kind !== 'PUSH' && stackDelta.kind !== 'POP') {
+    if (
+      stackDelta.kind !== 'PUSH' &&
+      stackDelta.kind !== 'POP' &&
+      stackDelta.kind !== 'RETAIN' &&
+      stackDelta.kind !== 'REJECT_PRESERVED'
+    ) {
       return;
     }
     if (prefersReducedMotion()) {
@@ -202,33 +207,82 @@ export function StackView({
 
     // Scope all GSAP tweens to this container so rapid seeks and unmount revert cleanly.
     const ctx = gsap.context(() => {
-      if (stackDelta.kind === 'PUSH') {
-        const topElement = root.querySelector('[data-stack-top="true"]');
-        if (topElement) {
-          gsap.fromTo(
-            topElement,
-            { opacity: 0, y: -12, scale: 0.92 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' },
-          );
+      switch (stackDelta.kind) {
+        case 'PUSH': {
+          const topElement = root.querySelector('[data-stack-top="true"]');
+          if (topElement) {
+            gsap.fromTo(
+              topElement,
+              { opacity: 0, y: -10, scale: 0.94 },
+              {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.22,
+                ease: 'power3.out',
+              },
+            );
+          }
+          break;
         }
-        return;
-      }
-
-      const popBadge = root.querySelector('[data-stack-pop-badge="true"]');
-      if (popBadge) {
-        gsap.fromTo(
-          popBadge,
-          { opacity: 0, y: 8, scale: 0.94 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.25, ease: 'power2.out' },
-        );
-      }
-      const nextTopElement = root.querySelector('[data-stack-top="true"]');
-      if (nextTopElement) {
-        gsap.fromTo(
-          nextTopElement,
-          { scale: 1.06 },
-          { scale: 1, duration: 0.25, ease: 'power2.out' },
-        );
+        case 'POP': {
+          const popBadge = root.querySelector('[data-stack-pop-badge="true"]');
+          if (popBadge) {
+            gsap.fromTo(
+              popBadge,
+              { opacity: 0, y: 6, scale: 0.95 },
+              {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.22,
+                ease: 'power3.out',
+              },
+            );
+          }
+          const nextTopElement = root.querySelector('[data-stack-top="true"]');
+          if (nextTopElement) {
+            gsap.fromTo(
+              nextTopElement,
+              { scale: 1.04 },
+              { scale: 1, duration: 0.22, ease: 'power3.out' },
+            );
+          }
+          break;
+        }
+        case 'RETAIN': {
+          const topElement = root.querySelector('[data-stack-top="true"]');
+          if (topElement) {
+            gsap.fromTo(
+              topElement,
+              { scale: 1.035 },
+              { scale: 1, duration: 0.2, ease: 'power2.out' },
+            );
+          }
+          break;
+        }
+        case 'REJECT_PRESERVED': {
+          const topElement = root.querySelector('[data-stack-top="true"]');
+          if (topElement) {
+            gsap.fromTo(
+              topElement,
+              { x: 0 },
+              {
+                keyframes: [
+                  { x: -3, duration: 0.055, ease: 'power2.out' },
+                  { x: 3, duration: 0.055, ease: 'power2.out' },
+                  { x: -2, duration: 0.055, ease: 'power2.out' },
+                  { x: 0, duration: 0.055, ease: 'power2.out' },
+                ],
+              },
+            );
+          }
+          break;
+        }
+        default: {
+          const exhaustive: never = stackDelta;
+          return exhaustive;
+        }
       }
     }, containerRef);
 
@@ -274,7 +328,7 @@ export function StackView({
               key={`0-${formatStackSymbol(stack[0])}`}
               data-stack-index={0}
               aria-label={describeStackSymbol(stack[0])}
-              className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center ${symbolStyleClass(stack[0])}`}
+              className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(stack[0])}`}
             >
               <span className="font-mono text-sm font-bold">
                 {formatStackSymbol(stack[0])}
@@ -309,7 +363,7 @@ export function StackView({
                 data-stack-index={index}
                 data-stack-top={isTop ? 'true' : undefined}
                 aria-label={isTop ? `${itemTitle}, current top` : itemTitle}
-                className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center ${symbolStyleClass(symbol)} ${
+                className={`flex min-w-16 flex-col items-center rounded-md border-2 px-3 py-2 text-center transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(symbol)} ${
                   isTop ? 'ring-2 ring-blue-600 ring-offset-1' : ''
                 }`}
               >

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import gsap from 'gsap';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RULE_IDS } from '../../engine/config.ts';
 import type { TransitionEvent } from '../../engine/types.ts';
 import {
@@ -119,6 +120,11 @@ function getGoldenTraceStep(
   }
   return event;
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  gsap.globalTimeline.clear();
+});
 
 describe('StateDiagram', () => {
   it('renders an inline SVG DPDA with initial double-circle q₀ and all 15 rules', () => {
@@ -527,5 +533,175 @@ describe('StateDiagram', () => {
       />,
     );
     expect(summaryContainer).toHaveAttribute('aria-live', 'off');
+  });
+
+  it('runs gsap.context() on active rule transitions and reverts cleanly on rapid rerender and unmount', () => {
+    const createdContexts: gsap.Context[] = [];
+    const originalContext = gsap.context.bind(gsap);
+    const contextSpy = vi
+      .spyOn(gsap, 'context')
+      .mockImplementation((func, scope) => {
+        const ctx = originalContext(func, scope);
+        createdContexts.push(ctx);
+        return ctx;
+      });
+    const toSpy = vi.spyOn(gsap, 'to');
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const { container, rerender, unmount } = render(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        frameIndex={1}
+      />,
+    );
+
+    expect(
+      container.querySelector('[data-diagram-motion-back="true"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('[data-motion-halo="true"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-diagram-motion-front="true"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-motion-token="true"]'),
+    ).not.toBeNull();
+    expect(contextSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy).toHaveBeenCalledTimes(1);
+    expect(toSpy).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'ROLLBACK_SEARCH', id: 'a' }}
+        activeRule="R6"
+        transitionFromState={{ kind: 'NORMAL' }}
+        frameIndex={2}
+      />,
+    );
+    expect(createdContexts[0]?.isReverted).toBe(true);
+    expect(contextSpy).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'REJECT' }}
+        activeRule="R12"
+        transitionFromState={{ kind: 'ROLLBACK_SEARCH', id: 'a' }}
+        frameIndex={3}
+      />,
+    );
+    expect(createdContexts[1]?.isReverted).toBe(true);
+    expect(contextSpy).toHaveBeenCalledTimes(3);
+
+    unmount();
+    expect(createdContexts[2]?.isReverted).toBe(true);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+  });
+
+  it('re-triggers transition animation for repeated same-rule transitions when frameIndex changes', () => {
+    const createdContexts: gsap.Context[] = [];
+    const originalContext = gsap.context.bind(gsap);
+    const contextSpy = vi
+      .spyOn(gsap, 'context')
+      .mockImplementation((func, scope) => {
+        const ctx = originalContext(func, scope);
+        createdContexts.push(ctx);
+        return ctx;
+      });
+    const toSpy = vi.spyOn(gsap, 'to');
+
+    const { rerender, unmount } = render(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        frameIndex={1}
+      />,
+    );
+    expect(contextSpy).toHaveBeenCalledTimes(1);
+    expect(toSpy).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        frameIndex={2}
+      />,
+    );
+    expect(createdContexts[0]?.isReverted).toBe(true);
+    expect(contextSpy).toHaveBeenCalledTimes(2);
+    expect(toSpy).toHaveBeenCalledTimes(2);
+
+    unmount();
+    expect(createdContexts[1]?.isReverted).toBe(true);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+  });
+
+  it('bypasses GSAP under prefers-reduced-motion while updating active state, edge, rule, and summaries', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const contextSpy = vi.spyOn(gsap, 'context');
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+    const toSpy = vi.spyOn(gsap, 'to');
+
+    const { container, rerender } = render(
+      <StateDiagram
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+        frameIndex={1}
+      />,
+    );
+
+    expect(screen.getByTestId('active-state-summary')).toHaveTextContent(
+      'State: q₀',
+    );
+    expect(screen.getByTestId('active-rule-summary')).toHaveTextContent(
+      'Rule: R1',
+    );
+    expect(container.querySelector('[data-edge="q0-self"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(container.querySelector('[data-rule="R1"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+
+    rerender(
+      <StateDiagram
+        activeState={{ kind: 'ROLLBACK_SEARCH', id: 'b' }}
+        activeRule="R6"
+        transitionFromState={{ kind: 'NORMAL' }}
+        frameIndex={2}
+      />,
+    );
+
+    expect(screen.getByTestId('active-state-summary')).toHaveTextContent(
+      'State: qRB(b)',
+    );
+    expect(screen.getByTestId('active-rule-summary')).toHaveTextContent(
+      'Rule: R6',
+    );
+    expect(
+      container.querySelector('[data-state-node="ROLLBACK_SEARCH"]'),
+    ).toHaveAttribute('data-active', 'true');
+    expect(container.querySelector('[data-edge="q0-to-qRB"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(container.querySelector('[data-rule="R6"]')).toHaveAttribute(
+      'data-active',
+      'true',
+    );
+    expect(contextSpy).not.toHaveBeenCalled();
+    expect(fromToSpy).not.toHaveBeenCalled();
+    expect(toSpy).not.toHaveBeenCalled();
   });
 });
