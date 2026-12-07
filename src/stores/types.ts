@@ -101,6 +101,7 @@ export type SequenceEditorProps = {
   readonly rejectionTargetId?: SavepointId | null;
   readonly onChangeSource: (nextSource: string) => void;
   readonly onValidate: () => void;
+  readonly isPlaying?: boolean;
 };
 
 export type ResultPanelProps = {
@@ -113,6 +114,7 @@ export type StackViewProps = {
   readonly frameIndex: number;
   readonly stack: StackSnapshot;
   readonly event: TransitionEvent | null;
+  readonly hadPriorSearchPops?: boolean;
 };
 
 export type TransitionTraceProps = {
@@ -125,10 +127,12 @@ export type StateDiagramProps = {
   readonly activeState: AutomatonState | null;
   readonly activeRule: RuleId | null;
   readonly transitionFromState?: AutomatonState | null;
+  readonly isPlaying?: boolean;
 };
 
 export type FormalRulesProps = {
   readonly activeRule: RuleId | null;
+  readonly isPlaying?: boolean;
 };
 
 export type SimulationStoreState = {

@@ -1,8 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import gsap from 'gsap';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tokenize, validate } from '../../engine/index.ts';
 import type { StackSnapshot, TransitionEvent } from '../../engine/types.ts';
 import { CRITICAL_GOLDEN_TRACES } from '../../test/fixtures/golden.ts';
+import { hasPriorSearchPopsForEvent } from '../formatters.ts';
 import { StackView } from './StackView.tsx';
 
 function getTraceEvent(
@@ -130,6 +132,7 @@ describe('StackView', () => {
         frameIndex={7}
         stack={rejectAtBoundary.afterStack}
         event={rejectAtBoundary}
+        hadPriorSearchPops
       />,
     );
 
@@ -145,6 +148,60 @@ describe('StackView', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
       'Rejected at B (R12); partial pops remain removed.',
+    );
+  });
+
+  it('distinguishes zero-pop R12/R13 rejections (G16, G17) from partial-pop rejections', () => {
+    const g16Parsed = tokenize('BEGIN\nRELEASE(a)');
+    expect(g16Parsed.ok).toBe(true);
+    if (!g16Parsed.ok) return;
+    const g16Result = validate(g16Parsed.operations);
+    const g16Reject = g16Result.events[g16Result.events.length - 1];
+    expect(g16Reject).toBeDefined();
+    if (!g16Reject) return;
+
+    const { rerender } = render(
+      <StackView
+        frameIndex={g16Result.events.length}
+        stack={g16Reject.afterStack}
+        event={g16Reject}
+        hadPriorSearchPops={hasPriorSearchPopsForEvent(
+          g16Result.events,
+          g16Reject,
+        )}
+      />,
+    );
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Rejected at B (R13); stack preserved.',
+    );
+    expect(screen.getByTestId('stack-feedback')).not.toHaveTextContent(
+      /partial pops/i,
+    );
+
+    const g17Parsed = tokenize('ROLLBACK(a)');
+    expect(g17Parsed.ok).toBe(true);
+    if (!g17Parsed.ok) return;
+    const g17Result = validate(g17Parsed.operations);
+    const g17Reject = g17Result.events[g17Result.events.length - 1];
+    expect(g17Reject).toBeDefined();
+    if (!g17Reject) return;
+
+    rerender(
+      <StackView
+        frameIndex={g17Result.events.length}
+        stack={g17Reject.afterStack}
+        event={g17Reject}
+        hadPriorSearchPops={hasPriorSearchPopsForEvent(
+          g17Result.events,
+          g17Reject,
+        )}
+      />,
+    );
+    expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
+      'Rejected at Z₀ (R12); stack preserved.',
+    );
+    expect(screen.getByTestId('stack-feedback')).not.toHaveTextContent(
+      /partial pops/i,
     );
   });
 

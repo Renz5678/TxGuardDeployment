@@ -112,6 +112,7 @@ export function SequenceEditor({
   rejectionTargetId = null,
   onChangeSource,
   onValidate,
+  isPlaying = false,
 }: SequenceEditorProps) {
   const [useFallback, setUseFallback] = useState(
     () => typeof Worker !== 'function',
@@ -446,7 +447,7 @@ export function SequenceEditor({
       <div
         role="region"
         aria-label="Editor status summary"
-        aria-live="polite"
+        aria-live={isPlaying ? 'off' : 'polite'}
         className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700"
       >
         <p className="font-medium text-slate-900">

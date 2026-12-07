@@ -159,7 +159,10 @@ function getRowClassName(isActive: boolean, isRejection: boolean): string {
     : `${base} bg-blue-50 font-medium text-blue-950`;
 }
 
-export function FormalRules({ activeRule }: FormalRulesProps) {
+export function FormalRules({
+  activeRule,
+  isPlaying = false,
+}: FormalRulesProps) {
   const headingId = useId();
   const activeSpec = activeRule ? FORMAL_RULE_BY_ID[activeRule] : null;
 
@@ -180,7 +183,7 @@ export function FormalRules({ activeRule }: FormalRulesProps) {
         </div>
 
         <p
-          aria-live="polite"
+          aria-live={isPlaying ? 'off' : 'polite'}
           className="rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
         >
           {activeRule && activeSpec
