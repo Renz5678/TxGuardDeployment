@@ -50,7 +50,7 @@ export type TranslatedSqlStatement = {
 };
 
 export type ScriptDiagnosticCode =
-  ParseDiagnosticCode | 'INVALID_LEDGER_ACTION';
+  ParseDiagnosticCode | 'INVALID_LEDGER_ACTION' | 'EMPTY_SCRIPT';
 
 export type ScriptDiagnostic = {
   readonly line: number;

@@ -1,49 +1,26 @@
 /**
  * Zustand store for the opt-in Live Supabase Transaction Guard panel (D14).
- * Invariants: keeps simulationStore.ts untouched, projects control lines into
- * pure src/engine/ tokenize() + validate(), and delegates HTTP calls to LedgerApi.
+ * Invariants: keeps simulationStore.ts untouched, reuses pure
+ * server/ledgerScript.ts (which runs src/engine/ tokenize() + validate()) so
+ * client previews never drift from the server gate, and delegates HTTP calls
+ * to LedgerApi.
  */
 import { create } from 'zustand';
+import {
+  evaluateLedgerScript,
+  extractControlSource,
+} from '../../server/ledgerScript.ts';
 import {
   DEFAULT_LEDGER_EXAMPLE,
   type LedgerExamplePreset,
 } from '../data/ledgerExamples.ts';
-import {
-  MAX_OPERATIONS_LIMIT,
-  tokenize,
-  validate,
-  type RejectionRuleId,
-} from '../engine/index.ts';
+import type { RejectionRuleId } from '../engine/index.ts';
 import {
   ledgerApi,
   type LedgerAccount,
   type LedgerApi,
   type LedgerExecuteResult,
 } from '../services/ledgerApi.ts';
-
-const HORIZONTAL_EDGE_SPACE = /^[ \t]+|[ \t]+$/g;
-const TRANSFER_PATTERN =
-  /^TRANSFER\([ \t]*([A-Za-z]+)[ \t]*,[ \t]*([A-Za-z]+)[ \t]*,[ \t]*([0-9]+)[ \t]*\)$/;
-const ALLOWED_ACCOUNTS = new Set(['Alice', 'Bob', 'Carol']);
-const MAX_TRANSFER_AMOUNT = 1_000_000;
-
-function isValidTransferLine(trimmed: string): boolean {
-  const match = TRANSFER_PATTERN.exec(trimmed);
-  if (match === null) {
-    return false;
-  }
-  const from = match[1] ?? '';
-  const to = match[2] ?? '';
-  const amount = Number.parseInt(match[3] ?? '', 10);
-  return (
-    ALLOWED_ACCOUNTS.has(from) &&
-    ALLOWED_ACCOUNTS.has(to) &&
-    from !== to &&
-    Number.isSafeInteger(amount) &&
-    amount >= 1 &&
-    amount <= MAX_TRANSFER_AMOUNT
-  );
-}
 
 export type LedgerHealthStatus =
   'IDLE' | 'CHECKING' | 'CONNECTED' | 'UNCONFIGURED' | 'ERROR';
@@ -64,119 +41,48 @@ export type ClientGuardPreview =
   | { readonly kind: 'CLOSED'; readonly label: string };
 
 export function projectControlLines(source: string): string {
-  const lines = source.split(/\r?\n/);
-  const controlLines: string[] = [];
-  for (const rawLine of lines) {
-    const trimmed = rawLine.replace(HORIZONTAL_EDGE_SPACE, '');
-    if (trimmed.length === 0 || trimmed.startsWith('TRANSFER')) {
-      continue;
-    }
-    controlLines.push(trimmed);
-  }
-  return controlLines.join('\n');
+  return extractControlSource(source);
 }
 
 export function previewClientGuard(source: string): ClientGuardPreview {
-  const rawLines = source.split(/\r?\n/);
-  const alignedControlLines: string[] = [];
-  const transferLines: number[] = [];
-  let firstInvalidTransferLine: number | null = null;
-  let nonBlankCount = 0;
+  const evaluation = evaluateLedgerScript(source);
+  if (evaluation.status === 'ALLOWED') {
+    return { kind: 'CLOSED', label: 'ACCEPTED · CLOSED' };
+  }
 
-  for (const [index, rawLine] of rawLines.entries()) {
-    const trimmed = rawLine.replace(HORIZONTAL_EDGE_SPACE, '');
-    const line = index + 1;
-    if (trimmed.length === 0) {
-      alignedControlLines.push('');
-      continue;
+  switch (evaluation.reason) {
+    case 'INPUT_ERROR': {
+      const first = evaluation.diagnostics[0];
+      if (first.code === 'EMPTY_SCRIPT') {
+        return { kind: 'EMPTY', label: 'EMPTY SCRIPT' };
+      }
+      return {
+        kind: 'INPUT_ERROR',
+        label: `INPUT ERROR (line ${first.line})`,
+      };
     }
-    nonBlankCount += 1;
-    if (trimmed.startsWith('TRANSFER')) {
-      if (isValidTransferLine(trimmed)) {
-        transferLines.push(line);
-      } else if (firstInvalidTransferLine === null) {
-        firstInvalidTransferLine = line;
-      }
-      alignedControlLines.push('');
-      continue;
-    }
-    alignedControlLines.push(rawLine);
-  }
-
-  if (nonBlankCount === 0) {
-    return { kind: 'EMPTY', label: 'EMPTY SCRIPT' };
-  }
-
-  const parsed = tokenize(alignedControlLines.join('\n'));
-  const firstControlErrorLine = parsed.ok ? null : parsed.diagnostics[0].line;
-  if (firstInvalidTransferLine !== null || firstControlErrorLine !== null) {
-    const earliestLine =
-      firstInvalidTransferLine !== null && firstControlErrorLine !== null
-        ? Math.min(firstInvalidTransferLine, firstControlErrorLine)
-        : (firstInvalidTransferLine ?? firstControlErrorLine ?? 1);
-    return {
-      kind: 'INPUT_ERROR',
-      label: `INPUT ERROR (line ${earliestLine})`,
-    };
-  }
-
-  if (nonBlankCount > MAX_OPERATIONS_LIMIT) {
-    return {
-      kind: 'APPLICATION_LIMIT',
-      label: `APPLICATION LIMIT (> ${MAX_OPERATIONS_LIMIT.toLocaleString('en-US')})`,
-    };
-  }
-
-  if (!parsed.ok) {
-    return {
-      kind: 'INPUT_ERROR',
-      label: `INPUT ERROR (line ${parsed.diagnostics[0].line})`,
-    };
-  }
-
-  const validation = validate(parsed.operations);
-  if (validation.status === 'REJECTED') {
-    return {
-      kind: 'REJECTED',
-      rule: validation.rejection.rule,
-      line: validation.rejection.line,
-      label: `REJECTED (${validation.rejection.rule} · line ${validation.rejection.line})`,
-    };
-  }
-
-  if (validation.closure === 'OPEN_SCOPES') {
-    return {
-      kind: 'OPEN_SCOPES',
-      label: 'ACCEPTED · OPEN SCOPES (will block)',
-    };
-  }
-
-  // Match server/ledgerScript.ts: every TRANSFER must occur inside BEGIN..COMMIT.
-  let depth = 0;
-  let opIdx = 0;
-  let txIdx = 0;
-  while (opIdx < parsed.operations.length || txIdx < transferLines.length) {
-    const op = parsed.operations[opIdx];
-    const txLine = transferLines[txIdx];
-    if (op !== undefined && (txLine === undefined || op.line < txLine)) {
-      if (op.kind === 'BEGIN') {
-        depth += 1;
-      } else if (op.kind === 'COMMIT') {
-        depth = Math.max(0, depth - 1);
-      }
-      opIdx += 1;
-    } else if (txLine !== undefined) {
-      if (depth < 1) {
-        return {
-          kind: 'INPUT_ERROR',
-          label: `INPUT ERROR (line ${txLine})`,
-        };
-      }
-      txIdx += 1;
+    case 'APPLICATION_LIMIT':
+      return {
+        kind: 'APPLICATION_LIMIT',
+        label: `APPLICATION LIMIT (> ${evaluation.limit.toLocaleString('en-US')})`,
+      };
+    case 'REJECTED':
+      return {
+        kind: 'REJECTED',
+        rule: evaluation.validation.rejection.rule,
+        line: evaluation.validation.rejection.line,
+        label: `REJECTED (${evaluation.validation.rejection.rule} · line ${evaluation.validation.rejection.line})`,
+      };
+    case 'OPEN_SCOPES':
+      return {
+        kind: 'OPEN_SCOPES',
+        label: 'ACCEPTED · OPEN SCOPES (will block)',
+      };
+    default: {
+      const unreachable: never = evaluation;
+      return unreachable;
     }
   }
-
-  return { kind: 'CLOSED', label: 'ACCEPTED · CLOSED' };
 }
 
 export type LedgerStoreState = {

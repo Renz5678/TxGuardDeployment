@@ -24,6 +24,6 @@ RUN npm ci
 WORKDIR /opt/txguard/workspace
 COPY --chown=pwuser:pwuser . .
 
-EXPOSE 5173 4173
+EXPOSE 5173 4173 4000
 
 CMD ["npm", "run", "dev"]

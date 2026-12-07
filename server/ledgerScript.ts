@@ -253,7 +253,7 @@ export function evaluateLedgerScript(source: string): GuardEvaluationResult {
     const emptyDiagnostic: ScriptDiagnostic = {
       line: 1,
       raw: '',
-      code: 'INVALID_LEDGER_ACTION',
+      code: 'EMPTY_SCRIPT',
       message: 'Script is empty. Add at least one transaction command.',
     };
     return {
