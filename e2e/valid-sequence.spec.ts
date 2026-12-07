@@ -5,7 +5,9 @@
  */
 import { expect, test } from '@playwright/test';
 import {
+  assertSynchronizedStep,
   attachOfflineNetworkGuard,
+  expectCleanAudit,
   getDiagramSection,
   getEditorSummary,
   getPlaybackControls,
@@ -17,20 +19,10 @@ import {
   loadExample,
   openStudio,
   validateSequence,
+  type ExpectedSynchronizedStep,
 } from './helpers.ts';
 
-type ExpectedValidStep = {
-  readonly frame: number;
-  readonly line: number;
-  readonly rule: string;
-  readonly stateLabel: string;
-  readonly nodeKind: 'NORMAL' | 'ROLLBACK_SEARCH' | 'RELEASE_SEARCH';
-  readonly stack: string;
-  readonly feedback: string;
-  readonly moveLabel: 'Input' | 'ε move';
-};
-
-const G08_STEPS: readonly ExpectedValidStep[] = [
+const G08_STEPS: readonly ExpectedSynchronizedStep[] = [
   {
     frame: 1,
     line: 1,
@@ -70,6 +62,7 @@ const G08_STEPS: readonly ExpectedValidStep[] = [
     stack: '[Z₀, B, S(a), S(b)]',
     feedback: 'Stack unchanged (R6).',
     moveLabel: 'Input',
+    searchNodeText: 'qRB(a)',
   },
   {
     frame: 5,
@@ -80,6 +73,7 @@ const G08_STEPS: readonly ExpectedValidStep[] = [
     stack: '[Z₀, B, S(a)]',
     feedback: 'Popped S(b) from the stack (R9).',
     moveLabel: 'ε move',
+    searchNodeText: 'qRB(a)',
   },
   {
     frame: 6,
@@ -100,6 +94,7 @@ const G08_STEPS: readonly ExpectedValidStep[] = [
     stack: '[Z₀, B, S(a)]',
     feedback: 'Stack unchanged (R7).',
     moveLabel: 'Input',
+    searchNodeText: 'qRL(a)',
   },
   {
     frame: 8,
@@ -135,11 +130,9 @@ test.describe('Valid transaction sequences (T11a)', () => {
     const status = getResultStatus(page);
     const frameRegion = getSelectedFrameRegion(page);
     const playback = getPlaybackControls(page);
-    const stack = getStackSection(page);
     const trace = getTraceSection(page);
     const diagram = getDiagramSection(page);
     const rules = getRulesSection(page);
-    const editorSummary = getEditorSummary(page);
 
     await expect(status).toContainText('ACCEPTED · CLOSED');
     await expect(status).toContainText('6 operations · 9 transitions');
@@ -161,54 +154,11 @@ test.describe('Valid transaction sequences (T11a)', () => {
 
     for (const step of G08_STEPS) {
       await nextTransition.click();
-
-      await expect(status).toContainText('ACCEPTED · CLOSED');
-      await expect(frameRegion).toContainText(`Frame ${step.frame} of 9`);
-      await expect(frameRegion).toContainText(step.rule);
-      await expect(diagram.getByTestId('active-state-summary')).toContainText(
-        step.stateLabel,
-      );
-      await expect(diagram.getByTestId('active-rule-summary')).toContainText(
-        `Rule: ${step.rule}`,
-      );
-      await expect(
-        diagram.locator(`[data-state-node="${step.nodeKind}"]`),
-      ).toHaveAttribute('data-active', 'true');
-      await expect(
-        rules.locator(`tr[data-rule="${step.rule}"]`),
-      ).toHaveAttribute('data-active', 'true');
-      await expect(
-        rules.locator(`tr[data-rule="${step.rule}"]`),
-      ).toHaveAttribute('aria-current', 'step');
-      await expect(stack).toContainText(`Bottom → Top: ${step.stack}`);
-      await expect(stack.getByTestId('stack-feedback')).toContainText(
-        step.feedback,
-      );
-      await expect(editorSummary).toContainText(
-        `Active playback line: ${step.line}.`,
-      );
-
-      const traceRow = trace.getByRole('button', {
-        name: new RegExp(`#${step.frame}\\b.*${step.rule}`),
-      });
-      await expect(traceRow).toHaveAttribute('aria-current', 'step');
-      await expect(traceRow).toContainText(step.moveLabel);
-
-      if (step.nodeKind === 'ROLLBACK_SEARCH') {
-        await expect(
-          diagram.locator('[data-state-node="ROLLBACK_SEARCH"]'),
-        ).toContainText('qRB(a)');
-      } else if (step.nodeKind === 'RELEASE_SEARCH') {
-        await expect(
-          diagram.locator('[data-state-node="RELEASE_SEARCH"]'),
-        ).toContainText('qRL(a)');
-      }
+      await assertSynchronizedStep(page, step, 9, 'ACCEPTED · CLOSED');
     }
 
     await expect(nextTransition).toBeDisabled();
-    expect(audit.blockedExternalRequests).toEqual([]);
-    expect(audit.pageErrors).toEqual([]);
-    expect(audit.consoleErrors).toEqual([]);
+    expectCleanAudit(audit);
   });
 
   test('validates G15 open-scope prefix as ACCEPTED · OPEN SCOPES in final state q₀', async ({
@@ -270,10 +220,7 @@ test.describe('Valid transaction sequences (T11a)', () => {
     );
     await expect(editorSummary).toContainText('Active playback line: 2.');
     await expect(nextTransition).toBeDisabled();
-
-    expect(audit.blockedExternalRequests).toEqual([]);
-    expect(audit.pageErrors).toEqual([]);
-    expect(audit.consoleErrors).toEqual([]);
+    expectCleanAudit(audit);
   });
 
   test('validates G01 empty sequence with Frame 0 only in accepting state q₀', async ({
@@ -313,8 +260,6 @@ test.describe('Valid transaction sequences (T11a)', () => {
       playback.getByRole('button', { name: 'Next statement' }),
     ).toBeDisabled();
 
-    expect(audit.blockedExternalRequests).toEqual([]);
-    expect(audit.pageErrors).toEqual([]);
-    expect(audit.consoleErrors).toEqual([]);
+    expectCleanAudit(audit);
   });
 });

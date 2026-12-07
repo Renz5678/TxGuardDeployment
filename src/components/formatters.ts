@@ -11,8 +11,8 @@ import type {
   TransitionEvent,
 } from '../engine/types.ts';
 
-export const COMPACT_STACK_LIMIT = 12;
-export const COMPACT_STACK_TAIL = 4;
+const COMPACT_STACK_LIMIT = 12;
+const COMPACT_STACK_TAIL = 4;
 
 export function formatAutomatonState(state: AutomatonState): string {
   switch (state.kind) {

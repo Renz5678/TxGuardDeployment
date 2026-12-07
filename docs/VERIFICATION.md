@@ -1,6 +1,6 @@
 # Verification and audit plan
 
-Status is IN PROGRESS: `M1` engine audit passed on `origin/dev` (`d2562a1`), Phase `P4` (`T10`) is active on `ali-v1-T10`, and `M2` release checks remain pending `T11a`/`T11b`. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
+Status is READY FOR RELEASE REVIEW: `T01`–`T11b` are merged on `origin/dev` (`a65d8c6`), `M1` engine audit and `M2` **Neon** technical audit passed, and final release awaits teammate dry-run, `dev` -> `main` teammate PR approval, and `D09` instructor confirmation. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
 
 ## Primary test boundaries
 
@@ -94,7 +94,7 @@ Planned npm scripts follow source §8.4: `dev`, `build`, `preview`, `lint`, `for
 | Folder scaffold (`D12`) | 21 uppercase guides created 23 November 2026; retired and deleted 25 November 2026 per `Q5` | Retired. Single documentation set active. |
 | Delegation & setup (`D13`) | Balanced 4-dev split (`Bea` on Hydrogen-only `T02`, `T08`, `T09`), per-task gates, and run-once Docker setup on 25 November 2026 | Passed. Ready for `T01` on task branch. |
 | M1 engine | `origin/dev` `d2562a1`, 100% formal rules (`R1`–`R14` across 1,512 combinations), 99.13% engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero UI/DOM/timer imports verified by **Neon** | Passed. `T01`–`T05` merged to `dev`. |
-| M2 release | Production `dist/`, Docker Playwright E2E, host fallback build, offline/a11y checks, Neon audit, teammate approval | Pending implementation |
+| M2 release | `origin/dev` `a65d8c6` + `renz-v1-M2` (7 December 2026): fresh `docker compose build`, `158/158` Vitest (`99.13%` engine branch coverage, `100%` `R1`–`R14`), `14/14` Docker Playwright E2E against `dist/`, offline Monaco worker RPC, strict TypeScript/ESLint/Prettier CI (`47731149692`), `75/75` valid Markdown links, `ROLLBACK(a)` end-to-end readability trace | Technical audit passed (**Neon**). Pending teammate dry-run, `D09` check, and teammate GitHub approval on `dev` -> `main` PR. |
 
 ## P0 exit and balanced decision revision record - 25 November 2026
 

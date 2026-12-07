@@ -192,3 +192,82 @@ export function generateOperationSequence(count: number): string {
   }
   return lines.join('\n');
 }
+
+export type ExpectedSynchronizedStep = {
+  readonly frame: number;
+  readonly line: number;
+  readonly rule: string;
+  readonly stateLabel: string;
+  readonly nodeKind: 'NORMAL' | 'ROLLBACK_SEARCH' | 'RELEASE_SEARCH' | 'REJECT';
+  readonly stack: string;
+  readonly feedback: string;
+  readonly moveLabel: 'Input' | 'ε move';
+  readonly searchNodeText?: string;
+  readonly removedText?: string;
+};
+
+export async function assertSynchronizedStep(
+  page: Page,
+  step: ExpectedSynchronizedStep,
+  totalFrames: number,
+  expectedVerdict: string,
+): Promise<void> {
+  const status = getResultStatus(page);
+  const frameRegion = getSelectedFrameRegion(page);
+  const stack = getStackSection(page);
+  const trace = getTraceSection(page);
+  const diagram = getDiagramSection(page);
+  const rules = getRulesSection(page);
+  const editorSummary = getEditorSummary(page);
+
+  await expect(status).toContainText(expectedVerdict);
+  await expect(frameRegion).toContainText(
+    `Frame ${step.frame} of ${totalFrames}`,
+  );
+  await expect(frameRegion).toContainText(step.rule);
+  await expect(diagram.getByTestId('active-state-summary')).toContainText(
+    step.stateLabel,
+  );
+  await expect(diagram.getByTestId('active-rule-summary')).toContainText(
+    `Rule: ${step.rule}`,
+  );
+  await expect(
+    diagram.locator(`[data-state-node="${step.nodeKind}"]`),
+  ).toHaveAttribute('data-active', 'true');
+  await expect(rules.locator(`tr[data-rule="${step.rule}"]`)).toHaveAttribute(
+    'data-active',
+    'true',
+  );
+  await expect(rules.locator(`tr[data-rule="${step.rule}"]`)).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await expect(stack).toContainText(`Bottom → Top: ${step.stack}`);
+  await expect(stack.getByTestId('stack-feedback')).toContainText(
+    step.feedback,
+  );
+  await expect(editorSummary).toContainText(
+    `Active playback line: ${step.line}.`,
+  );
+
+  const traceRow = trace.getByRole('button', {
+    name: new RegExp(`#${step.frame}\\b.*${step.rule}`),
+  });
+  await expect(traceRow).toHaveAttribute('aria-current', 'step');
+  await expect(traceRow).toContainText(step.moveLabel);
+
+  if (step.searchNodeText !== undefined) {
+    await expect(
+      diagram.locator(`[data-state-node="${step.nodeKind}"]`),
+    ).toContainText(step.searchNodeText);
+  }
+  if (step.removedText !== undefined) {
+    await expect(stack).toContainText(step.removedText);
+  }
+}
+
+export function expectCleanAudit(audit: NetworkAudit): void {
+  expect(audit.blockedExternalRequests).toEqual([]);
+  expect(audit.pageErrors).toEqual([]);
+  expect(audit.consoleErrors).toEqual([]);
+}
