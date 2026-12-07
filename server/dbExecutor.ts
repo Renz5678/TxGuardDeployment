@@ -5,6 +5,7 @@
  * transactions on DB runtime errors, and always releases the client in finally.
  */
 import { Pool } from 'pg';
+import type { PoolConfig } from 'pg';
 import { isAccountName } from './types.ts';
 import type { AccountName, TranslatedSqlStatement } from './types.ts';
 
@@ -52,7 +53,11 @@ export type DbExecutionResult =
       readonly executedSql: readonly ExecutedSqlLogEntry[];
     };
 
+export type DatabaseHealthResult =
+  { readonly ok: true } | { readonly ok: false; readonly error: string };
+
 const STATEMENT_TIMEOUT_SQL = "SET LOCAL statement_timeout = '5000ms'";
+const HEALTH_CHECK_SQL = 'SELECT 1 FROM demo_accounts LIMIT 1';
 const SELECT_ACCOUNTS_SQL =
   'SELECT name, balance FROM demo_accounts ORDER BY name';
 const RESET_ACCOUNTS_SQL = `INSERT INTO demo_accounts (name, balance)
@@ -60,11 +65,38 @@ VALUES ('Alice', 1000), ('Bob', 500), ('Carol', 250)
 ON CONFLICT (name) DO UPDATE
 SET balance = EXCLUDED.balance`;
 
-function shouldUseSsl(databaseUrl: string): boolean {
+export function shouldUseSsl(databaseUrl: string): boolean {
   if (/sslmode=disable/i.test(databaseUrl)) {
     return false;
   }
   return !/(localhost|127\.0\.0\.1)/i.test(databaseUrl);
+}
+
+export function resolvePoolConfig(databaseUrl: string): PoolConfig {
+  try {
+    const parsed = new URL(databaseUrl);
+    if (
+      parsed.hostname.toLowerCase().endsWith('pooler.supabase.com') &&
+      parsed.port === '6543'
+    ) {
+      throw new Error(
+        'Supabase Transaction Pooler (port 6543) does not support multi-statement BEGIN/SAVEPOINT transactions. Use the Session Pooler URI on port 5432.',
+      );
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('6543')) {
+      throw error;
+    }
+  }
+
+  return {
+    connectionString: databaseUrl,
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+    query_timeout: 5_000,
+    ssl: shouldUseSsl(databaseUrl) ? { rejectUnauthorized: false } : undefined,
+  };
 }
 
 function parseAccountRows(
@@ -100,12 +132,10 @@ function extractErrorMessage(error: unknown): string {
 }
 
 export function createPgPool(databaseUrl: string): PoolLike {
-  const pool = new Pool({
-    connectionString: databaseUrl,
-    max: 5,
-    idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 10_000,
-    ssl: shouldUseSsl(databaseUrl) ? { rejectUnauthorized: false } : undefined,
+  const pool = new Pool(resolvePoolConfig(databaseUrl));
+  // Prevent unhandled EventEmitter crashes when a remote pooler closes an idle socket.
+  pool.on('error', (error: Error) => {
+    console.error('PostgreSQL pool idle client error:', error.message);
   });
 
   return {
@@ -114,6 +144,21 @@ export function createPgPool(databaseUrl: string): PoolLike {
       pool.query(sql, params ? [...params] : undefined),
     end: () => pool.end(),
   };
+}
+
+export async function checkDatabaseHealth(
+  pool: PoolLike,
+): Promise<DatabaseHealthResult> {
+  try {
+    await pool.query(HEALTH_CHECK_SQL);
+    return { ok: true };
+  } catch (error) {
+    console.error('Database health check failed:', extractErrorMessage(error));
+    return {
+      ok: false,
+      error: 'Database unreachable or demo_accounts table is missing.',
+    };
+  }
 }
 
 export async function getAccounts(
@@ -196,10 +241,19 @@ export async function executeGuardedPlan(
       }
     }
 
-    const result = await client.query(SELECT_ACCOUNTS_SQL);
+    currentStatement = null;
+
+    let accounts: readonly AccountRow[] = [];
+    try {
+      const result = await client.query(SELECT_ACCOUNTS_SQL);
+      accounts = parseAccountRows(result.rows);
+    } catch {
+      destroyOnRelease = true;
+    }
+
     return {
       status: 'COMMITTED',
-      accounts: parseAccountRows(result.rows),
+      accounts,
       executedSql,
     };
   } catch (error) {

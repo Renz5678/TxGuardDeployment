@@ -7,6 +7,14 @@ export default defineConfig({
   worker: {
     format: 'es',
   },
+  server: {
+    proxy: {
+      '/api/ledger': {
+        target: process.env['LEDGER_API_TARGET'] ?? 'http://127.0.0.1:4000',
+        changeOrigin: true,
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
@@ -19,8 +27,14 @@ export default defineConfig({
         'src/engine/**/*.ts',
         'src/stores/**/*.ts',
         'src/components/**/*.{ts,tsx}',
+        'server/**/*.ts',
       ],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/test/**'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/**/*.d.ts',
+        'src/test/**',
+        'server/**/*.test.ts',
+      ],
       reporter: ['text', 'html'],
     },
   },

@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  checkDatabaseHealth,
+  createPgPool,
   executeGuardedPlan,
   getAccounts,
   resetAccounts,
+  resolvePoolConfig,
+  shouldUseSsl,
 } from './dbExecutor.ts';
 import type {
   PoolClientLike,
@@ -30,10 +34,7 @@ function createFakePool(
       params?: readonly unknown[],
     ) => Error | null;
     readonly failRollback?: boolean;
-    readonly rows?: readonly {
-      readonly name: string;
-      readonly balance: number;
-    }[];
+    readonly rows?: readonly Record<string, unknown>[];
   } = {},
 ) {
   const queries: RecordedQuery[] = [];
@@ -73,6 +74,10 @@ function createFakePool(
       params?: readonly unknown[],
     ): Promise<QueryResultLike> {
       queries.push({ sql, params });
+      const err = options.failOnSql?.(sql, params);
+      if (err) {
+        throw err;
+      }
       if (sql.startsWith('SELECT name, balance')) {
         return { rows: options.rows ?? SEED_ROWS };
       }
@@ -86,7 +91,70 @@ function createFakePool(
   return { pool, queries, releaseArgs, getConnectCount: () => connectCount };
 }
 
+describe('dbExecutor pool configuration', () => {
+  it('enables SSL for remote Supabase Session Pooler URIs and disables SSL for localhost or sslmode=disable', () => {
+    expect(
+      shouldUseSsl(
+        'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+      ),
+    ).toBe(true);
+    expect(
+      shouldUseSsl('postgresql://postgres:pw@localhost:5432/postgres'),
+    ).toBe(false);
+    expect(
+      shouldUseSsl('postgresql://postgres:pw@127.0.0.1:5432/postgres'),
+    ).toBe(false);
+    expect(
+      shouldUseSsl(
+        'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=disable',
+      ),
+    ).toBe(false);
+  });
+
+  it('builds PoolConfig with 5s query_timeout and rejects Supabase Transaction Pooler port 6543', () => {
+    const config = resolvePoolConfig(
+      'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
+    );
+    expect(config.query_timeout).toBe(5_000);
+    expect(config.ssl).toEqual({ rejectUnauthorized: false });
+
+    expect(() =>
+      resolvePoolConfig(
+        'postgresql://postgres.ref:pw@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres',
+      ),
+    ).toThrow(/port 6543.*port 5432/i);
+  });
+
+  it('creates and cleanly ends a real pg Pool wrapper', async () => {
+    const pool = createPgPool(
+      'postgresql://postgres:pw@127.0.0.1:5432/postgres',
+    );
+    expect(typeof pool.connect).toBe('function');
+    expect(typeof pool.query).toBe('function');
+    await expect(pool.end()).resolves.toBeUndefined();
+  });
+});
+
 describe('dbExecutor', () => {
+  it('checks database health and reports connectivity failures safely', async () => {
+    const okFake = createFakePool();
+    expect(await checkDatabaseHealth(okFake.pool)).toEqual({ ok: true });
+
+    const consoleSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const badFake = createFakePool({
+      failOnSql: () => new Error('password authentication failed'),
+    });
+    const health = await checkDatabaseHealth(badFake.pool);
+    consoleSpy.mockRestore();
+
+    expect(health).toEqual({
+      ok: false,
+      error: 'Database unreachable or demo_accounts table is missing.',
+    });
+  });
+
   it('executes a validated G08 plan on one PoolClient with statement timeout and clean release', async () => {
     const script = [
       'BEGIN',
@@ -141,6 +209,17 @@ describe('dbExecutor', () => {
       { name: 'Carol', balance: 250 },
     ]);
     expect(result.executedSql).toHaveLength(10);
+  });
+
+  it('short-circuits empty statement plans without checking out a PoolClient', async () => {
+    const fake = createFakePool();
+    const result = await executeGuardedPlan(fake.pool, []);
+    expect(result).toEqual({
+      status: 'COMMITTED',
+      accounts: SEED_ROWS,
+      executedSql: [],
+    });
+    expect(fake.getConnectCount()).toBe(0);
   });
 
   it('applies SET LOCAL statement_timeout after every top-level BEGIN in sequential transactions', async () => {
@@ -244,13 +323,82 @@ describe('dbExecutor', () => {
     expect(fake.releaseArgs).toEqual([true]);
   });
 
-  it('reads and resets demo_accounts cleanly', async () => {
-    const fake = createFakePool();
+  it('reads, normalizes string balances, filters unknown rows, and resets demo_accounts cleanly', async () => {
+    const fake = createFakePool({
+      rows: [
+        { name: 'Alice', balance: '1000' },
+        { name: 'Dave', balance: 999 },
+        { name: 'Bob', balance: 'not-a-number' },
+        { name: 'Carol', balance: 250 },
+      ],
+    });
     const fetched = await getAccounts(fake.pool);
-    expect(fetched).toEqual(SEED_ROWS);
+    expect(fetched).toEqual([
+      { name: 'Alice', balance: 1000 },
+      { name: 'Carol', balance: 250 },
+    ]);
 
-    const reset = await resetAccounts(fake.pool);
+    const cleanFake = createFakePool();
+    const reset = await resetAccounts(cleanFake.pool);
     expect(reset).toEqual(SEED_ROWS);
-    expect(fake.releaseArgs).toEqual([undefined]);
+    expect(cleanFake.releaseArgs).toEqual([undefined]);
+  });
+
+  it('rolls back and releases cleanly when resetAccounts fails mid-transaction', async () => {
+    const failReset = createFakePool({
+      failOnSql: (sql) =>
+        sql.startsWith('INSERT INTO demo_accounts')
+          ? new Error('write lock timeout')
+          : null,
+    });
+
+    await expect(resetAccounts(failReset.pool)).rejects.toThrow(
+      /write lock timeout/,
+    );
+    expect(failReset.queries.map((q) => q.sql)).toContain('ROLLBACK');
+    expect(failReset.releaseArgs).toEqual([undefined]);
+
+    const failResetAndRollback = createFakePool({
+      failOnSql: (sql) =>
+        sql.startsWith('INSERT INTO demo_accounts')
+          ? new Error('write lock timeout')
+          : null,
+      failRollback: true,
+    });
+
+    await expect(resetAccounts(failResetAndRollback.pool)).rejects.toThrow(
+      /write lock timeout/,
+    );
+    expect(failResetAndRollback.releaseArgs).toEqual([true]);
+  });
+
+  it('still reports COMMITTED and destroys client if post-commit balance read fails', async () => {
+    const script = ['BEGIN', 'TRANSFER(Alice, Bob, 50)', 'COMMIT'].join('\n');
+    const evaluated = evaluateLedgerScript(script);
+    if (evaluated.status !== 'ALLOWED') {
+      throw new Error(`Expected ALLOWED script, got ${evaluated.status}`);
+    }
+
+    const fake = createFakePool({
+      failOnSql: (sql) =>
+        sql.startsWith('SELECT name, balance')
+          ? new Error('socket closed after commit')
+          : null,
+    });
+
+    const result = await executeGuardedPlan(
+      fake.pool,
+      translateStepsToSql(evaluated.steps),
+    );
+    expect(result.status).toBe('COMMITTED');
+    if (result.status !== 'COMMITTED') {
+      return;
+    }
+    expect(result.accounts).toEqual([]);
+    expect(result.executedSql).toHaveLength(4);
+    expect(
+      result.executedSql.every((entry) => entry.status === 'EXECUTED'),
+    ).toBe(true);
+    expect(fake.releaseArgs).toEqual([true]);
   });
 });

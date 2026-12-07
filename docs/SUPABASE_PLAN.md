@@ -40,8 +40,8 @@ flowchart TD
 | `S01` | Branch setup, `D14`, secrets hygiene, `.env.example`, and Supabase docs | Passed (7 December 2026) |
 | `S02` | Pure script projection (`server/ledgerScript.ts`) and SQL translator (`server/sqlTranslator.ts`) | Passed (7 December 2026) |
 | `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Passed (7 December 2026) |
-| `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Ready |
-| `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Pending `S04` |
+| `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Passed (7 December 2026) |
+| `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Ready |
 | `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Pending `S05` |
 
 ---
@@ -115,13 +115,13 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 ### Deliverables
 
-- [ ] Add `server/index.ts` using Node `22` built-in `node:http` (`createLedgerServer`) with `64 KB` body cap and four routes:
+- [x] Add `server/index.ts` using Node `22` built-in `node:http` (`createLedgerServer`) with `64 KB` body cap and four routes:
   - `GET /api/ledger/health`
   - `GET /api/ledger/accounts`
   - `POST /api/ledger/reset`
   - `POST /api/ledger/execute` (`422` + `0` DB queries when blocked by DPDA; `200` when committed; `409` on DB runtime rollback; `503` when `DATABASE_URL` is unset)
-- [ ] Add Vite dev proxy `/api/ledger -> process.env.LEDGER_API_TARGET ?? 'http://127.0.0.1:4000'` in `vite.config.ts`, `npm run server` (`node --env-file-if-exists=.env server/index.ts`) in `package.json`, configurable bind host (`LEDGER_API_HOST`), and port `4000:4000` in `docker-compose.yml`.
-- [ ] Add `server/index.test.ts` testing `200`, `422` (zero DB calls), `503`, `400`, and `413` on an ephemeral port.
+- [x] Add Vite dev proxy `/api/ledger -> process.env.LEDGER_API_TARGET ?? 'http://127.0.0.1:4000'` in `vite.config.ts`, `npm run server` (`node --env-file-if-exists=.env server/index.ts`) in `package.json`, configurable bind host (`LEDGER_API_HOST`), and port `4000:4000` in `docker-compose.yml`.
+- [x] Add `server/index.test.ts` testing `200`, `422` (zero DB calls), `503`, `400`, and `413` on an ephemeral port.
 
 ### Verification Gate `S04` (must pass before `S05`)
 

@@ -65,12 +65,16 @@ describe('translateStepsToSql', () => {
     ]);
   });
 
-  it('translates nested BEGIN and COMMIT scopes using synthetic savepoints', () => {
+  it('translates nested BEGIN, inner savepoints, and nested COMMIT scopes using synthetic savepoints', () => {
     const script = [
       'BEGIN',
       'BEGIN',
-      'BEGIN',
+      'SAVE(a)',
       'TRANSFER(Alice, Carol, 75)',
+      'ROLLBACK(a)',
+      'RELEASE(a)',
+      'BEGIN',
+      'TRANSFER(Bob, Carol, 25)',
       'COMMIT',
       'COMMIT',
       'COMMIT',
@@ -85,6 +89,11 @@ describe('translateStepsToSql', () => {
     expect(sqlPlan.map((stmt) => stmt.sql)).toEqual([
       'BEGIN',
       'SAVEPOINT __tx_scope_2',
+      'SAVEPOINT sp_a',
+      'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
+      'UPDATE demo_accounts SET balance = balance + $1 WHERE name = $2',
+      'ROLLBACK TO SAVEPOINT sp_a',
+      'RELEASE SAVEPOINT sp_a',
       'SAVEPOINT __tx_scope_3',
       'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
       'UPDATE demo_accounts SET balance = balance + $1 WHERE name = $2',
@@ -94,7 +103,7 @@ describe('translateStepsToSql', () => {
     ]);
   });
 
-  it('throws if called directly with an unclosed transaction or unscoped transfer', () => {
+  it('throws if called directly with unclosed transactions or depth-0 control/transfer operations', () => {
     expect(() =>
       translateStepsToSql([
         {
@@ -105,6 +114,68 @@ describe('translateStepsToSql', () => {
         },
       ]),
     ).toThrow(/unclosed transaction depth 1/i);
+
+    expect(() =>
+      translateStepsToSql([
+        {
+          kind: 'CONTROL',
+          line: 1,
+          raw: 'COMMIT',
+          operation: { kind: 'COMMIT', line: 1, index: 0, raw: 'COMMIT' },
+        },
+      ]),
+    ).toThrow(/COMMIT at transaction depth 0/i);
+
+    expect(() =>
+      translateStepsToSql([
+        {
+          kind: 'CONTROL',
+          line: 1,
+          raw: 'SAVE(a)',
+          operation: {
+            kind: 'SAVE',
+            id: 'a',
+            line: 1,
+            index: 0,
+            raw: 'SAVE(a)',
+          },
+        },
+      ]),
+    ).toThrow(/Invalid SAVE\(a\) at transaction depth 0/i);
+
+    expect(() =>
+      translateStepsToSql([
+        {
+          kind: 'CONTROL',
+          line: 1,
+          raw: 'ROLLBACK(a)',
+          operation: {
+            kind: 'ROLLBACK',
+            id: 'a',
+            line: 1,
+            index: 0,
+            raw: 'ROLLBACK(a)',
+          },
+        },
+      ]),
+    ).toThrow(/Invalid ROLLBACK\(a\) at transaction depth 0/i);
+
+    expect(() =>
+      translateStepsToSql([
+        {
+          kind: 'CONTROL',
+          line: 1,
+          raw: 'RELEASE(a)',
+          operation: {
+            kind: 'RELEASE',
+            id: 'a',
+            line: 1,
+            index: 0,
+            raw: 'RELEASE(a)',
+          },
+        },
+      ]),
+    ).toThrow(/Invalid RELEASE\(a\) at transaction depth 0/i);
 
     expect(() =>
       translateStepsToSql([
