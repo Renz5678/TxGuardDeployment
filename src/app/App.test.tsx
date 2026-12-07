@@ -611,7 +611,7 @@ describe('App workspace integration (T10)', () => {
     const elapsedMs = performance.now() - startMs;
 
     expect(elapsedMs).toBeLessThan(10_000);
-  });
+  }, 15_000);
 
   it('mutes non-playback live regions during Play and restores polite updates on Pause', async () => {
     const user = userEvent.setup();

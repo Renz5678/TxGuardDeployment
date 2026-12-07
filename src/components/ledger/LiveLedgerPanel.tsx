@@ -3,7 +3,7 @@
  * Mounted only when VITE_ENABLE_LIVE_LEDGER === 'true' so default v1.0.1 builds
  * stay 100% offline with zero network calls.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_LEDGER_EXAMPLE,
   LEDGER_EXAMPLES,
@@ -220,7 +220,11 @@ export function LiveLedgerPanel({
     LEDGER_EXAMPLES.find((preset) => preset.id === pickedPresetId) ??
     DEFAULT_LEDGER_EXAMPLE;
 
-  const clientPreview = useMemo(() => previewClientGuard(source), [source]);
+  const deferredSource = useDeferredValue(source);
+  const clientPreview = useMemo(
+    () => previewClientGuard(deferredSource),
+    [deferredSource],
+  );
 
   const handleSync = () => {
     onSyncToStudio(projectControlLines(source));
@@ -238,7 +242,13 @@ export function LiveLedgerPanel({
           <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
             Live Supabase Transaction Guard (Opt-in Demo)
           </h2>
-          <p className="text-xs text-slate-600">{healthMessage}</p>
+          <p
+            data-testid="ledger-health-message"
+            aria-live="polite"
+            className="text-xs text-slate-600"
+          >
+            {healthMessage}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">

@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const LIVE_LEDGER_E2E = process.env['VITE_ENABLE_LIVE_LEDGER'] === 'true';
 const PREVIEW_PORT = LIVE_LEDGER_E2E ? 4174 : 4173;
+const SERVER_COMMAND = LIVE_LEDGER_E2E
+  ? `npm run typecheck && npx vite build --outDir dist-ledger && npm run preview -- --outDir dist-ledger --port ${PREVIEW_PORT} --strictPort`
+  : `npm run build && npm run preview -- --port ${PREVIEW_PORT} --strictPort`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -28,13 +31,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run preview -- --port ${PREVIEW_PORT} --strictPort`,
+    command: SERVER_COMMAND,
     url: `http://127.0.0.1:${PREVIEW_PORT}`,
     // Pin flag explicitly so a developer's local .env never leaks into offline E2E runs.
     env: {
       VITE_ENABLE_LIVE_LEDGER: LIVE_LEDGER_E2E ? 'true' : 'false',
     },
-    reuseExistingServer: !process.env.CI && !LIVE_LEDGER_E2E,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

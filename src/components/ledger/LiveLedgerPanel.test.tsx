@@ -40,8 +40,6 @@ describe('LiveLedgerPanel', () => {
             message:
               'DPDA rejected script at line 4 (R4: OPEN_SAVEPOINT_BLOCKS_COMMIT).',
             controlSource: 'BEGIN\nSAVE(a)\nCOMMIT',
-            rejectionRule: 'R4',
-            rejectionLine: 4,
           };
         }
         return {
@@ -88,6 +86,10 @@ describe('LiveLedgerPanel', () => {
         'Connected',
       );
     });
+    expect(screen.getByTestId('ledger-health-message')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
     expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
       '1000',
     );

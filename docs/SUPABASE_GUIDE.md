@@ -1,6 +1,6 @@
 # Supabase PostgreSQL live transaction guard guide
 
-This guide explains how to configure, run, and verify the optional **Supabase PostgreSQL Live Transaction Guard Demo** on branch `feature/supabase-demo` (`D14` in [DECISIONS.md](DECISIONS.md)). For phase deliverables and gates, read [SUPABASE_PLAN.md](SUPABASE_PLAN.md). For the full documentation reading order, read [README.md](README.md).
+This guide explains how to configure, run, and verify the optional **Supabase PostgreSQL Live Transaction Guard Demo** (`D14` in [DECISIONS.md](DECISIONS.md), merged into `dev` via PR #19). For phase deliverables and gates, read [SUPABASE_PLAN.md](SUPABASE_PLAN.md). For the full documentation reading order, read [README.md](README.md).
 
 > Note: This feature is opt-in. Default builds keep `VITE_ENABLE_LIVE_LEDGER` unset so the core `v1.0.1` workspace runs 100% offline with zero external network requests.
 
@@ -52,6 +52,8 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
 - Never commit `.env` to Git (`.gitignore` excludes `.env` and `.env.*`).
 - Never prefix `DATABASE_URL` or any Supabase service-role key with `VITE_`. Vite embeds `VITE_*` variables into public browser bundles.
 - Never execute raw user SQL. Only allowlisted `TRANSFER(from, to, amount)` actions with parameterized `$1`/`$2` queries are accepted.
+- On untrusted or shared campus Wi-Fi, append `?sslmode=verify-full` to `DATABASE_URL` and set `NODE_EXTRA_CA_CERTS` to Supabase's root CA certificate file so TLS verifies the server certificate.
+- Keep port `4000` bound to localhost (`127.0.0.1:4000:4000`). The server rejects cross-origin `POST` requests (`403`) and non-JSON `Content-Type` (`415`).
 
 ## Step 3 — Run the backend and frontend
 
@@ -73,13 +75,13 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
    ```powershell
    docker compose build
    ```
-2. Start the backend server in one terminal (publish only port `4000` to avoid colliding with the frontend container):
+2. Start the backend server in one terminal (named on the Compose network and bound to host localhost only):
    ```powershell
-   docker compose run --rm -p 4000:4000 app npm run server
+   docker compose run --rm --name txguard-ledger -p 127.0.0.1:4000:4000 app npm run server
    ```
-3. Start the frontend in a second terminal with `VITE_ENABLE_LIVE_LEDGER=true` and `LEDGER_API_TARGET` pointing to the host port `4000`:
+3. Start the frontend in a second terminal with `VITE_ENABLE_LIVE_LEDGER=true` and `LEDGER_API_TARGET` pointing to the backend container over the Compose network:
    ```powershell
-   docker compose run --rm -p 5173:5173 -e VITE_ENABLE_LIVE_LEDGER=true -e LEDGER_API_TARGET=http://host.docker.internal:4000 app npm run dev
+   docker compose run --rm -p 5173:5173 -e VITE_ENABLE_LIVE_LEDGER=true -e LEDGER_API_TARGET=http://txguard-ledger:4000 app npm run dev
    ```
 
 ## Step 4 — Demo scenarios to verify

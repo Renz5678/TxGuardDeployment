@@ -155,8 +155,8 @@ describe('createLedgerApi', () => {
     const blocked = await api.executeScript('BEGIN\nSAVE(a)\nCOMMIT');
     expect(blocked.status).toBe('BLOCKED');
     if (blocked.status === 'BLOCKED') {
-      expect(blocked.rejectionRule).toBe('R4');
-      expect(blocked.rejectionLine).toBe(4);
+      expect(blocked.reason).toBe('REJECTED');
+      expect(blocked.message).toBe('Blocked R4');
     }
 
     const dbErr = await api.executeScript(
@@ -201,6 +201,72 @@ describe('createLedgerApi', () => {
       expect(exec.httpStatus).toBe(502);
     }
   });
+
+  it('validates JSON accounts payloads on getAccounts and resetAccounts and sends JSON Content-Type on reset', async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ accounts: SEED_ACCOUNTS }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response('<html>SPA fallback</html>', { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: 'DATABASE_URL unset' }), {
+          status: 503,
+        }),
+      )
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ accounts: SEED_ACCOUNTS }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response('<html>SPA fallback</html>', { status: 200 }),
+      );
+
+    const api = createLedgerApi({
+      enabled: () => true,
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    expect(await api.getAccounts()).toEqual({
+      ok: true,
+      accounts: SEED_ACCOUNTS,
+    });
+    expect(await api.getAccounts()).toEqual({
+      ok: false,
+      status: 200,
+      error: 'Invalid JSON response from /api/ledger/accounts.',
+    });
+    expect(await api.getAccounts()).toEqual({
+      ok: false,
+      status: 503,
+      error: 'DATABASE_URL unset',
+    });
+    expect(await api.getAccounts()).toEqual({
+      ok: false,
+      status: 0,
+      error: 'Could not reach /api/ledger/accounts.',
+    });
+
+    expect(await api.resetAccounts()).toEqual({
+      ok: true,
+      accounts: SEED_ACCOUNTS,
+    });
+    expect(mockFetch).toHaveBeenNthCalledWith(5, '/api/ledger/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(await api.resetAccounts()).toEqual({
+      ok: false,
+      status: 200,
+      error: 'Invalid JSON response from /api/ledger/reset.',
+    });
+  });
 });
 
 describe('createLedgerStore', () => {
@@ -244,8 +310,6 @@ describe('createLedgerStore', () => {
           reason: 'REJECTED',
           message: 'Blocked at line 4 (R4).',
           controlSource: 'BEGIN\nSAVE(a)\nCOMMIT',
-          rejectionRule: 'R4',
-          rejectionLine: 4,
         }),
     };
 
