@@ -105,25 +105,21 @@ describe('LiveLedgerPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Load preset' }));
     expect(screen.getByTestId('ledger-client-preview')).toHaveTextContent('R4');
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'BLOCKED BY TXGUARD (HTTP 422 · REJECTED) — 0 SQL statements sent',
+        'Blocked by TxGuard (HTTP 422 · REJECTED)',
       );
     });
 
     // Switch back to L01 (G08), execute commit, and verify SQL audit log + updated balances.
     await user.selectOptions(screen.getByLabelText('Ledger preset'), 'L01');
     await user.click(screen.getByRole('button', { name: 'Load preset' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'COMMITTED (HTTP 200)',
+        'Committed (HTTP 200)',
       );
     });
     expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
@@ -138,7 +134,7 @@ describe('LiveLedgerPanel', () => {
 
     // Sync control lines into DPDA Studio without TRANSFER lines.
     await user.click(
-      screen.getByRole('button', { name: 'Sync control lines to DPDA Studio' }),
+      screen.getByRole('button', { name: 'Send control lines to Studio' }),
     );
     expect(onSyncToStudio).toHaveBeenCalledWith(
       'BEGIN\nSAVE(a)\nSAVE(b)\nROLLBACK(a)\nRELEASE(a)\nCOMMIT',
@@ -146,7 +142,7 @@ describe('LiveLedgerPanel', () => {
 
     // Reset demo accounts back to seed values.
     await user.click(
-      screen.getByRole('button', { name: 'Reset Demo Accounts' }),
+      screen.getByRole('button', { name: 'Reset demo accounts' }),
     );
     await waitFor(() => {
       expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
@@ -193,12 +189,10 @@ describe('LiveLedgerPanel', () => {
       );
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'POSTGRESQL RUNTIME ERROR (HTTP 409 · SQLSTATE 23514) — Transaction rolled back.',
+        'PostgreSQL error (HTTP 409 · SQLSTATE 23514)',
       );
     });
   });
@@ -230,12 +224,10 @@ describe('LiveLedgerPanel', () => {
       );
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'API UNAVAILABLE (HTTP 502)',
+        'Ledger API unavailable (HTTP 502)',
       );
     });
   });
@@ -244,7 +236,7 @@ describe('LiveLedgerPanel', () => {
     const simStore = createSimulationStore();
     render(<App store={simStore} />);
     expect(
-      screen.queryByRole('region', { name: 'Live Supabase Transaction Guard' }),
+      screen.queryByRole('region', { name: 'Live Ledger' }),
     ).not.toBeInTheDocument();
   });
 
@@ -300,9 +292,7 @@ describe('LiveLedgerPanel', () => {
     expect(contextSpy).not.toHaveBeenCalled();
     expect(fromToSpy).not.toHaveBeenCalled();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
         '800',
@@ -312,7 +302,7 @@ describe('LiveLedgerPanel', () => {
     expect(contextSpy).toHaveBeenCalledTimes(1);
     expect(fromToSpy).toHaveBeenCalledTimes(2);
     const animatedAccountNames = fromToSpy.mock.calls.map(([target]) =>
-      (target as HTMLElement).getAttribute('data-account-card'),
+      (target as HTMLElement).getAttribute('data-account-row'),
     );
     expect(animatedAccountNames).toEqual(['Alice', 'Bob']);
 
@@ -372,12 +362,10 @@ describe('LiveLedgerPanel', () => {
       );
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'COMMITTED (HTTP 200)',
+        'Committed (HTTP 200)',
       );
     });
 

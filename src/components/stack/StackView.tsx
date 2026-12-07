@@ -129,6 +129,26 @@ function deriveStackDelta(event: TransitionEvent | null): StackDelta {
   }
 }
 
+function formatShortStackAction(delta: StackDelta): string | null {
+  switch (delta.kind) {
+    case 'INITIAL':
+    case 'POP':
+      return null;
+    case 'PUSH':
+      return `Push ${formatStackSymbol(delta.symbol)}`;
+    case 'RETAIN':
+      return `Retained ${formatStackSymbol(delta.symbol)}`;
+    case 'REJECT_PRESERVED':
+      return 'Preserved';
+    case 'UNCHANGED':
+      return 'Unchanged';
+    default: {
+      const exhaustive: never = delta;
+      return exhaustive;
+    }
+  }
+}
+
 function formatFeedbackText(
   delta: StackDelta,
   topSymbol: StackSymbol | undefined,
@@ -308,12 +328,12 @@ export function StackView({
           key={`0-${formatStackSymbol(stack[0])}`}
           data-stack-index={0}
           aria-label={describeStackSymbol(stack[0])}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(stack[0])}`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(stack[0])}`}
         >
-          <span className="font-mono font-bold">
+          <span className="font-mono font-semibold">
             {formatStackSymbol(stack[0])}
           </span>
-          <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#101010]">
+          <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[11px] font-semibold text-[#101010]">
             Bottom
           </span>
         </li>
@@ -323,7 +343,7 @@ export function StackView({
         <li
           key="stack-omitted"
           aria-label={`${hiddenSymbolCount} middle stack symbols omitted`}
-          className="inline-flex items-center rounded-full border border-dashed border-black/[0.16] bg-[#f4f4f2] px-2.5 py-0.5 text-xs font-medium text-[#5c5b59]"
+          className="inline-flex items-center rounded-full border border-dashed border-black/[0.16] bg-[#f4f4f2] px-2.5 py-0.5 text-[13px] font-medium text-[#5c5b59]"
         >
           <span>… {hiddenSymbolCount} more</span>
         </li>
@@ -347,17 +367,17 @@ export function StackView({
             data-stack-index={index}
             data-stack-top={isTop ? 'true' : undefined}
             aria-label={isTop ? `${itemTitle}, current top` : itemTitle}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(symbol)} ${topToneClass}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[13px] transition-[border-color,background-color,box-shadow] duration-150 ${symbolStyleClass(symbol)} ${topToneClass}`}
           >
-            <span className="font-mono font-bold">{label}</span>
+            <span className="font-mono font-semibold">{label}</span>
             {isBottom ? (
-              <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-[#101010]">
+              <span className="rounded-full bg-black/[0.08] px-1.5 py-0.5 text-[11px] font-semibold text-[#101010]">
                 Bottom
               </span>
             ) : null}
             {isTop ? (
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white ${
+                className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-white ${
                   isRejectedTop ? 'bg-rose-700' : 'bg-[#101010]'
                 }`}
               >
@@ -371,41 +391,51 @@ export function StackView({
   );
 
   if (embedded) {
+    const shortAction = formatShortStackAction(stackDelta);
+
     return (
       <section
         ref={containerRef}
         aria-labelledby={headingId}
-        className="shrink-0 space-y-1.5"
+        className="shrink-0"
       >
         <h2 id={headingId} className="sr-only">
           Frame stack
         </h2>
+        <p data-testid="stack-feedback" className="sr-only">
+          {feedbackText}
+        </p>
+        <span className="sr-only">Bottom → Top: {stackSummary}</span>
 
-        <div className="tx-well flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-1.5 text-xs text-[#101010]">
+        <div className="tx-well flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-xs text-[#101010]">
           <div className="flex flex-wrap items-center gap-2">
-            <p data-testid="stack-feedback" className="font-medium">
-              {feedbackText}
-            </p>
+            <span
+              aria-hidden="true"
+              className="text-[12.5px] font-semibold tracking-[0.02em] text-[#73726f]"
+            >
+              Stack
+            </span>
+            {stackPillsList}
             {stackDelta.kind === 'POP' ? (
               <span
                 data-stack-pop-badge="true"
-                className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-950"
+                className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[12.5px] font-semibold text-amber-950"
               >
                 Removed: {formatStackSymbol(stackDelta.symbol)}
               </span>
             ) : null}
           </div>
-          <span className="font-mono text-[11px] text-[#5c5b59]">
-            Bottom → Top: {stackSummary}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-          {stackPillsList}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#5c5b59]">
-            <span>Frame {frameIndex}</span>
-            <span>Depth: {stack.length}</span>
-            <span>Top: {topLabel}</span>
+          <div
+            aria-hidden="true"
+            className="flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-[#5c5b59] tabular-nums"
+          >
+            {shortAction !== null ? (
+              <>
+                <span>{shortAction}</span>
+                <span className="text-[#9c9b97]">·</span>
+              </>
+            ) : null}
+            <span>Depth {stack.length}</span>
           </div>
         </div>
       </section>
@@ -421,7 +451,7 @@ export function StackView({
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/[0.08] pb-2">
         <h2
           id={headingId}
-          className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]"
+          className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"
         >
           Frame stack
         </h2>

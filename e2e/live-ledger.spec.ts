@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { getResultStatus, openStudio } from './helpers.ts';
+import {
+  getMonacoTextbox,
+  getResultStatus,
+  openStudio,
+  setEditorSource,
+} from './helpers.ts';
 
 type AccountRow = { readonly name: string; readonly balance: number };
 
@@ -9,8 +14,8 @@ const SEED_ACCOUNTS: readonly AccountRow[] = [
   { name: 'Carol', balance: 250 },
 ];
 
-test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
-  test('verifies L02 (G06) block, L01 (G08) commit, Reset Demo Accounts, and DPDA Studio sync via mocked API', async ({
+test.describe('Opt-in Live Ledger panel (S06)', () => {
+  test('verifies L02 (G06) block, L01 (G08) commit, Reset demo accounts, and DPDA Studio sync via mocked API', async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -128,7 +133,7 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
     await openStudio(page);
 
     const ledgerSection = page.getByRole('region', {
-      name: 'Live Supabase Transaction Guard',
+      name: 'Live Ledger',
     });
     await expect(ledgerSection).toBeVisible();
     await expect(ledgerSection.getByTestId('ledger-health-badge')).toHaveText(
@@ -142,13 +147,14 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
     await ledgerSection.getByLabel('Ledger preset').selectOption('L02');
     await ledgerSection.getByRole('button', { name: 'Load preset' }).click();
     await ledgerSection
-      .getByRole('button', { name: 'Execute via TxGuard' })
+      .getByRole('button', { name: 'Run transaction' })
       .click();
     await expect(
       ledgerSection.getByTestId('ledger-outcome-banner'),
-    ).toContainText(
-      'BLOCKED BY TXGUARD (HTTP 422 · REJECTED) — 0 SQL statements sent',
-    );
+    ).toContainText('Blocked by TxGuard (HTTP 422 · REJECTED)');
+    await expect(
+      ledgerSection.getByText('0 SQL statements sent to PostgreSQL.'),
+    ).toBeVisible();
     await expect(ledgerSection.getByTestId('account-balance-Alice')).toHaveText(
       '1000',
     );
@@ -157,11 +163,11 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
     await ledgerSection.getByLabel('Ledger preset').selectOption('L01');
     await ledgerSection.getByRole('button', { name: 'Load preset' }).click();
     await ledgerSection
-      .getByRole('button', { name: 'Execute via TxGuard' })
+      .getByRole('button', { name: 'Run transaction' })
       .click();
     await expect(
       ledgerSection.getByTestId('ledger-outcome-banner'),
-    ).toContainText('COMMITTED (HTTP 200)');
+    ).toContainText('Committed (HTTP 200)');
     await expect(ledgerSection.getByTestId('account-balance-Alice')).toHaveText(
       '800',
     );
@@ -174,9 +180,9 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
       ),
     ).toBeVisible();
 
-    // 3. Verify Reset Demo Accounts restores seed balances.
+    // 3. Verify Reset demo accounts restores seed balances.
     await ledgerSection
-      .getByRole('button', { name: 'Reset Demo Accounts' })
+      .getByRole('button', { name: 'Reset demo accounts' })
       .click();
     await expect(ledgerSection.getByTestId('account-balance-Alice')).toHaveText(
       '1000',
@@ -185,11 +191,25 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
       '500',
     );
 
-    // 4. Verify Sync control lines to DPDA Studio loads and validates G08 cleanly.
-    await ledgerSection
-      .getByRole('button', { name: 'Sync control lines to DPDA Studio' })
-      .click();
+    // 4. The import opens Studio and keeps its previous draft recoverable.
+    const draft = 'BEGIN\nSAVE(c)';
+    await setEditorSource(page, draft);
+    await page.getByRole('button', { name: 'Collapse Sequence panel' }).click();
+    const send = ledgerSection.getByRole('button', {
+      name: 'Send control lines to Studio',
+    });
+    await send.click();
     await expect(getResultStatus(page)).toContainText('ACCEPTED · CLOSED');
+    await expect(getMonacoTextbox(page)).toBeFocused();
+    const editorContainer = page.getByTestId('monaco-editor-container');
+    await expect(editorContainer).toBeInViewport();
+    const lines = editorContainer.locator('.view-line');
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(lines).toHaveText(draft.split('\n'));
+
+    await send.click();
+    await page.getByRole('button', { name: 'Undo Ledger import' }).click();
+    await expect(lines).toHaveText(draft.split('\n'));
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
@@ -292,7 +312,7 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
     await openStudio(page);
 
     const ledgerSection = page.getByRole('region', {
-      name: 'Live Supabase Transaction Guard',
+      name: 'Live Ledger',
     });
     await expect(ledgerSection.getByTestId('ledger-health-badge')).toHaveText(
       'Connected',
@@ -305,26 +325,25 @@ test.describe('Opt-in Live Supabase Transaction Guard panel (S06)', () => {
       ledgerSection.getByTestId('ledger-client-preview'),
     ).toContainText('OPEN SCOPES');
     await ledgerSection
-      .getByRole('button', { name: 'Execute via TxGuard' })
+      .getByRole('button', { name: 'Run transaction' })
       .click();
     await expect(
       ledgerSection.getByTestId('ledger-outcome-banner'),
-    ).toContainText(
-      'BLOCKED BY TXGUARD (HTTP 422 · OPEN_SCOPES) — 0 SQL statements sent',
-    );
+    ).toContainText('Blocked by TxGuard (HTTP 422 · OPEN_SCOPES)');
 
     // 2. Verify 409 PostgreSQL overdraft rollback preserves balances and logs FAILED SQL row.
     await ledgerSection
-      .getByLabel('Live ledger transaction script')
+      .getByLabel('Transaction script')
       .fill('BEGIN\nTRANSFER(Alice, Bob, 5000)\nCOMMIT');
     await ledgerSection
-      .getByRole('button', { name: 'Execute via TxGuard' })
+      .getByRole('button', { name: 'Run transaction' })
       .click();
     await expect(
       ledgerSection.getByTestId('ledger-outcome-banner'),
-    ).toContainText(
-      'POSTGRESQL RUNTIME ERROR (HTTP 409 · SQLSTATE 23514) — Transaction rolled back.',
-    );
+    ).toContainText('PostgreSQL error (HTTP 409 · SQLSTATE 23514)');
+    await expect(
+      ledgerSection.getByText('Transaction rolled back.'),
+    ).toBeVisible();
     await expect(ledgerSection.getByText('FAILED')).toBeVisible();
     await expect(ledgerSection.getByTestId('account-balance-Alice')).toHaveText(
       '1000',

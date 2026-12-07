@@ -43,7 +43,7 @@ function ensureMonacoSetup(monacoModule: MonacoModule): void {
       colors: {
         'editor.background': '#f4f4f2',
         'editorGutter.background': '#f4f4f2',
-        'editorLineNumber.foreground': '#8a8986',
+        'editorLineNumber.foreground': '#666562',
         'editorLineNumber.activeForeground': '#101010',
         'editor.lineHighlightBackground': '#00000000',
         'editor.lineHighlightBorder': '#00000000',
@@ -129,9 +129,13 @@ export function SequenceEditor({
   rejectionTargetId = null,
   onChangeSource,
   onValidate,
+  onUndoLedgerImport,
   isPlaying = false,
   embedded = false,
-}: SequenceEditorProps & { readonly embedded?: boolean }) {
+}: SequenceEditorProps & {
+  readonly embedded?: boolean;
+  readonly onUndoLedgerImport?: (() => void) | undefined;
+}) {
   const [useFallback, setUseFallback] = useState(
     () => typeof Worker !== 'function',
   );
@@ -200,9 +204,10 @@ export function SequenceEditor({
           wordWrap: 'off',
           fontSize: 14,
           lineHeight: 22,
+          fontWeight: '600',
           padding: { top: 10, bottom: 10 },
           fontFamily:
-            "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+            "'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
           tabSize: 2,
           // Let Tab / Shift+Tab leave Monaco so keyboard users are never trapped.
           tabFocusMode: true,
@@ -267,8 +272,18 @@ export function SequenceEditor({
     }
     if (model.getValue() !== source) {
       isSyncingModelRef.current = true;
-      model.setValue(source);
-      isSyncingModelRef.current = false;
+      try {
+        // Keep external replacements as one undo step in Monaco.
+        model.pushStackElement();
+        model.pushEditOperations(
+          [],
+          [{ range: model.getFullModelRange(), text: source }],
+          () => null,
+        );
+        model.pushStackElement();
+      } finally {
+        isSyncingModelRef.current = false;
+      }
     }
   }, [source, monacoReady, useFallback]);
 
@@ -447,18 +462,28 @@ export function SequenceEditor({
           embedded ? 'pr-9' : 'flex-wrap'
         }`}
       >
-        <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]">
+        <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]">
           Sequence
         </h2>
 
         <button
           type="button"
           onClick={onValidate}
-          className="tx-btn rounded-full bg-[#101010] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#292929] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
+          className="tx-btn rounded-full bg-[#101010] px-3.5 py-1 text-[13px] font-semibold text-white hover:bg-[#292929] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
         >
           Validate
         </button>
       </div>
+
+      {onUndoLedgerImport && (
+        <button
+          type="button"
+          onClick={onUndoLedgerImport}
+          className="self-start rounded px-1 py-1 text-[13px] font-semibold text-[#101010] underline decoration-black/30 underline-offset-4 hover:decoration-current"
+        >
+          Undo Ledger import
+        </button>
+      )}
 
       <p className="sr-only">
         Tab / Shift+Tab leaves the editor; {validateShortcutLabel} validates.
@@ -478,7 +503,7 @@ export function SequenceEditor({
               onValidate();
             }
           }}
-          className={`w-full rounded-[14px] border border-black/[0.06] bg-[#f4f4f2] p-3 font-mono text-sm text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 ${
+          className={`w-full rounded-[14px] border border-black/[0.06] bg-[#f4f4f2] p-3 font-mono text-[14px] font-semibold text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 ${
             embedded ? 'min-h-[140px] flex-1 resize-none' : ''
           }`}
         />
@@ -501,9 +526,7 @@ export function SequenceEditor({
         aria-live={isPlaying ? 'off' : 'polite'}
         className={
           embedded
-            ? diagnostics.length > 0
-              ? 'tx-well shrink-0 p-2 text-xs text-[#5c5b59]'
-              : 'shrink-0 px-1 text-xs text-[#5c5b59]'
+            ? 'sr-only'
             : 'tx-well border border-black/[0.06] p-2.5 text-xs text-[#5c5b59]'
         }
       >

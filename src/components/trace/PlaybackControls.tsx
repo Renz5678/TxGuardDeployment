@@ -5,15 +5,15 @@
 import type { PlaybackControlsProps } from '../../stores/types.ts';
 
 const BUTTON_BASE_CLASS =
-  'tx-btn rounded-full border px-2.5 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
+  'tx-btn rounded-full border px-2.5 py-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
 
 const BUTTON_CLASS = `${BUTTON_BASE_CLASS} border-white/15 bg-white/12 text-white hover:bg-white/22`;
 
 const PLAY_BUTTON_IDLE_CLASS =
-  'tx-btn rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-[#101010] hover:bg-[#e5e5e2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
+  'tx-btn rounded-full bg-white px-3.5 py-1 text-[13px] font-semibold text-[#101010] hover:bg-[#e5e5e2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
 
 const PAUSE_ACTIVE_CLASS =
-  'tx-btn rounded-full bg-[#daed6d] px-3.5 py-1 text-xs font-semibold text-[#101010] hover:bg-[#cde25d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
+  'tx-btn rounded-full bg-[#daed6d] px-3.5 py-1 text-[13px] font-semibold text-[#101010] hover:bg-[#cde25d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-35';
 
 export function PlaybackControls({
   frame,
@@ -42,7 +42,7 @@ export function PlaybackControls({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           aria-live={isPlaying ? 'off' : 'polite'}
-          className="font-mono text-[15px] font-semibold tracking-[-0.02em] text-white tabular-nums"
+          className="font-mono text-[20px] leading-6 font-semibold tracking-[-0.02em] text-white tabular-nums"
         >
           {frame
             ? `Frame ${currentFrameIndex} / ${maxFrameIndex}`

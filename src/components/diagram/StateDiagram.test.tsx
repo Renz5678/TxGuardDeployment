@@ -728,6 +728,18 @@ describe('StateDiagram', () => {
     expect(token).not.toBeNull();
     expect(glow).not.toBeNull();
 
+    function expectTokenAtMidpoint(edgeName: string) {
+      const edge = container.querySelector<SVGGElement>(
+        `[data-edge="${edgeName}"]`,
+      );
+      if (edge === null) {
+        throw new Error(`Expected rendered edge ${edgeName}`);
+      }
+      const midpoint = sampleEdgePoints(edge, 2)[1]!;
+      expect(Number(token!.getAttribute('cx'))).toBeCloseTo(midpoint.x, 2);
+      expect(Number(token!.getAttribute('cy'))).toBeCloseTo(midpoint.y, 2);
+    }
+
     const cubicTween = tweens.at(-1);
     expect(cubicTween).toBeDefined();
     cubicTween!.progress(0.06);
@@ -736,8 +748,7 @@ describe('StateDiagram', () => {
     expect(fadeInOpacity).toBeLessThan(1);
 
     cubicTween!.progress(0.5);
-    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(151.75, 2);
-    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(161.38, 2);
+    expectTokenAtMidpoint('q0-self');
     expect(Number(token!.getAttribute('opacity'))).toBe(1);
     expect(Number(glow!.getAttribute('opacity'))).toBeCloseTo(0.28, 2);
 
@@ -762,8 +773,7 @@ describe('StateDiagram', () => {
     const quadraticTween = tweens.at(-1);
     expect(quadraticTween).toBeDefined();
     quadraticTween!.progress(0.5);
-    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(272.75, 2);
-    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(128, 2);
+    expectTokenAtMidpoint('q0-to-qRB');
     expect(Number(token!.getAttribute('opacity'))).toBe(1);
     quadraticTween!.progress(1);
     expect(token!.getAttribute('opacity')).toBe('0');
@@ -781,8 +791,7 @@ describe('StateDiagram', () => {
     const lineTween = tweens.at(-1);
     expect(lineTween).toBeDefined();
     lineTween!.progress(0.5);
-    expect(Number(token!.getAttribute('cx'))).toBeCloseTo(592.5, 2);
-    expect(Number(token!.getAttribute('cy'))).toBeCloseTo(193.5, 2);
+    expectTokenAtMidpoint('qRB-to-qreject');
     expect(Number(token!.getAttribute('opacity'))).toBe(1);
     lineTween!.progress(1);
     expect(token!.getAttribute('opacity')).toBe('0');

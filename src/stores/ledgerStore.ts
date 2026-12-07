@@ -181,7 +181,7 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
 
         set({
           healthStatus: 'CONNECTED',
-          healthMessage: 'Connected to Supabase PostgreSQL (Session Pooler).',
+          healthMessage: 'Balances from Supabase.',
           accounts: accountsResult.accounts,
         });
       } catch (error) {
@@ -215,8 +215,7 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
               accounts:
                 result.accounts.length > 0 ? result.accounts : get().accounts,
               healthStatus: 'CONNECTED',
-              healthMessage:
-                'Connected to Supabase PostgreSQL (Session Pooler).',
+              healthMessage: 'Balances from Supabase.',
             });
             return;
           case 'DB_RUNTIME_ERROR':
@@ -280,8 +279,7 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
           isBusy: false,
           accounts: result.accounts,
           healthStatus: 'CONNECTED',
-          healthMessage:
-            'Demo accounts restored to Alice=1000, Bob=500, Carol=250.',
+          healthMessage: 'Demo balances reset.',
           lastOutcome: IDLE_OUTCOME,
         });
       } catch (error) {

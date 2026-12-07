@@ -389,7 +389,10 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     const loadButton = page.getByRole('button', { name: 'Load example' });
     await pressTabUntilFocused(page, loadButton, { maxTabs: 1 });
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Loaded: G08', { exact: true })).toBeVisible();
+    await expect(page.locator('#examples-section')).toHaveAttribute(
+      'data-loaded-example',
+      'G08',
+    );
 
     // Tab reaches Validate button, then Monaco editor textbox.
     await pressTabUntilFocused(
@@ -598,6 +601,85 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     await expect(getStackSection(page)).toBeVisible();
     await expect(getTraceSection(page)).toBeVisible();
     await expect(getRulesSection(page)).toBeVisible();
+
+    const diagramSection = getDiagramSection(page);
+    const diagram = diagramSection.getByRole('region', {
+      name: 'DPDA state transition diagram',
+    });
+    const firstRule = diagram.locator('g[data-rule="R1"]');
+    await diagram.scrollIntoViewIfNeeded();
+    await expect(firstRule).toBeInViewport({ ratio: 0.98 });
+
+    await diagramSection
+      .getByRole('button', { name: 'Expand diagram' })
+      .click();
+    const restore = diagramSection.getByRole('button', {
+      name: 'Restore diagram',
+    });
+    await expect(restore).toHaveAttribute('aria-expanded', 'true');
+    await expect(getPlaybackControls(page)).toBeInViewport({ ratio: 0.98 });
+    await expect(getPlaybackControls(page)).toContainText('Frame 1 / 9');
+
+    const svg = diagram.getByRole('img');
+    await page.evaluate(() => document.fonts.ready);
+    const nodeTextClearance = await svg
+      .locator('[data-state-node]')
+      .evaluateAll((nodes) =>
+        nodes.flatMap((node) => {
+          const ring = node.querySelector<SVGCircleElement>(
+            'circle:last-of-type',
+          );
+          if (ring === null) {
+            throw new Error('Expected a circle around each state label');
+          }
+          const { cx, cy, r } = ring;
+          const innerRadius =
+            r.baseVal.value - Number(ring.getAttribute('stroke-width')) / 2;
+          return Array.from(node.querySelectorAll('text'), (label) => {
+            const box = label.getBBox();
+            const dx = Math.max(
+              Math.abs(box.x - cx.baseVal.value),
+              Math.abs(box.x + box.width - cx.baseVal.value),
+            );
+            const dy = Math.max(
+              Math.abs(box.y - cy.baseVal.value),
+              Math.abs(box.y + box.height - cy.baseVal.value),
+            );
+            return innerRadius - Math.hypot(dx, dy);
+          });
+        }),
+      );
+    expect(nodeTextClearance).toHaveLength(8);
+    expect(Math.min(...nodeTextClearance)).toBeGreaterThanOrEqual(6);
+
+    const initialWidth = (await svg.boundingBox())?.width ?? 0;
+    await diagramSection.getByRole('button', { name: 'Zoom in' }).click();
+    await expect
+      .poll(async () => (await svg.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(initialWidth);
+    await diagram.focus();
+    await diagram.press('ArrowRight');
+    await expect
+      .poll(() => diagram.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0);
+
+    await diagramSection
+      .getByRole('button', { name: 'Fit', exact: true })
+      .click();
+    await expect
+      .poll(() =>
+        diagram.evaluate(
+          (element) => element.scrollWidth - element.clientWidth,
+        ),
+      )
+      .toBeLessThanOrEqual(1);
+    await expect(diagram.locator('g[data-rule="R14"]')).toBeInViewport();
+
+    await restore.click();
+    await expect(
+      diagramSection.getByRole('button', { name: 'Expand diagram' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    await expect(getPlaybackControls(page)).toContainText('Frame 1 / 9');
 
     expect(audit.blockedExternalRequests).toEqual([]);
     expect(audit.pageErrors).toEqual([]);

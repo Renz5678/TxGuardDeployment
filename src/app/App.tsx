@@ -8,6 +8,8 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -163,6 +165,17 @@ function WorkspaceContent({
 
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [draftBeforeImport, setDraftBeforeImport] = useState<string | null>(
+    null,
+  );
+  const layoutBeforeExpansion = useRef<{
+    leftCollapsed: boolean;
+    rightCollapsed: boolean;
+  } | null>(null);
+  const pendingPanelFocus = useRef<'left' | 'right' | null>(null);
+  const sequencePanelRef = useRef<HTMLDivElement>(null);
+  const tracePanelRef = useRef<HTMLDivElement>(null);
+  const diagramPanelRef = useRef<HTMLDivElement>(null);
 
   const [pickerSync, setPickerSync] = useState(() => ({
     store,
@@ -179,6 +192,7 @@ function WorkspaceContent({
       exampleLoadNonce,
       pickedExampleId: store.getState().selectedExampleId ?? DEFAULT_EXAMPLE.id,
     });
+    setDraftBeforeImport(null);
   }
 
   const pickedExampleId = pickerSync.pickedExampleId;
@@ -227,13 +241,74 @@ function WorkspaceContent({
     currentFrame.frameIndex < currentFrame.totalFrames - 1;
 
   const isDpdaOnly = leftCollapsed && rightCollapsed;
-  const studioGridColsClass = isDpdaOnly
-    ? 'lg:grid-cols-[44px_minmax(0,1fr)_44px]'
-    : leftCollapsed
-      ? 'lg:grid-cols-[44px_minmax(0,1fr)_minmax(265px,24%)]'
-      : rightCollapsed
-        ? 'lg:grid-cols-[minmax(250px,23%)_minmax(0,1fr)_44px]'
-        : 'lg:grid-cols-[minmax(245px,22%)_minmax(480px,1fr)_minmax(265px,24%)]';
+
+  useLayoutEffect(() => {
+    const side = pendingPanelFocus.current;
+    if (side === null) return;
+
+    pendingPanelFocus.current = null;
+    const panel = side === 'left' ? sequencePanelRef : tracePanelRef;
+    const collapsed = side === 'left' ? leftCollapsed : rightCollapsed;
+    const target = panel.current?.querySelector<HTMLButtonElement>(
+      collapsed ? '.tx-panel-rail' : '.tx-panel-icon-btn',
+    );
+    // Move focus after React removes inert from the new control's container.
+    target?.focus();
+  }, [leftCollapsed, rightCollapsed]);
+
+  function setSideCollapsed(side: 'left' | 'right', collapsed: boolean) {
+    layoutBeforeExpansion.current = null;
+    pendingPanelFocus.current = side;
+    (side === 'left' ? setLeftCollapsed : setRightCollapsed)(collapsed);
+  }
+
+  function toggleDpdaOnly() {
+    if (isDpdaOnly) {
+      const previous = layoutBeforeExpansion.current;
+      layoutBeforeExpansion.current = null;
+      setLeftCollapsed(previous?.leftCollapsed ?? false);
+      setRightCollapsed(previous?.rightCollapsed ?? false);
+      return;
+    }
+
+    layoutBeforeExpansion.current = { leftCollapsed, rightCollapsed };
+    setLeftCollapsed(true);
+    setRightCollapsed(true);
+  }
+
+  function toggleExpandedDiagram() {
+    toggleDpdaOnly();
+
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => {
+        diagramPanelRef.current?.scrollIntoView({ block: 'start' });
+      });
+    }
+  }
+
+  function importControlLines(controlSource: string) {
+    const previousSource = store.getState().source;
+    if (controlSource !== previousSource) {
+      setDraftBeforeImport(previousSource);
+      setSource(controlSource);
+    }
+    validateSource();
+    layoutBeforeExpansion.current = null;
+    setLeftCollapsed(false);
+    sequencePanelRef.current?.scrollIntoView?.({
+      block: 'start',
+      behavior: 'instant',
+    });
+    requestFocusLine(1);
+  }
+
+  function undoLedgerImport() {
+    if (draftBeforeImport === null) return;
+
+    setDraftBeforeImport(null);
+    setSource(draftBeforeImport);
+    requestFocusLine(1);
+  }
 
   const leftRailDotClass =
     runState.status === 'VALIDATED'
@@ -263,25 +338,43 @@ function WorkspaceContent({
         <div className="flex flex-col py-2.5 lg:grid lg:h-[100dvh] lg:min-h-[600px] lg:max-h-[1040px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3 lg:py-3">
           <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 lg:pb-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-[20px] leading-6 font-semibold tracking-[-0.03em] text-[#101010]">
-                TxGuard Studio
-              </h1>
+              <div className="flex items-center gap-2">
+                <svg
+                  data-testid="txguard-brand-mark"
+                  aria-hidden="true"
+                  focusable="false"
+                  viewBox="0 0 256 256"
+                  className="h-7 w-7 shrink-0"
+                >
+                  <rect
+                    x="0"
+                    y="0"
+                    width="256"
+                    height="256"
+                    rx="56"
+                    fill="#101010"
+                  />
+                  <g
+                    fill="#ffffff"
+                    transform="translate(35.84 35.84) scale(0.72)"
+                  >
+                    <path d="M55 42 H71 A10 10 0 0 1 81 52 V156 A18 18 0 0 0 99 174 H203 A10 10 0 0 1 213 184 V200 A10 10 0 0 1 203 210 H99 A54 54 0 0 1 45 156 V52 A10 10 0 0 1 55 42 Z" />
+                    <path d="M108 42 H122 A9 9 0 0 1 131 51 V114 A10 10 0 0 0 141 124 H204 A9 9 0 0 1 213 133 V147 A9 9 0 0 1 204 156 H141 A42 42 0 0 1 99 114 V51 A9 9 0 0 1 108 42 Z" />
+                    <path d="M165 42 H197 A16 16 0 0 1 213 58 V90 A16 16 0 0 1 197 106 H165 A16 16 0 0 1 149 90 V58 A16 16 0 0 1 165 42 Z" />
+                  </g>
+                </svg>
+                <h1 className="text-[24px] leading-[30px] font-semibold tracking-[-0.03em] text-white">
+                  TxGuard Studio
+                </h1>
+              </div>
 
               <button
                 type="button"
                 aria-pressed={isDpdaOnly}
-                onClick={() => {
-                  if (isDpdaOnly) {
-                    setLeftCollapsed(false);
-                    setRightCollapsed(false);
-                  } else {
-                    setLeftCollapsed(true);
-                    setRightCollapsed(true);
-                  }
-                }}
-                className={`tx-btn rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                onClick={toggleDpdaOnly}
+                className={`tx-btn rounded-full border px-3 py-1 text-[13px] font-semibold ${
                   isDpdaOnly
-                    ? 'border-[#101010] bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
+                    ? 'border-transparent bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
                     : 'border-black/[0.08] bg-white/90 text-[#101010] hover:bg-[#f4f4f2]'
                 }`}
               >
@@ -291,14 +384,14 @@ function WorkspaceContent({
               {LIVE_LEDGER_ENABLED ? (
                 <a
                   href="#live-ledger-section"
-                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
+                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
                 >
                   Live Ledger
                 </a>
               ) : (
                 <a
                   href="#formal-rules-section"
-                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
+                  className="tx-nav-link rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-[13px] font-semibold text-[#5c5b59] hover:bg-[#f4f4f2] hover:text-[#101010]"
                 >
                   Formal Rules
                 </a>
@@ -309,6 +402,7 @@ function WorkspaceContent({
               id="examples-section"
               tabIndex={-1}
               aria-label="Curated examples"
+              data-loaded-example={selectedExampleId ?? undefined}
               className="flex flex-wrap items-center gap-2"
             >
               <label htmlFor="example-sequence-select" className="sr-only">
@@ -320,7 +414,7 @@ function WorkspaceContent({
                 title={`${pickedExample.description} (${pickedExample.expectedSummary})`}
                 value={pickedExample.id}
                 onChange={(event) => setPickedExampleId(event.target.value)}
-                className="w-full min-w-0 truncate rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-medium text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 sm:w-auto sm:max-w-[330px] sm:min-w-[230px] sm:text-[13px]"
+                className="tx-select w-full min-w-0 truncate rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-[13px] font-medium text-[#101010] focus:border-[#101010] focus:bg-white sm:w-auto sm:max-w-[330px] sm:min-w-[230px]"
               >
                 {EXAMPLES_BY_CATEGORY.map((group) => (
                   <optgroup key={group.category} label={group.label}>
@@ -336,13 +430,13 @@ function WorkspaceContent({
               <button
                 type="button"
                 onClick={() => loadExample(pickedExample)}
-                className="tx-btn rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] sm:text-[13px]"
+                className="tx-btn rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1 text-[13px] font-semibold text-[#101010] hover:bg-[#f4f4f2]"
               >
                 Load example
               </button>
 
               {selectedExampleId !== null ? (
-                <span className="rounded-full bg-[#daed6d] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#101010]">
+                <span aria-live="polite" className="sr-only">
                   Loaded: {selectedExampleId}
                 </span>
               ) : null}
@@ -350,75 +444,34 @@ function WorkspaceContent({
           </header>
 
           <div
-            className={`grid grid-cols-1 gap-3 transition-[grid-template-columns] duration-200 lg:h-full lg:min-h-0 ${studioGridColsClass}`}
+            data-testid="studio-grid"
+            data-left-collapsed={leftCollapsed ? 'true' : 'false'}
+            data-right-collapsed={rightCollapsed ? 'true' : 'false'}
+            className="tx-studio-grid gap-3 lg:h-full lg:min-h-0"
           >
-            <div className="relative min-w-0 lg:h-full lg:min-h-0">
-              {leftCollapsed ? (
-                <div className="tx-card h-full overflow-hidden p-0">
-                  <button
-                    type="button"
-                    aria-label="Expand Sequence panel"
-                    title="Expand Sequence"
-                    onClick={() => setLeftCollapsed(false)}
-                    className="tx-panel-rail"
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                    <span className="tx-rail-label">Sequence</span>
-                    <span
-                      className={`tx-rail-dot ${leftRailDotClass}`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-              ) : null}
-
+            <div
+              ref={sequencePanelRef}
+              data-side="left"
+              data-collapsed={leftCollapsed ? 'true' : 'false'}
+              className="tx-card tx-sidebar-shell"
+            >
               <div
-                className={
-                  leftCollapsed
-                    ? 'hidden'
-                    : 'tx-card flex h-full min-h-0 flex-col gap-2.5 p-3.5'
-                }
+                aria-hidden={!leftCollapsed}
+                inert={!leftCollapsed}
+                className="tx-sidebar-rail"
               >
-                <SequenceEditor
-                  embedded
-                  source={source}
-                  activeLine={activeLine}
-                  focusRequest={focusRequest}
-                  diagnostics={diagnostics}
-                  rejection={rejection}
-                  rejectionTargetId={rejectionTargetId}
-                  onChangeSource={setSource}
-                  onValidate={validateSource}
-                  isPlaying={isPlaying}
-                />
-
-                <ResultPanel
-                  embedded
-                  runState={runState}
-                  currentFrame={currentFrame}
-                  onFocusLine={requestFocusLine}
-                />
-
                 <button
                   type="button"
-                  aria-label="Collapse Sequence panel"
-                  title="Collapse Sequence"
-                  onClick={() => setLeftCollapsed(true)}
-                  className="tx-panel-icon-btn absolute top-3 right-3 z-10"
+                  aria-label="Expand Sequence panel"
+                  aria-expanded={!leftCollapsed}
+                  aria-controls="studio-sequence-panel"
+                  title="Expand Sequence"
+                  tabIndex={leftCollapsed ? 0 : -1}
+                  onClick={() => setSideCollapsed('left', false)}
+                  className="tx-panel-rail"
                 >
                   <svg
+                    className="tx-rail-chevron"
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
@@ -429,15 +482,87 @@ function WorkspaceContent({
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
-                    <polyline points="15 18 9 12 15 6" />
+                    <polyline points="9 18 15 12 9 6" />
                   </svg>
+                  <span className="tx-rail-label">Sequence</span>
+                  <span
+                    className={`tx-rail-dot ${leftRailDotClass}`}
+                    aria-hidden="true"
+                  />
                 </button>
+              </div>
+
+              <div
+                id="studio-sequence-panel"
+                aria-hidden={leftCollapsed}
+                inert={leftCollapsed}
+                className="tx-sidebar-body"
+              >
+                <div className="relative flex h-full min-h-0 flex-col gap-2.5 p-3.5">
+                  <SequenceEditor
+                    embedded
+                    source={source}
+                    activeLine={activeLine}
+                    focusRequest={focusRequest}
+                    diagnostics={diagnostics}
+                    rejection={rejection}
+                    rejectionTargetId={rejectionTargetId}
+                    onChangeSource={(nextSource) => {
+                      setDraftBeforeImport(null);
+                      setSource(nextSource);
+                    }}
+                    onValidate={validateSource}
+                    onUndoLedgerImport={
+                      draftBeforeImport === null ? undefined : undoLedgerImport
+                    }
+                    isPlaying={isPlaying}
+                  />
+
+                  <ResultPanel
+                    embedded
+                    runState={runState}
+                    currentFrame={currentFrame}
+                    onFocusLine={requestFocusLine}
+                  />
+
+                  <button
+                    type="button"
+                    aria-label="Collapse Sequence panel"
+                    aria-expanded={!leftCollapsed}
+                    aria-controls="studio-sequence-panel"
+                    title="Collapse Sequence"
+                    tabIndex={leftCollapsed ? -1 : 0}
+                    onClick={() => setSideCollapsed('left', true)}
+                    className="tx-panel-icon-btn tx-collapse-left absolute top-3 right-3 z-10"
+                  >
+                    <svg
+                      className="tx-collapse-chevron"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="tx-card flex min-w-0 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0">
+            <div
+              ref={diagramPanelRef}
+              data-expanded={isDpdaOnly ? 'true' : undefined}
+              className="tx-card tx-diagram-panel flex min-w-0 scroll-mt-2 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0"
+            >
               <StateDiagram
                 embedded
+                expanded={isDpdaOnly}
+                onToggleExpanded={toggleExpandedDiagram}
                 activeState={activeState}
                 activeRule={activeRule}
                 transitionFromState={transitionFromState}
@@ -473,49 +598,29 @@ function WorkspaceContent({
               </section>
             </div>
 
-            <div className="relative min-w-0 lg:h-full lg:min-h-0">
-              {rightCollapsed ? (
-                <div className="tx-card h-full overflow-hidden p-0">
-                  <button
-                    type="button"
-                    aria-label="Expand Trace panel"
-                    title="Expand Trace"
-                    onClick={() => setRightCollapsed(false)}
-                    className="tx-panel-rail"
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                    <span className="tx-rail-label">Trace</span>
-                    <span className="tx-rail-badge">{events.length}</span>
-                  </button>
-                </div>
-              ) : null}
-
-              <div className={rightCollapsed ? 'hidden' : 'h-full min-h-0'}>
-                <TransitionTrace
-                  events={events}
-                  selectedFrameIndex={currentFrame?.frameIndex ?? 0}
-                  onSeekFrame={onSeekFrame}
-                />
+            <div
+              ref={tracePanelRef}
+              data-side="right"
+              data-collapsed={rightCollapsed ? 'true' : 'false'}
+              className="tx-card tx-sidebar-shell"
+            >
+              <div
+                aria-hidden={!rightCollapsed}
+                inert={!rightCollapsed}
+                className="tx-sidebar-rail"
+              >
                 <button
                   type="button"
-                  aria-label="Collapse Trace panel"
-                  title="Collapse Trace"
-                  onClick={() => setRightCollapsed(true)}
-                  className="tx-panel-icon-btn absolute top-3 right-3 z-10"
+                  aria-label="Expand Trace panel"
+                  aria-expanded={!rightCollapsed}
+                  aria-controls="studio-trace-panel"
+                  title="Expand Trace"
+                  tabIndex={rightCollapsed ? 0 : -1}
+                  onClick={() => setSideCollapsed('right', false)}
+                  className="tx-panel-rail"
                 >
                   <svg
+                    className="tx-rail-chevron"
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
@@ -526,9 +631,52 @@ function WorkspaceContent({
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
-                    <polyline points="9 18 15 12 9 6" />
+                    <polyline points="15 18 9 12 15 6" />
                   </svg>
+                  <span className="tx-rail-label">Trace</span>
+                  <span className="tx-rail-badge">{events.length}</span>
                 </button>
+              </div>
+
+              <div
+                id="studio-trace-panel"
+                aria-hidden={rightCollapsed}
+                inert={rightCollapsed}
+                className="tx-sidebar-body"
+              >
+                <div className="relative h-full min-h-0">
+                  <TransitionTrace
+                    embedded
+                    events={events}
+                    selectedFrameIndex={currentFrame?.frameIndex ?? 0}
+                    onSeekFrame={onSeekFrame}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Collapse Trace panel"
+                    aria-expanded={!rightCollapsed}
+                    aria-controls="studio-trace-panel"
+                    title="Collapse Trace"
+                    tabIndex={rightCollapsed ? -1 : 0}
+                    onClick={() => setSideCollapsed('right', true)}
+                    className="tx-panel-icon-btn tx-collapse-right absolute top-3 right-3 z-10"
+                  >
+                    <svg
+                      className="tx-collapse-chevron"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -563,12 +711,7 @@ function WorkspaceContent({
 
           {LazyLiveLedgerPanel !== null ? (
             <Suspense fallback={null}>
-              <LazyLiveLedgerPanel
-                onSyncToStudio={(controlSource) => {
-                  setSource(controlSource);
-                  validateSource();
-                }}
-              />
+              <LazyLiveLedgerPanel onSyncToStudio={importControlLines} />
             </Suspense>
           ) : null}
 
@@ -580,9 +723,9 @@ function WorkspaceContent({
             id="about-section"
             tabIndex={-1}
             aria-label="About TxGuard Studio"
-            className="tx-card space-y-2 p-5 text-xs text-[#5c5b59]"
+            className="tx-card space-y-2 p-5 text-[13px] text-[#5c5b59]"
           >
-            <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]">
+            <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]">
               About TxGuard Studio
             </h2>
             <p>
