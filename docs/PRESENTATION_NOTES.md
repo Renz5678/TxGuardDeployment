@@ -1,13 +1,13 @@
 # TxGuard Studio presentation notes
 
-Status: `DRAFT (T11a early notes against audited v1.0.1 and locked D01–D13; final classroom dry-run and Playwright E2E verification run after T10, T11b, and M2 merge into dev).`
+Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D13, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
 
 Use this script to deliver the five-part classroom demonstration for **COSC 302 — Automata and Language Theory** (PUP Manila, A.Y. 2026–2027). All terms match [GLOSSARY.md](GLOSSARY.md). All formal rules and fixtures match [TxGuard_Studio_Source_of_Truth_Audited.md](../TxGuard_Studio_Source_of_Truth_Audited.md) (§§3–4, §10.2, §15) and [DECISIONS.md](DECISIONS.md). See [the project file guide](README.md) for the full documentation set.
 
 ## Pre-demo setup checklist
 
-1. Verify the classroom machine runs the released `main` branch after the `M2` release gate passes (see planned `docs/USER_GUIDE.md` from `T11b`).
-2. Start the offline static preview with Docker (`docker compose run --rm --service-ports app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
+1. Verify the classroom machine runs the released `main` branch after the `M2` release gate passes (see [USER_GUIDE.md](USER_GUIDE.md) and [README.md](../README.md)).
+2. Start the offline static preview with Docker (`docker compose stop app` then `docker compose run --rm -p 4173:4173 app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
 3. Confirm the app loads locally with zero external network calls (local `Monaco` workers, inline `<svg>` diagram, and local styles).
 4. Confirm you can step with `Next transition`, `Next statement`, `Previous`, `Reset`, and `Play` / `Pause`, and that clicking any trace row seeks both the stack and the state diagram to the same playback frame.
 5. Verify the `D09` instructor reconciliation status in [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal) before making any academic conformance claim.
@@ -169,9 +169,3 @@ Always keep these four non-acceptance categories clearly distinct during Q&A:
 ### Open academic reconciliation reminder (`D09`)
 
 Per [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal), TxGuard Studio is implemented against **audited v1.0.1** in TypeScript (including `R2b` rejecting `SAVE(x)` on `Z₀`, `ID = {a, b, c, d, e}`, and in-memory full-sequence validation). An alternate 17-page proposal PDF differs on `SAVE(a)` on `Z₀`, Python, and streaming deliverables. Confirm with the instructor which document governs final grading before claiming strict conformance to that 17-page PDF.
-
-## Quick reference: remaining `T11a` deliverables
-
-- [ ] `e2e/valid-sequence.spec.ts` — Playwright E2E spec for `G08` and `G15` against production `dist/` in Docker (blocked until `T10` and `T11b` merge into `dev`).
-- [ ] `e2e/rejected-sequence.spec.ts` — Playwright E2E spec for `G06` and `G12` against production `dist/` in Docker (blocked until `T10` and `T11b` merge into `dev`).
-- [ ] Teammate walkthrough check of `docs/PRESENTATION_NOTES.md` and `docs/USER_GUIDE.md` before the `M2` release gate.
