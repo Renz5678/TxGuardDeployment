@@ -39,8 +39,8 @@ flowchart TD
 |---|---|---|
 | `S01` | Branch setup, `D14`, secrets hygiene, `.env.example`, and Supabase docs | Passed (7 December 2026) |
 | `S02` | Pure script projection (`server/ledgerScript.ts`) and SQL translator (`server/sqlTranslator.ts`) | Passed (7 December 2026) |
-| `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Ready |
-| `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Pending `S03` |
+| `S03` | Supabase SQL schema (`supabase/schema.sql`) and single-session `pg` executor (`server/dbExecutor.ts`) | Passed (7 December 2026) |
+| `S04` | Minimal Node `22` `node:http` API (`server/index.ts`) and Vite dev proxy | Ready |
 | `S05` | Opt-in frontend panel (`LiveLedgerPanel.tsx`, `ledgerStore.ts`, `ledgerApi.ts`, `ledgerExamples.ts`) | Pending `S04` |
 | `S06` | E2E specs (`e2e/live-ledger.spec.ts`), live Supabase dry-run, and final doc updates | Pending `S05` |
 
@@ -98,10 +98,10 @@ Confirm all `server/` unit tests and all `158` original tests pass.
 
 ### Deliverables
 
-- [ ] Add `supabase/schema.sql` defining `demo_accounts (name TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK (balance >= 0))` seeded with `Alice (1000)`, `Bob (500)`, and `Carol (250)`.
-- [ ] Install `pg` and `@types/pg` and update `package.json` and `package-lock.json`.
-- [ ] Add `server/dbExecutor.ts` with an injectable `PoolLike` interface implementing `getAccounts`, `resetAccounts`, and `executeGuardedPlan` on one dedicated `pg.PoolClient` (apply `SET LOCAL statement_timeout = '5000ms'` after every top-level `BEGIN`, track `inTransaction` for guaranteed `ROLLBACK` on DB runtime error, guaranteed `client.release()` in `finally`).
-- [ ] Add `server/dbExecutor.test.ts` with a fake `PoolClient` testing exact query sequence, mid-transaction overdraft rollback (`DB_RUNTIME_ERROR`), and cleanup even when `ROLLBACK` throws.
+- [x] Add `supabase/schema.sql` defining `demo_accounts (name TEXT PRIMARY KEY, balance INTEGER NOT NULL CHECK (balance >= 0))` seeded with `Alice (1000)`, `Bob (500)`, and `Carol (250)`.
+- [x] Install `pg` and `@types/pg` and update `package.json` and `package-lock.json`.
+- [x] Add `server/dbExecutor.ts` with an injectable `PoolLike` interface implementing `getAccounts`, `resetAccounts`, and `executeGuardedPlan` on one dedicated `pg.PoolClient` (apply `SET LOCAL statement_timeout = '5000ms'` after every top-level `BEGIN`, track `inTransaction` for guaranteed `ROLLBACK` on DB runtime error, guaranteed `client.release()` in `finally`).
+- [x] Add `server/dbExecutor.test.ts` with a fake `PoolClient` testing exact query sequence, mid-transaction overdraft rollback (`DB_RUNTIME_ERROR`), and cleanup even when `ROLLBACK` throws.
 
 ### Verification Gate `S03` (must pass before `S04`)
 
