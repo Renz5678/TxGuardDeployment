@@ -65,7 +65,7 @@ VALUES ('Alice', 1000), ('Bob', 500), ('Carol', 250)
 ON CONFLICT (name) DO UPDATE
 SET balance = EXCLUDED.balance`;
 
-const PG_URI_SECRET_PATTERN = /(postgres(?:ql)?:\/\/[^:\s/@]+:)[^@\s]+@/gi;
+const PG_URI_SECRET_PATTERN = /(postgres(?:ql)?:\/\/[^:\s/@]+:)[^\s]+@/gi;
 
 export function redactDatabaseCredentials(text: string): string {
   return text.replace(PG_URI_SECRET_PATTERN, '$1***@');
@@ -90,7 +90,7 @@ export function resolvePoolConfig(databaseUrl: string): PoolConfig {
     parsed = new URL(databaseUrl);
   } catch {
     throw new Error(
-      `Invalid DATABASE_URL format (${redactDatabaseCredentials(databaseUrl)}). URL-encode special password characters.`,
+      'Invalid DATABASE_URL format. Check the URI syntax and URL-encode special password characters (such as @, /, #, ?).',
     );
   }
 

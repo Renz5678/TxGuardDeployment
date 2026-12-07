@@ -163,7 +163,7 @@ describe('dbExecutor pool configuration', () => {
     ).toThrow(/port 6543.*port 5432/i);
   });
 
-  it('redacts PostgreSQL URI passwords including slashes and rejects malformed DATABASE_URL without leaking secrets', () => {
+  it('redacts PostgreSQL URI passwords including slashes and @ without leaking secrets on malformed DATABASE_URL', () => {
     expect(
       redactDatabaseCredentials(
         'connect failed for postgresql://postgres.ref:super/secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
@@ -171,18 +171,25 @@ describe('dbExecutor pool configuration', () => {
     ).toBe(
       'connect failed for postgresql://postgres.ref:***@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres',
     );
+    expect(
+      redactDatabaseCredentials(
+        'err postgresql://postgres.ref:my@secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres and postgresql://u2:pw2@host2/db',
+      ),
+    ).toBe(
+      'err postgresql://postgres.ref:***@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres and postgresql://u2:***@host2/db',
+    );
 
     let caughtMessage = '';
     try {
       resolvePoolConfig(
-        'postgresql://postgres.ref:raw/pass@host:badport/postgres',
+        'postgresql://postgres.ref:my@secret@host:badport/postgres',
       );
     } catch (error) {
       caughtMessage = error instanceof Error ? error.message : String(error);
     }
     expect(caughtMessage).toMatch(/Invalid DATABASE_URL/i);
-    expect(caughtMessage).not.toContain('raw/pass');
-    expect(caughtMessage).toContain('postgresql://postgres.ref:***@');
+    expect(caughtMessage).not.toContain('my@secret');
+    expect(caughtMessage).not.toContain('secret');
   });
 
   it('creates a pg Pool wrapper and warns when remote TLS verification is relaxed', async () => {
