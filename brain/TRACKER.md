@@ -10,11 +10,10 @@ Updated on 8 December 2026.
 
 ## Next authorized action
 
-Merge `renz-v3-M2` (audit fixes: coverage threshold, `check:dist` CI gate, localhost-only Docker ports, `npm audit fix`, `D15`) into `dev`. Complete the teammate offline dry-run of `README.md`, `docs/USER_GUIDE.md`, and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
+Merge `renz-v3-M2` (audit fixes: coverage threshold, `check:dist` CI gate, localhost-only Docker ports, `npm audit fix`, approved `D15`) into `dev`. Complete the teammate offline dry-run of `README.md`, `docs/USER_GUIDE.md`, and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
 
 ## Open follow-up
 
-- `D15`: team approval of accepted residual security risks (`dompurify` through Monaco, relaxed ledger TLS).
 - `D09`: confirm 17-page proposal PDF differences (`SAVE(a)` on `Z₀`, Python, streaming) with the instructor before claiming academic conformance.
 
 ## References

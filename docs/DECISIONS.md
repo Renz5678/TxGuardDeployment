@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 8 December 2026 (`D14` merged, `D15` proposed). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D14` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
+Updated on 8 December 2026 (`D14` merged, `D15` approved). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D14` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
 
 ## D01 - Application architecture
 
@@ -150,5 +150,5 @@ Updated on 8 December 2026 (`D14` merged, `D15` proposed). APPROVED means the us
 - Advantages and disadvantages. `npm audit` reports `dompurify` (high) through `monaco-editor`. The only offered fix is a major downgrade. The app never passes untrusted HTML to Monaco. The Live Ledger relaxes PostgreSQL TLS verification (`rejectUnauthorized: false`, `server/dbExecutor.ts`) so the Supabase Session Pooler works without a custom CA. The server warns at startup. Strict TLS (`sslmode=verify-full` with `NODE_EXTRA_CA_CERTS`) is documented for untrusted networks. Dev-only `cross-spawn` and `minimatch` advisories were fixed with `npm audit fix`.
 - Consequences and dependencies. Re-check `npm audit` before each release. Upgrade `monaco-editor` when a release ships a patched `dompurify`.
 - Recommendation. Accept both risks for the classroom release.
-- Status. PENDING (not approved by the user team).
-- Approval reference. None yet.
+- Status. APPROVED (8 December 2026).
+- Approval reference. On 8 December 2026, the user explicitly approved `D15` in the request "approve D15, post a PR then u audit and merge it".
