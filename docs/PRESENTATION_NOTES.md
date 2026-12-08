@@ -1,6 +1,6 @@
 # TxGuard Studio presentation notes
 
-Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D14, origin/dev ce09ecd, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
+Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D14, origin/dev aeb8369, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
 
 Use this script to deliver the five-part classroom demonstration for **COSC 302 — Automata and Language Theory** (PUP Manila, A.Y. 2026–2027). All terms match [GLOSSARY.md](GLOSSARY.md). All formal rules and fixtures match [TxGuard_Studio_Source_of_Truth_Audited.md](../TxGuard_Studio_Source_of_Truth_Audited.md) (§§3–4, §10.2, §15) and [DECISIONS.md](DECISIONS.md). See [the project file guide](README.md) for the full documentation set.
 

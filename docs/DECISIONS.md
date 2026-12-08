@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 25 November 2026 (balanced revision). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D13` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
+Updated on 8 December 2026 (`D14` merged, `D15` proposed). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D14` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
 
 ## D01 - Application architecture
 
@@ -136,9 +136,19 @@ Updated on 25 November 2026 (balanced revision). APPROVED means the user explici
 ## D14 - Optional Supabase PostgreSQL live transaction guard demo
 
 - Question. How should TxGuard Studio demonstrate real-world PostgreSQL transaction guarding on Supabase without breaking the `v1.0.1` offline static release or formal engine purity?
-- Options. Modify the core `v1.0.1` workspace to depend on Supabase directly, or build an opt-in Node `22` (`node:http` + `pg`) pre-execution transaction guard and Live Ledger panel on a separate `feature/supabase-demo` branch gated by `VITE_ENABLE_LIVE_LEDGER=true`.
+- Options. Modify the core `v1.0.1` workspace to depend on Supabase directly, or build an opt-in Node `22` (`node:http` + `pg`) pre-execution transaction guard and Live Ledger panel (built on `feature/supabase-demo`, now merged) gated by `VITE_ENABLE_LIVE_LEDGER=true`.
 - Advantages and disadvantages. Keeping the live database demo opt-in on `feature/supabase-demo` preserves the `v1.0.1` offline zero-network release on `dev` and `main`, keeps `src/engine/` 100% pure TypeScript shared by client and server, prevents SQL injection via allowlisted parameterized `TRANSFER(from, to, amount)` actions, and avoids Express/Fastify framework bloat under Ponytail Ultra. It requires a server-side `.env` with a Supabase Session Pooler URI (port `5432`) and synthetic PostgreSQL savepoints for nested `BEGIN`/`COMMIT`.
 - Consequences and dependencies. Adds `.env.example`, `docs/SUPABASE_PLAN.md`, `docs/SUPABASE_GUIDE.md`, `supabase/schema.sql`, `server/*`, opt-in frontend ledger modules (`src/data/ledgerExamples.ts`, `src/services/ledgerApi.ts`, `src/stores/ledgerStore.ts`, `src/components/ledger/LiveLedgerPanel.tsx`), and mocked E2E coverage (`e2e/live-ledger.spec.ts`) across six gated phases (`S01`–`S06`). Default builds with `VITE_ENABLE_LIVE_LEDGER` unset continue to make `0` external network requests.
 - Recommendation. Build the opt-in Node `22` `node:http` + `pg` live transaction guard on `feature/supabase-demo` gated by `VITE_ENABLE_LIVE_LEDGER=true`.
 - Status. APPROVED and MERGED into `dev` (7 December 2026, PR #19 — opt-in via `VITE_ENABLE_LIVE_LEDGER=true`).
 - Approval reference. On 7 December 2026, the user explicitly approved all four `D14` choices: separate branch `feature/supabase-demo` from `origin/dev`, opt-in `VITE_ENABLE_LIVE_LEDGER=true` panel, Node `22` built-in `node:http` + `pg` backend, and dedicated plan/guide documentation (`docs/SUPABASE_PLAN.md` and `docs/SUPABASE_GUIDE.md`).
+
+## D15 - Accepted residual security risks for the classroom release
+
+- Question. Which known dependency and TLS risks does the team accept for the offline classroom release?
+- Options. Accept both risks and document them, or downgrade `monaco-editor` to `0.53.0` (major version change) and require strict TLS CA setup for every demo.
+- Advantages and disadvantages. `npm audit` reports `dompurify` (high) through `monaco-editor`. The only offered fix is a major downgrade. The app never passes untrusted HTML to Monaco. The Live Ledger relaxes PostgreSQL TLS verification (`rejectUnauthorized: false`, `server/dbExecutor.ts`) so the Supabase Session Pooler works without a custom CA. The server warns at startup. Strict TLS (`sslmode=verify-full` with `NODE_EXTRA_CA_CERTS`) is documented for untrusted networks. Dev-only `cross-spawn` and `minimatch` advisories were fixed with `npm audit fix`.
+- Consequences and dependencies. Re-check `npm audit` before each release. Upgrade `monaco-editor` when a release ships a patched `dompurify`.
+- Recommendation. Accept both risks for the classroom release.
+- Status. PENDING (not approved by the user team).
+- Approval reference. None yet.

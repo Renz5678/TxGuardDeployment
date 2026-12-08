@@ -43,6 +43,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Check offline dist has no Live Ledger or CDN leaks
+        run: npm run check:dist
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 

@@ -1,6 +1,6 @@
 # Verification and audit plan
 
-Status is READY FOR RELEASE REVIEW: `T01`–`T11b` and PRs #19–#25 are merged on `origin/dev` (`ce09ecd`), `M1` engine audit and `M2` **Neon** technical audit passed, and final release awaits teammate dry-run, `dev` -> `main` teammate PR approval, and `D09` instructor confirmation. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
+Status is READY FOR RELEASE REVIEW: `T01`–`T11b` and PRs #19–#26 are merged on `origin/dev` (`aeb8369`), `M1` engine audit and `M2` **Neon** technical audit passed, and final release awaits teammate dry-run, `dev` -> `main` teammate PR approval, and `D09` instructor confirmation. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
 
 ## Primary test boundaries
 
@@ -69,14 +69,14 @@ Add parser checks for LF/CRLF, EOF without trailing newline, blank lines, surrou
 | Types and lint | Strict TypeScript, ESLint, and Prettier checks pass. |
 | Build | Fresh container install (`docker compose build`) and host `npm ci && npm run build` (`Node >= 22`) pass. |
 | Collaboration | Teammate PR approvals (checking `R1`–`R14` for engine PRs) recorded in GitHub PR history on `dev` before `main` PR. |
-| Coverage | `100%` formal rule coverage and `>= 95%` engine branch coverage. |
+| Coverage | `100%` formal rule coverage and `>= 99%` engine branch coverage (enforced by `vite.config.ts` thresholds). |
 | Accessibility | Keyboard-only primary actions, visible focus, screen-reader summaries outside Monaco, contrast, and `prefers-reduced-motion` pass automated and manual checks. |
 | Offline | Serve `dist/` locally with external requests blocked; verify local Monaco workers, SVG diagram, rules, styles, and playback. |
 | Limits | `999`, `1,000`, and `1,001` operation inputs verified (`APPLICATION LIMIT` distinct from `REJECTED`). |
 | Documentation | Teammate verifies `README.md`, `USER_GUIDE.md`, and `PRESENTATION_NOTES.md` and explains `G08`, `G06`, `G12`, `G15`. |
 | Delegation docs | `FOR-DEVS.md` matches `docs/PLAN.md` balanced ownership (`Dev A`–`Dev D`), per-task gates, run-once `.txguard-setup-done` workflow, and zero broken Markdown links. |
 
-Planned npm scripts follow source §8.4: `dev`, `build`, `preview`, `lint`, `format:check`, `test`, `test:coverage`, and `test:e2e`. Record container and host command results with exact revision hashes.
+npm scripts follow source §8.4 plus later additions: `dev`, `build`, `preview`, `typecheck`, `lint`, `format:check`, `test`, `test:coverage`, `test:e2e`, `test:e2e:ledger`, `check:dist` (fails on Live Ledger code or CDN URLs in `dist/`), and `server`. Record container and host command results with exact revision hashes.
 
 ## Milestone audits (Neon + teammate review)
 
@@ -94,7 +94,7 @@ Planned npm scripts follow source §8.4: `dev`, `build`, `preview`, `lint`, `for
 | Folder scaffold (`D12`) | 21 uppercase guides created 23 November 2026; retired and deleted 25 November 2026 per `Q5` | Retired. Single documentation set active. |
 | Delegation & setup (`D13`) | Balanced 4-dev split (`Bea` on Hydrogen-only `T02`, `T08`, `T09`), per-task gates, and run-once Docker setup on 25 November 2026 | Passed. Ready for `T01` on task branch. |
 | M1 engine | `origin/dev` `d2562a1`, 100% formal rules (`R1`–`R14` across 1,512 combinations), 99.13% engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero UI/DOM/timer imports verified by **Neon** | Passed. `T01`–`T05` merged to `dev`. |
-| M2 release | `origin/dev` `ce09ecd` (8 December 2026): `26/26` Vitest (`228/228` tests, `99.13%` engine branch coverage, `100%` `R1`–`R14`), `15/15` offline Playwright E2E against `dist/`, `2/2` Live Ledger Playwright E2E, `0` Live Ledger chunks or CDN URLs in `dist/`, offline Monaco worker RPC, strict TypeScript/ESLint/Prettier CI (`47994350782`), and `81/81` valid Markdown links | Technical audit passed (**Neon**). Pending `renz-v2-M2` docs PR, teammate dry-run, `D09` check, and teammate GitHub approval on `dev` -> `main` PR. |
+| M2 release | `origin/dev` `aeb8369` (8 December 2026): `26/26` Vitest (`228/228` tests, `99.13%` engine branch coverage, `100%` `R1`–`R14`), `15/15` offline Playwright E2E against `dist/`, `2/2` Live Ledger Playwright E2E, `0` Live Ledger chunks or CDN URLs in `dist/`, offline Monaco worker RPC, strict TypeScript/ESLint/Prettier CI (`47996314774`), and valid Markdown links | Technical audit passed (**Neon**). Audit fixes are on `renz-v3-M2`. Pending teammate dry-run, `D09` check, `D15` approval, and teammate GitHub approval on `dev` -> `main` PR. |
 
 ## P0 exit and balanced decision revision record - 25 November 2026
 
