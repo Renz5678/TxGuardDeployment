@@ -218,17 +218,25 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
               healthMessage: 'Balances from Supabase.',
             });
             return;
-          case 'DB_RUNTIME_ERROR':
-            if (result.accounts.length > 0) {
+          case 'DB_RUNTIME_ERROR': {
+            const hasBalances = result.accounts.length > 0;
+            if (hasBalances) {
+              // The new balances replace the pending refresh result.
               statusVersion += 1;
             }
             set({
               isBusy: false,
               lastOutcome: isCurrent ? result : get().lastOutcome,
-              accounts:
-                result.accounts.length > 0 ? result.accounts : get().accounts,
+              ...(hasBalances
+                ? {
+                    accounts: result.accounts,
+                    healthStatus: 'CONNECTED',
+                    healthMessage: 'Balances from Supabase.',
+                  }
+                : {}),
             });
             return;
+          }
           case 'BLOCKED':
           case 'ERROR':
             set({
