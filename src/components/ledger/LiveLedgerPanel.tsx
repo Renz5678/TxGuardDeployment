@@ -25,17 +25,17 @@ export type LiveLedgerPanelProps = {
   readonly onSyncToStudio: (controlSource: string) => void;
 };
 
-function healthDotStyle(status: LedgerHealthStatus): string {
+function healthPillStyle(status: LedgerHealthStatus): string {
   switch (status) {
     case 'CONNECTED':
-      return 'bg-emerald-500';
+      return 'bg-[#daed6d]/40 text-[#101010]';
     case 'UNCONFIGURED':
-      return 'bg-amber-500';
+      return 'bg-amber-100 text-amber-950';
     case 'ERROR':
-      return 'bg-rose-500';
+      return 'bg-rose-100 text-rose-950';
     case 'IDLE':
     case 'CHECKING':
-      return 'bg-slate-400';
+      return 'bg-[#f4f4f2] text-[#5c5b59]';
     default: {
       const unreachable: never = status;
       return unreachable;
@@ -293,14 +293,14 @@ export function LiveLedgerPanel({
             backgroundColor: isIncrease ? '#ecfdf5' : '#fffbeb',
           },
           {
-            backgroundColor: 'transparent',
+            backgroundColor: '#ffffff',
             duration: 0.26,
             ease: 'power2.out',
             clearProps: 'backgroundColor',
           },
         );
       }
-    }, containerRef);
+    }, root);
 
     return () => {
       ctx.revert();
@@ -349,19 +349,15 @@ export function LiveLedgerPanel({
         <div className="flex items-center gap-2">
           <span
             data-testid="ledger-health-badge"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#5c5b59]"
+            className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${healthPillStyle(healthStatus)}`}
           >
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full ${healthDotStyle(healthStatus)}`}
-            />
             {healthBadgeLabel(healthStatus)}
           </span>
           <button
             type="button"
             disabled={isBusy || healthStatus === 'CHECKING'}
             onClick={() => void refreshStatus()}
-            className="min-h-11 rounded-md px-2 text-[13px] font-semibold text-[#101010] underline decoration-black/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+            className="tx-btn rounded-full border border-black/[0.08] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#101010] hover:bg-[#f4f4f2] disabled:opacity-40"
           >
             Refresh
           </button>
@@ -381,7 +377,7 @@ export function LiveLedgerPanel({
               id="ledger-preset-select"
               value={pickedPreset.id}
               onChange={(event) => setPickedPresetId(event.target.value)}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-black/[0.12] bg-white px-3 text-[13px] font-medium text-[#101010] focus:border-[#101010]"
+              className="tx-select min-h-10 w-full min-w-0 rounded-full border border-black/[0.08] bg-white px-3.5 text-[13px] font-medium text-[#101010] focus:border-[#101010]"
             >
               {LEDGER_EXAMPLES.map((preset) => (
                 <option key={preset.id} value={preset.id}>
@@ -393,7 +389,7 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={() => loadPreset(pickedPreset)}
-              className="tx-btn min-h-11 rounded-lg border border-black/[0.12] bg-white px-3 text-[13px] font-semibold text-[#101010] hover:bg-[#f4f4f2] disabled:opacity-40"
+              className="tx-btn min-h-10 rounded-full border border-black/[0.08] bg-white px-3.5 text-[13px] font-semibold text-[#101010] hover:bg-[#f4f4f2] disabled:opacity-40"
             >
               Load preset
             </button>
@@ -413,10 +409,10 @@ export function LiveLedgerPanel({
               </label>
               <span
                 data-testid="ledger-client-preview"
-                className={`text-xs font-medium ${
+                className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
                   clientPreview.kind === 'CLOSED'
-                    ? 'text-emerald-800'
-                    : 'text-amber-900'
+                    ? 'bg-[#daed6d]/40 text-[#101010]'
+                    : 'bg-amber-100 text-amber-950'
                 }`}
               >
                 Local check · {clientPreview.label}
@@ -428,16 +424,16 @@ export function LiveLedgerPanel({
               value={source}
               onChange={(event) => setSource(event.target.value)}
               spellCheck={false}
-              className="min-h-44 w-full resize-y rounded-lg border border-black/[0.12] bg-[#f4f4f2] p-3 font-mono text-[13px] leading-relaxed text-[#101010] caret-[#101010] selection:bg-[#daed6d] focus:border-[#101010] focus:bg-white sm:p-4"
+              className="min-h-44 w-full resize-y rounded-[14px] border border-black/[0.08] bg-[#f4f4f2] p-3 font-mono text-[13px] leading-relaxed text-[#101010] caret-[#101010] selection:bg-[#daed6d] focus:border-[#101010] focus:bg-white sm:p-4"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isBusy}
               onClick={() => void execute()}
-              className="tx-btn min-h-11 rounded-lg bg-[#101010] px-4 text-[13px] font-semibold text-white hover:bg-[#292929] disabled:opacity-40"
+              className="tx-btn min-h-10 rounded-full bg-[#101010] px-4 text-[13px] font-semibold text-white hover:bg-[#292929] disabled:opacity-40"
             >
               Run transaction
             </button>
@@ -445,16 +441,16 @@ export function LiveLedgerPanel({
               type="button"
               disabled={isBusy}
               onClick={handleSync}
-              className="min-h-11 rounded-md px-2 text-[13px] font-semibold text-[#101010] underline decoration-black/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+              className="tx-btn min-h-10 rounded-full border border-black/[0.08] bg-white px-3.5 text-[13px] font-semibold text-[#101010] hover:bg-[#f4f4f2] disabled:opacity-40"
             >
               Send control lines to Studio
             </button>
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 border-t border-black/[0.12] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <div className="flex min-w-0 flex-col gap-4 border-t border-black/[0.08] pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[#101010]">
                 Demo balances
               </h3>
@@ -462,7 +458,7 @@ export function LiveLedgerPanel({
                 type="button"
                 disabled={isBusy}
                 onClick={() => void resetAccounts()}
-                className="min-h-11 rounded-md px-2 text-[13px] font-semibold text-[#101010] underline decoration-black/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+                className="tx-btn rounded-full border border-black/[0.08] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#101010] hover:bg-[#f4f4f2] disabled:opacity-40"
               >
                 Reset demo accounts
               </button>
@@ -470,20 +466,20 @@ export function LiveLedgerPanel({
             {accounts.length > 0 ? (
               <dl
                 data-testid="ledger-accounts-list"
-                className="divide-y divide-black/[0.12]"
+                className="tx-well grid grid-cols-3 gap-2 p-2"
               >
                 {accounts.map((account) => (
                   <div
                     key={account.name}
                     data-account-row={account.name}
-                    className="flex items-baseline justify-between gap-4 py-2.5"
+                    className="min-w-0 rounded-[10px] bg-white px-3 py-2.5 ring-1 ring-black/[0.05]"
                   >
-                    <dt className="text-[13px] text-[#5c5b59]">
+                    <dt className="text-[12px] font-medium text-[#5c5b59]">
                       {account.name}
                     </dt>
                     <dd
                       data-testid={`account-balance-${account.name}`}
-                      className="font-mono text-sm font-semibold tabular-nums text-[#101010]"
+                      className="mt-0.5 font-mono text-[17px] font-semibold tabular-nums text-[#101010]"
                     >
                       {account.balance}
                     </dd>
@@ -491,7 +487,7 @@ export function LiveLedgerPanel({
                 ))}
               </dl>
             ) : (
-              <p className="text-[13px] leading-relaxed text-[#5c5b59]">
+              <p className="tx-well p-3 text-[13px] text-[#5c5b59]">
                 {healthStatus === 'CHECKING'
                   ? 'Loading balances…'
                   : 'No balances available.'}
@@ -499,14 +495,16 @@ export function LiveLedgerPanel({
             )}
           </div>
 
-          <div className="space-y-2 border-t border-black/[0.12] pt-4 text-[13px]">
+          <div className="flex flex-1 flex-col gap-2 text-[13px]">
             <h3 className="text-sm font-semibold text-[#101010]">Run result</h3>
-            <p role="status" className="empty:hidden text-[#5c5b59]">
-              {isBusy ? 'Waiting for the ledger API…' : ''}
-            </p>
-            {(!isBusy || lastOutcome.status !== 'IDLE') && (
-              <OutcomeBanner outcome={lastOutcome} />
-            )}
+            <div className="tx-well flex-1 p-3.5">
+              <p role="status" className="empty:hidden text-[#5c5b59]">
+                {isBusy ? 'Waiting for the ledger API…' : ''}
+              </p>
+              {(!isBusy || lastOutcome.status !== 'IDLE') && (
+                <OutcomeBanner outcome={lastOutcome} />
+              )}
+            </div>
           </div>
         </div>
       </div>

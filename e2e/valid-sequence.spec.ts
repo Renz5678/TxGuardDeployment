@@ -17,6 +17,7 @@ import {
   getStackSection,
   getTraceSection,
   loadExample,
+  openInspectors,
   openStudio,
   validateSequence,
   type ExpectedSynchronizedStep,
@@ -124,8 +125,11 @@ test.describe('Valid transaction sequences (T11a)', () => {
   }) => {
     const audit = await attachOfflineNetworkGuard(page);
     await openStudio(page);
+    await expect(getDiagramSection(page)).toHaveCount(0);
+    await expect(getTraceSection(page)).toHaveCount(0);
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const frameRegion = getSelectedFrameRegion(page);
@@ -168,6 +172,7 @@ test.describe('Valid transaction sequences (T11a)', () => {
     await openStudio(page);
     await loadExample(page, 'G15');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const frameRegion = getSelectedFrameRegion(page);
@@ -230,6 +235,7 @@ test.describe('Valid transaction sequences (T11a)', () => {
     await openStudio(page);
     await loadExample(page, 'G01');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const frameRegion = getSelectedFrameRegion(page);

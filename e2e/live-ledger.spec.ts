@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   getMonacoTextbox,
   getResultStatus,
+  openDpdaPanel,
   openStudio,
   setEditorSource,
 } from './helpers.ts';
@@ -191,10 +192,11 @@ test.describe('Opt-in Live Ledger panel (S06)', () => {
       '500',
     );
 
-    // 4. The import opens Studio and keeps its previous draft recoverable.
+    // 4. The import restores Studio from expanded DPDA view and keeps its previous draft recoverable.
     const draft = 'BEGIN\nSAVE(c)';
     await setEditorSource(page, draft);
-    await page.getByRole('button', { name: 'Collapse Sequence panel' }).click();
+    await openDpdaPanel(page);
+    await page.getByRole('button', { name: 'Expand diagram' }).click();
     const send = ledgerSection.getByRole('button', {
       name: 'Send control lines to Studio',
     });

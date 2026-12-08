@@ -12,6 +12,7 @@ import {
   getStackSection,
   getTraceSection,
   loadExample,
+  openInspectors,
   openStudio,
   setEditorSource,
   validateSequence,
@@ -25,6 +26,7 @@ test.describe('Playback, trace navigation, and boundary cap (T11b)', () => {
     await openStudio(page);
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     await expect(status).toContainText('ACCEPTED · CLOSED');
@@ -175,6 +177,7 @@ test.describe('Playback, trace navigation, and boundary cap (T11b)', () => {
     await openStudio(page);
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openInspectors(page);
 
     const playback = getPlaybackControls(page);
     const status = getResultStatus(page);
@@ -220,6 +223,7 @@ test.describe('Playback, trace navigation, and boundary cap (T11b)', () => {
     await openStudio(page);
     await loadExample(page, 'G12');
     await validateSequence(page);
+    await openInspectors(page);
 
     const resultSection = getResultSection(page);
     const status = getResultStatus(page);
@@ -267,6 +271,7 @@ test.describe('Playback, trace navigation, and boundary cap (T11b)', () => {
   }) => {
     const audit = await attachOfflineNetworkGuard(page);
     await openStudio(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const playback = getPlaybackControls(page);

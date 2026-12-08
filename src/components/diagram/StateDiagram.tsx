@@ -199,6 +199,20 @@ function formatCurvePath(geometry: CurveEdgeGeometry): string {
   }
 }
 
+function formatEdgePath(geometry: EdgeGeometry): string {
+  switch (geometry.kind) {
+    case 'LINE':
+      return `M ${geometry.x0} ${geometry.y0} L ${geometry.x1} ${geometry.y1}`;
+    case 'QUADRATIC':
+    case 'CUBIC':
+      return formatCurvePath(geometry);
+    default: {
+      const exhaustive: never = geometry;
+      return exhaustive;
+    }
+  }
+}
+
 function evaluateEdgePoint(
   geometry: EdgeGeometry,
   rawT: number,
@@ -465,8 +479,10 @@ export function StateDiagram({
   const viewportRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const haloRef = useRef<SVGCircleElement | null>(null);
+  const tokenGroupRef = useRef<SVGGElement | null>(null);
   const tokenRef = useRef<SVGCircleElement | null>(null);
   const tokenGlowRef = useRef<SVGCircleElement | null>(null);
+  const edgeSweepRef = useRef<SVGPathElement | null>(null);
   const titleId = `${baseId}-diagram-title`;
   const descId = `${baseId}-diagram-desc`;
   const headingId = `${baseId}-diagram-heading`;
@@ -531,9 +547,13 @@ export function StateDiagram({
     activeState !== null && 'id' in activeState ? activeState.id : null;
   const haloSpec =
     activeStateKind !== null ? STATE_NODE_GEOMETRY[activeStateKind] : null;
+  const activeEdgeGeometry =
+    activeRule !== null ? RULE_EDGE_GEOMETRY[activeRule] : null;
+  const activeEdgePath =
+    activeEdgeGeometry !== null ? formatEdgePath(activeEdgeGeometry) : null;
   const tokenStart =
-    activeRule !== null
-      ? evaluateEdgePoint(RULE_EDGE_GEOMETRY[activeRule], 0)
+    activeEdgeGeometry !== null
+      ? evaluateEdgePoint(activeEdgeGeometry, 0)
       : null;
   const tokenColor = activeRuleIsRejection ? '#be123c' : '#101010';
   const tokenGlowColor = activeRuleIsRejection ? '#fda4af' : '#daed6d';
@@ -551,71 +571,103 @@ export function StateDiagram({
     }
 
     const haloEl = haloRef.current;
+    const tokenGroupEl = tokenGroupRef.current;
     const tokenEl = tokenRef.current;
     const glowEl = tokenGlowRef.current;
+    const sweepEl = edgeSweepRef.current;
 
-    // Scope GSAP tweens to the diagram SVG so rapid seeks and unmount revert cleanly.
+    // Scope GSAP timeline to the diagram SVG so rapid seeks and unmount revert cleanly.
     const ctx = gsap.context(() => {
+      const tl = gsap.timeline();
+      const hasEdgeTransition =
+        tokenGroupEl !== null &&
+        tokenEl !== null &&
+        glowEl !== null &&
+        activeRule !== null;
+
+      if (hasEdgeTransition) {
+        const edgeGeom = RULE_EDGE_GEOMETRY[activeRule];
+        const progress = { t: 0 };
+
+        const applyTokenPosition = (rawT: number) => {
+          const point = evaluateEdgePoint(edgeGeom, rawT);
+          const alpha = computeTokenOpacity(rawT);
+          gsap.set(tokenGroupEl, { x: point.x, y: point.y });
+          tokenGroupEl.setAttribute('data-x', point.x.toFixed(2));
+          tokenGroupEl.setAttribute('data-y', point.y.toFixed(2));
+          tokenEl.setAttribute('opacity', alpha.toFixed(3));
+          glowEl.setAttribute('opacity', (alpha * 0.34).toFixed(3));
+        };
+
+        applyTokenPosition(0);
+
+        tl.to(
+          progress,
+          {
+            t: 1,
+            duration: 0.28,
+            ease: 'power2.inOut',
+            onUpdate: () => applyTokenPosition(progress.t),
+            onComplete: () => {
+              tokenEl.setAttribute('opacity', '0');
+              glowEl.setAttribute('opacity', '0');
+            },
+          },
+          0,
+        );
+
+        if (sweepEl !== null) {
+          tl.fromTo(
+            sweepEl,
+            { strokeDashoffset: 1, opacity: 0.85 },
+            {
+              strokeDashoffset: 0,
+              opacity: 0,
+              duration: 0.32,
+              ease: 'power2.out',
+            },
+            0,
+          );
+        }
+      }
+
       if (haloEl && activeStateKind !== null) {
         const spec = STATE_NODE_GEOMETRY[activeStateKind];
-        gsap.fromTo(
+        const haloDelay = hasEdgeTransition ? 0.19 : 0;
+        tl.fromTo(
           haloEl,
           {
-            scale: 0.92,
+            scale: 0.88,
             opacity: 0,
             svgOrigin: `${spec.cx} ${spec.cy}`,
           },
           {
             keyframes: [
               {
-                scale: 1.03,
-                opacity: 0.55,
-                duration: 0.14,
-                ease: 'power2.out',
+                scale: 1.06,
+                opacity: 0.52,
+                duration: 0.13,
+                ease: 'power3.out',
               },
               {
                 scale: 1,
-                opacity: 0.24,
+                opacity: 0.22,
                 duration: 0.1,
                 ease: 'power2.out',
               },
             ],
             svgOrigin: `${spec.cx} ${spec.cy}`,
           },
+          haloDelay,
         );
       }
-
-      if (tokenEl && glowEl && activeRule !== null) {
-        const edgeGeom = RULE_EDGE_GEOMETRY[activeRule];
-        const progress = { t: 0 };
-        gsap.to(progress, {
-          t: 1,
-          duration: 0.26,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            const point = evaluateEdgePoint(edgeGeom, progress.t);
-            const alpha = computeTokenOpacity(progress.t);
-            const cx = point.x.toFixed(2);
-            const cy = point.y.toFixed(2);
-            tokenEl.setAttribute('cx', cx);
-            tokenEl.setAttribute('cy', cy);
-            tokenEl.setAttribute('opacity', alpha.toFixed(3));
-            glowEl.setAttribute('cx', cx);
-            glowEl.setAttribute('cy', cy);
-            glowEl.setAttribute('opacity', (alpha * 0.28).toFixed(3));
-          },
-          onComplete: () => {
-            tokenEl.setAttribute('opacity', '0');
-            glowEl.setAttribute('opacity', '0');
-          },
-        });
-      }
-    }, svgRef);
+    }, svgEl);
 
     return () => {
       ctx.revert();
       tokenEl?.setAttribute('opacity', '0');
       glowEl?.setAttribute('opacity', '0');
+      sweepEl?.setAttribute('opacity', '0');
     };
   }, [activeStateKind, activeStateId, activeRule, frameIndex]);
 
@@ -1329,28 +1381,51 @@ export function StateDiagram({
             </text>
           </g>
 
-          {/* Decorative traveling edge token in front of state nodes */}
+          {/* Decorative traveling edge sweep and token in front of state nodes */}
           <g data-diagram-motion-front="true" aria-hidden="true">
-            {activeRule !== null && tokenStart !== null ? (
+            {activeRule !== null &&
+            tokenStart !== null &&
+            activeEdgePath !== null ? (
               <>
-                <circle
-                  ref={tokenGlowRef}
-                  data-motion-token-glow="true"
-                  cx={tokenStart.x}
-                  cy={tokenStart.y}
-                  r={11}
-                  fill={tokenGlowColor}
+                <path
+                  ref={edgeSweepRef}
+                  data-motion-edge-sweep="true"
+                  d={activeEdgePath}
+                  pathLength={1}
+                  fill="none"
+                  stroke={tokenGlowColor}
+                  strokeWidth={5.5}
+                  strokeLinecap="round"
+                  strokeDasharray="1"
+                  strokeDashoffset={1}
                   opacity={0}
                 />
-                <circle
-                  ref={tokenRef}
-                  data-motion-token="true"
-                  cx={tokenStart.x}
-                  cy={tokenStart.y}
-                  r={6}
-                  fill={tokenColor}
-                  opacity={0}
-                />
+                <g
+                  ref={tokenGroupRef}
+                  data-motion-token-group="true"
+                  data-x={tokenStart.x.toFixed(2)}
+                  data-y={tokenStart.y.toFixed(2)}
+                  style={{ willChange: 'transform, opacity' }}
+                >
+                  <circle
+                    ref={tokenGlowRef}
+                    data-motion-token-glow="true"
+                    cx={0}
+                    cy={0}
+                    r={12}
+                    fill={tokenGlowColor}
+                    opacity={0}
+                  />
+                  <circle
+                    ref={tokenRef}
+                    data-motion-token="true"
+                    cx={0}
+                    cy={0}
+                    r={6}
+                    fill={tokenColor}
+                    opacity={0}
+                  />
+                </g>
               </>
             ) : null}
           </g>

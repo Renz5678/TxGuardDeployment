@@ -1,11 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import gsap from 'gsap';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -80,23 +73,15 @@ describe('App workspace integration (T10)', () => {
     expect(status).not.toHaveTextContent(/ACCEPTED/i);
     expect(status).not.toHaveTextContent(/REJECTED/i);
 
-    const playbackGroup = screen.getByRole('group', {
-      name: /Playback controls/i,
-    });
-    expect(playbackGroup).toHaveTextContent(/No active run/i);
-
-    expect(screen.getByTestId('active-state-summary')).toHaveTextContent(
-      /State:\s*Idle/i,
-    );
-    expect(screen.getByTestId('active-rule-summary')).toHaveTextContent(
-      /Rule:\s*None/i,
-    );
-
-    const stackSection = getSectionByHeading(/Frame stack/i);
-    expect(stackSection).toHaveTextContent('Bottom → Top: [Z₀]');
-
-    const traceSection = getSectionByHeading(/Transition trace/i);
-    expect(traceSection).toHaveTextContent(/No transition events recorded/i);
+    const studioGrid = screen.getByTestId('studio-grid');
+    expect(studioGrid).toHaveAttribute('data-show-dpda', 'false');
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'false');
+    expect(
+      screen.queryByRole('heading', { name: /DPDA State Diagram/i }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('heading', { name: /Transition trace/i }),
+    ).toBeNull();
 
     const rulesTable = within(
       getSectionByHeading(/Formal Transition Rules/i),
@@ -116,6 +101,9 @@ describe('App workspace integration (T10)', () => {
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(/ACCEPTED · CLOSED/i);
     expect(status).toHaveTextContent(/6 operations · 9 transitions/i);
+
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
+    await user.click(screen.getByRole('button', { name: /Open Trace/i }));
 
     const framePanel = screen.getByRole('region', {
       name: /Selected playback frame/i,
@@ -203,6 +191,8 @@ describe('App workspace integration (T10)', () => {
     await user.selectOptions(screen.getByLabelText(/Example sequence/i), 'G12');
     await user.click(screen.getByRole('button', { name: /Load example/i }));
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
+    await user.click(screen.getByRole('button', { name: /Open Trace/i }));
 
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(/REJECTED/i);
@@ -261,6 +251,8 @@ describe('App workspace integration (T10)', () => {
     render(<App store={store} />);
 
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
+    await user.click(screen.getByRole('button', { name: /Open Trace/i }));
 
     expect(screen.getByRole('status')).toHaveTextContent(/ACCEPTED · CLOSED/i);
     expect(
@@ -300,6 +292,7 @@ describe('App workspace integration (T10)', () => {
     expect(status).not.toHaveTextContent(/REJECTED/i);
     expect(document.querySelectorAll('script')).toHaveLength(scriptCountBefore);
 
+    await user.click(screen.getByRole('button', { name: /^Trace/i }));
     expect(getSectionByHeading(/Transition trace/i)).toHaveTextContent(
       /No transition events recorded/i,
     );
@@ -422,6 +415,8 @@ describe('App workspace integration (T10)', () => {
     fireEvent.change(selector, { target: { value: 'G08' } });
     fireEvent.click(loadButton);
     fireEvent.click(validateButton);
+    fireEvent.click(screen.getByRole('button', { name: /^DPDA$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Trace/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Play$/i }));
 
     act(() => {
@@ -575,6 +570,8 @@ describe('App workspace integration (T10)', () => {
 
     const startMs = performance.now();
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
+    await user.click(screen.getByRole('button', { name: /Open Trace/i }));
 
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(/ACCEPTED · CLOSED/i);
@@ -634,6 +631,7 @@ describe('App workspace integration (T10)', () => {
     await user.selectOptions(screen.getByLabelText(/Example sequence/i), 'G08');
     await user.click(screen.getByRole('button', { name: /Load example/i }));
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
 
     const playbackFrameLive = within(
       screen.getByRole('group', { name: /Playback controls/i }),
@@ -678,6 +676,8 @@ describe('App workspace integration (T10)', () => {
       'ROLLBACK(a)',
     );
     await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /Inspect in DPDA/i }));
+    await user.click(screen.getByRole('button', { name: /Open Trace/i }));
 
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent(/REJECTED/i);
@@ -700,93 +700,80 @@ describe('App workspace integration (T10)', () => {
     expect(traceSection).not.toHaveTextContent(/prior pops remain removed/i);
   });
 
-  it('collapses and expands left and right sidebars and toggles DPDA-only focus mode', async () => {
+  it('toggles optional DPDA and Trace panels and expands/restores the diagram cleanly', async () => {
     const user = userEvent.setup();
     const store = createSimulationStore();
     render(<App store={store} />);
 
     const studioGrid = screen.getByTestId('studio-grid');
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'false');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
+    const dpdaToggle = screen.getByRole('button', { name: /^DPDA$/i });
+    const traceToggle = screen.getByRole('button', { name: /^Trace/i });
+
+    expect(studioGrid).toHaveAttribute('data-show-dpda', 'false');
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'false');
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
+    expect(dpdaToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
     expect(
-      screen.queryByRole('button', { name: 'Expand Sequence panel' }),
+      screen.queryByRole('heading', { name: /DPDA State Diagram/i }),
     ).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Expand Trace panel' }),
+      screen.queryByRole('heading', { name: /Transition trace/i }),
     ).toBeNull();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
-    );
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Expand Sequence panel' }),
-      ).toHaveFocus(),
-    );
+    await user.click(dpdaToggle);
+    expect(studioGrid).toHaveAttribute('data-show-dpda', 'true');
+    expect(dpdaToggle).toHaveAttribute('aria-pressed', 'true');
     expect(
-      screen.queryByRole('button', { name: 'Collapse Sequence panel' }),
-    ).toBeNull();
+      screen.getByRole('heading', { name: /DPDA State Diagram/i }),
+    ).toBeInTheDocument();
+
+    await user.click(traceToggle);
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'true');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('heading', { name: /Transition trace/i }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'true');
+    expect(
+      screen.queryByRole('heading', { name: /Transition trace/i }),
+    ).toBeNull();
+
     await user.click(screen.getByRole('button', { name: 'Restore diagram' }));
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
-
-    await user.click(
-      screen.getByRole('button', { name: 'Collapse Trace panel' }),
-    );
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'true');
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Expand Trace panel' }),
-      ).toHaveFocus(),
-    );
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
     expect(
-      screen.queryByRole('button', { name: 'Collapse Trace panel' }),
+      screen.getByRole('heading', { name: /Transition trace/i }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide Trace panel' }));
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'false');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
+
+    // Opening Trace from expanded DPDA exits expanded mode so Trace renders visibly.
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'true');
+    await user.click(traceToggle);
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'true');
+    expect(
+      screen.getByRole('heading', { name: /Transition trace/i }),
+    ).toBeInTheDocument();
+
+    // Hiding DPDA during active playback stops the playback timer immediately.
+    await user.selectOptions(screen.getByLabelText(/Example sequence/i), 'G08');
+    await user.click(screen.getByRole('button', { name: /Load example/i }));
+    await user.click(screen.getByRole('button', { name: /^Validate$/i }));
+    await user.click(screen.getByRole('button', { name: /^Play$/i }));
+    expect(store.getState().isPlaying).toBe(true);
+
+    await user.click(dpdaToggle);
+    expect(studioGrid).toHaveAttribute('data-show-dpda', 'false');
+    expect(store.getState().isPlaying).toBe(false);
+    expect(
+      screen.queryByRole('heading', { name: /DPDA State Diagram/i }),
     ).toBeNull();
-
-    const dpdaOnlyButton = screen.getByRole('button', { name: 'DPDA only' });
-    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(dpdaOnlyButton);
-    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'false');
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'false');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
-    expect(
-      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Collapse Trace panel' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Expand Sequence panel' }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'Expand Trace panel' }),
-    ).toBeNull();
-
-    await user.click(dpdaOnlyButton);
-    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
-    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
-    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'true');
-    expect(
-      screen.getByRole('button', { name: 'Expand Sequence panel' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Expand Trace panel' }),
-    ).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole('button', { name: 'Expand Sequence panel' }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Collapse Sequence panel' }),
-      ).toHaveFocus(),
-    );
   });
 
   it('expands the diagram cleanly on narrow viewports even when scrollIntoView is unavailable', async () => {
@@ -811,6 +798,7 @@ describe('App workspace integration (T10)', () => {
     const store = createSimulationStore();
     render(<App store={store} />);
 
+    await user.click(screen.getByRole('button', { name: /^DPDA$/i }));
     await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
     expect(rafSpy).toHaveBeenCalledTimes(1);
     expect(
