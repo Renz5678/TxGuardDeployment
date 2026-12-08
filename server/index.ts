@@ -49,7 +49,13 @@ function isAllowedOrigin(origin: string | undefined): boolean {
       return false;
     }
     const host = parsed.hostname.toLowerCase();
-    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '[::1]' ||
+      (parsed.protocol === 'https:' &&
+        host === 'tx-guard-deployment.vercel.app')
+    );
   } catch {
     return false;
   }
