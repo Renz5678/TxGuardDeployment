@@ -1,0 +1,15 @@
+.git
+node_modules
+dist
+dist-ledger
+coverage
+playwright-report
+test-results
+.vite
+.txguard-setup-done
+.env
+.env.*
+!.env.example
+.DS_Store
+output
+*.log

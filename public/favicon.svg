@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="txguard-favicon-title">
+  <title id="txguard-favicon-title">TxGuard Studio</title>
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="#101010"/>
+  <g fill="#ffffff" transform="translate(35.84 35.84) scale(0.72)">
+    <path d="M55 42 H71 A10 10 0 0 1 81 52 V156 A18 18 0 0 0 99 174 H203 A10 10 0 0 1 213 184 V200 A10 10 0 0 1 203 210 H99 A54 54 0 0 1 45 156 V52 A10 10 0 0 1 55 42 Z"/>
+    <path d="M108 42 H122 A9 9 0 0 1 131 51 V114 A10 10 0 0 0 141 124 H204 A9 9 0 0 1 213 133 V147 A9 9 0 0 1 204 156 H141 A42 42 0 0 1 99 114 V51 A9 9 0 0 1 108 42 Z"/>
+    <path d="M165 42 H197 A16 16 0 0 1 213 58 V90 A16 16 0 0 1 197 106 H165 A16 16 0 0 1 149 90 V58 A16 16 0 0 1 165 42 Z"/>
+  </g>
+</svg>

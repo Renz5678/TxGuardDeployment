@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    user: pwuser
+    working_dir: /opt/txguard/workspace
+    init: true
+    ipc: host
+    ports:
+      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:4173:4173"
+      - "127.0.0.1:4000:4000"
+    environment:
+      LEDGER_API_HOST: "0.0.0.0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/opt/txguard/workspace
+    tmpfs:
+      - /opt/txguard/workspace/node_modules:uid=1001,gid=1001

@@ -1,31 +1,21 @@
 # Operational checkpoint
 
-Updated on 23 November 2026.
+Updated on 8 December 2026.
 
 ## Current state
 
-- Phase P0, planning, folder scaffold (`D12`), and 4-developer delegation (`D13`).
-- Application implementation and dependency installation are awaiting authorization.
-- Last verified action was creating standalone `FOR-DEVS.md` with equal-difficulty overlapping-dependency assignments, dependency tags, and a strict cross-developer dependency warning rule (`D13`) across `AGENTS.md`, `docs/WORKFLOW.md`, `docs/DECISIONS.md`, `docs/MODULES.md`, `docs/VERIFICATION.md`, and `brain/PHASE.md`.
-- Local checks passed for zero code/config files created, 21 intact uppercase folder guides, `FOR-DEVS.md` completeness and Mermaid syntax, cross-dev rule coverage, zero broken local links or anchors, bounded tracker limits, and preserved audited source SHA-256.
+- `T01`–`T11b`, opt-in Live Ledger (`D14`, PR #19), `M2` prep (PR #20), UI polish (PRs #21, #24), audit hardening (PRs #22, #23, #27), sequence-first UI revamp (PR #25), and refreshed checkpoints (PR #26) are merged into `origin/dev` (`93899d9`).
+- `M1` and `M2` technical audits passed (`100%` rules `R1`–`R14`, `99.13%` engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero non-pure imports).
+- Verified on `origin/dev`: `typecheck`, `lint`, `format:check`, `26/26` Vitest files (`229/229` tests), offline `dist/` (`0` Live Ledger chunks or CDN URLs), `15/15` offline E2E, `2/2` Live Ledger E2E, and `98/98` valid Markdown links.
 
 ## Next authorized action
 
-Review the proposed docs, scaffolded folder structure, `FOR-DEVS.md` delegation split, and pending decisions (`D06`–`D11`) with the user. Record explicit approval before starting `T01` application implementation.
+Teammate offline dry-run (`README.md`, `docs/USER_GUIDE.md`, `docs/PRESENTATION_NOTES.md`) completed by Joe on 8 December 2026. Open and merge the `dev` to `main` release PR with recorded teammate approval.
 
-## Blockers and decisions
+## Open follow-up
 
-- D06 finite identifiers and D07 command grammar are pending.
-- D08 application-limit policy is pending.
-- D09 governing academic proposal is pending for conformance claims.
-- D10 detailed file contracts and task breakdown are pending approval.
-- D11 package manager, runtime, human names for Dev A–Dev D, and delivery details are pending.
-- Future workhorse model availability and four-skill activation need dispatch checks.
+- `D09`: confirm 17-page proposal PDF differences (`SAVE(a)` on `Z₀`, Python, streaming) with the instructor before claiming academic conformance.
 
 ## References
 
-- Standalone 4-dev task delegation and dependencies are in [FOR-DEVS.md](../FOR-DEVS.md).
-- Durable roadmap and task tracker is [PLAN.md](../docs/PLAN.md).
-- Module contracts and layout are in [MODULES.md](../docs/MODULES.md).
-- Decisions and evidence are in [DECISIONS.md](../docs/DECISIONS.md) and [VERIFICATION.md](../docs/VERIFICATION.md).
-- Strict folder-guide ignore and cross-dev warning rules are in [AGENTS.md](../AGENTS.md).
+- [FOR-DEVS.md](../FOR-DEVS.md), [PLAN.md](../docs/PLAN.md), [MODULES.md](../docs/MODULES.md), [DECISIONS.md](../docs/DECISIONS.md), [VERIFICATION.md](../docs/VERIFICATION.md), [GLOSSARY.md](../docs/GLOSSARY.md), [SUPABASE_GUIDE.md](../docs/SUPABASE_GUIDE.md), and [AGENTS.md](../AGENTS.md).

@@ -1,259 +1,130 @@
-# Developer delegation and task dependency guide (`FOR-DEVS.md`)
+# Developer assignments and workflow
 
-Status: `ACTIVE (P0 delegation reference under D13; code implementation awaiting P1 and D06 to D11 approvals)`
+Open the project on `dev`. In the agent chat, run `setup for dev A` (or `B`, `C`, or `D`; either letter case works). Run it again after major handoffs or when `Dockerfile` or `package-lock.json` changes.
 
-This file is the standalone 4-developer task assignment and dependency reference for TxGuard Studio. It stays separate from the task definitions in [docs/PLAN.md](docs/PLAN.md), the module contracts in [docs/MODULES.md](docs/MODULES.md), and the formal requirements in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Final student names for Dev A through Dev D are confirmed under `D11` in [docs/DECISIONS.md](docs/DECISIONS.md), and code implementation begins only after explicit `P1` authorization.
+## Team roster
 
-## Dependency tags
+| Role | Member | Branch handle | Model | Owned tasks |
+|---|---|---|---|---|
+| **Dev A** | **Joe The Mark** (Joemarc Jr. D. Castillo) | `jm` | Neon | `T01` → `T05` → `T11b` |
+| **Dev B** | **Ali The Andrei** (Ali L. Tanting) | `ali` | Neon | `T03` → `T06` → `T10` |
+| **Dev C** | **Renz The Law** (Lawrenz Matthew Garcia) | `renz` | Neon | `T04` → `T07` → `T11a` |
+| **Dev D** | **Bea The Goat** (Beatrice R. Carag) | `bea` | **Hydrogen only** | `T02` → `T08` → `T09` |
 
-Every task and audit gate below carries one or more explicit tags so developers and AI agents can see blockers at a glance:
+`Dev D` owns **Hydrogen-only** tasks (`T02`, `T08`, `T09`). Codex and OpenAI-related services are optional under `D03`.
 
-- `[INDEPENDENT-TASK]` marks a task that depends on no other code task (only `P0` decisions and authorization). Only `T01` carries this tag.
-- `[INDEPENDENT-IN-WAVE]` marks a task that is completely independent of sibling tasks in the same phase wave once its upstream gate completes (`T02`, `T03`, and `T04` in `P2`; `T06`, `T07`, `T08`, and `T09` in `P3`; `T11a` and `T11b` in `P5`).
-- `[SAME-DEV-DEP]` marks a prerequisite owned earlier by the same developer.
-- `[CROSS-DEV-DEP]` marks a prerequisite task or milestone owned by another developer. Any incomplete `[CROSS-DEV-DEP]` triggers the mandatory AI agent warning rule in [AGENTS.md](AGENTS.md).
-- `[DECISION-GATE]` marks pending `P0` decisions (`D06` to `D11`) in [docs/DECISIONS.md](docs/DECISIONS.md) that gate final constants, grammar, or limits.
+## Developer setup and briefing
 
-## Equal-difficulty 4-developer split (overlapping dependencies)
+Setup is no longer read-only. When a teammate sends `setup for dev A/B/C/D`:
 
-Each developer receives **1 Hard task**, **1 Medium task**, and **1 Light or split task**. Swapping `T06` and `T08` between Dev B and Dev D compared with an initial naive split keeps overlapping dependencies within each developer's track while preserving full 3-way parallelism in `P2`, 4-way parallelism in `P3`, and 2-way parallelism in `P5`.
+1. **Check the run-once marker (`.txguard-setup-done`):** Look for `.txguard-setup-done` at the repo root (listed in `.gitignore`). Record or read `role`, `status=ok`, `dockerfile_sha256`, and `lockfile_sha256` (`absent` before `T01` merges).
+   - If the marker exists with `status=ok`, matches the requested role, and matches current `Dockerfile` and `package-lock.json` hashes, **skip bootstrap** and jump to step 5.
+   - Otherwise (marker missing, previous error, role change, or updated `Dockerfile`/`package-lock.json`), run steps 2–4.
+2. **Git sync check (safe):** Run `git status -sb` and `git fetch origin dev`. Never delete or reset uncommitted files or switch branches silently. Warn if the local branch is behind `origin/dev` or has dirty files, and instruct how to pull `origin/dev`.
+3. **Docker bootstrap (when `Dockerfile` exists after `T01`):**
+   - Check `docker info`. If Docker is not running, stop without writing `status=ok` and tell the developer to start Docker Desktop/Engine (or use host `Node >= 22` as fallback).
+   - Run `docker compose build`.
+   - Verify the container toolchain: `docker compose run --rm app node -v` and `docker compose run --rm app npm -v`. Run `docker compose run --rm app npm test -- --run` once tests exist.
+   - Before `T01` merges (no `Dockerfile` yet), verify `docker --version` and `git status` only, and record `dockerfile_sha256=absent` and `lockfile_sha256=absent`.
+4. **Write `.txguard-setup-done`:** Write `role`, `status=ok`, `dockerfile_sha256`, `lockfile_sha256`, and timestamp only after steps 2–3 succeed. Never write `status=ok` on error.
+5. **Print the ASD-STE100 role briefing (under 250 words):**
+   1. Name active phase/checkpoint (`brain/PHASE.md`, `brain/TRACKER.md`) and active lead (**Neon**).
+   2. List the developer's 3 tasks in order, highlighting the next task, deliverables, owned files, and required inputs.
+   3. State what the developer can do today based on merged PRs in `dev`, separating start conditions from final acceptance dependencies.
+   4. State verification commands (Docker primary + host `npm` fallback), skill status (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices` — warn-and-fallback to `AGENTS.md`), and one-branch-per-task PR instructions (`<dev>-v1-<TaskID>`, never commit directly to `dev` or `main`, never reuse a branch across two tasks).
+   5. End with the 1-sentence handoff message to send after merging the next PR.
 
-| Dev | Hard task (1 each) | Medium task | Light or split task | Overlapping dependency rationale | Phase flow and review role |
-|---|---|---|---|---|---|
-| **Dev A** | `T07` (`simulationStore.ts`, `PlaybackControls.tsx`) | `T01` (Scaffold, Vite, offline Monaco workers, `types.ts`, `config.ts`, `test/setup.ts`) | `T02` (Hand-transcribed `G01` to `G21` and `P01` to `P08` fixtures) | `T02` depends directly on `T01` (same-dev handoff with zero cross-dev wait from `P1` to `P2`). `T01`, `T02`, and `T07` share core `types.ts` contracts and `D06` constants. | Codes in `P1`, `P2`, `P3`. Reviews `P4` (`T10`) and `P5` (`T11`). |
-| **Dev B** | `T10` (`App.tsx`, `globals.css`, workspace integration) | `T03` (`tokenizer.ts`, `diagnostics.ts`) | `T06` (`SequenceEditor.tsx`, `ResultPanel.tsx`, Effect `examples.ts`) | `T03` and `T06` share `D06` and `D07` grammar, physical-line attribution, and the §6.6 diagnostic catalogue. `T10` directly depends on `T06` (same-dev handoff into `App.tsx`). | Codes in `P2`, `P3`, `P4`. Reviews `P1` (`T01`) and `P5` (`T11`). |
-| **Dev C** | `T04` (`stack.ts`, `transitions.ts`, `R1` to `R14`) | `T09` (`StateDiagram.tsx`, `FormalRules.tsx`) | `T11a` (`valid-sequence.spec.ts`, `rejected-sequence.spec.ts`, `PRESENTATION_NOTES.md`) | `T04` and `T09` share `D06` finite identifiers and the exact 15-case §3.2 rule table. `T11a` verifies and demonstrates those exact valid and rejected flows (`G08`, `G06`, `G12`, `G15`). | Codes in `P2`, `P3`, `P5`. Reviews `P1` (`T01`) and `P4` (`T10`). |
-| **Dev D** | `T05` (`validator.ts`, `trace.ts`, `index.ts`) | `T08` (`StackView.tsx`, `TransitionTrace.tsx`) | `T11b` (`playback.spec.ts`, `offline-accessibility.spec.ts`, `USER_GUIDE.md`) | `T05` creates the immutable `TransitionEvent` array and before/after stack snapshots that `T08` renders directly. `T11b` tests `ε`-frame seeking, offline assets, accessibility, and user instructions. | Codes in `P2`, `P3`, `P5`. Reviews `P1` (`T01`) and `P4` (`T10`). |
+## Per-task dependency gates
 
-## Master task dependency matrix
+`T01` is the single foundation gate. Once `T01` merges into `dev`, developers do **not** wait for unrelated tasks to finish before starting downstream work:
 
-| Task | Owner | Tags | Must complete before running | Independent of (parallel peers) | Unblocks |
-|---|---|---|---|---|---|
-| `T01` | Dev A | `[INDEPENDENT-TASK]` `[DECISION-GATE: P1 auth, D10, D11; D06 for final IDs]` | No code prerequisites (`P1` approval and `D10`–`D11` gates only). | All other code tasks (none run concurrently in `P1`). | `T02`, `T03`, `T04`, `T05` |
-| `T02` | Dev A | `[SAME-DEV-DEP: T01 (Dev A)]` `[INDEPENDENT-IN-WAVE: T03, T04]` `[DECISION-GATE: D06, D07]` | `T01` (Dev A), plus `D06` and `D07`. | `T03` (Dev B), `T04` (Dev C). | Final acceptance of `T03` (Dev B), `T05` (Dev D), and `M1`. |
-| `T03` | Dev B | `[CROSS-DEV-DEP: T01 (Dev A) to start; T02 (Dev A) for final parser acceptance]` `[INDEPENDENT-IN-WAVE: T04]` `[DECISION-GATE: D06, D07]` | `T01` (Dev A) to start; `T02` (Dev A) for final parser acceptance; `D06` and `D07`. | `T04` (Dev C). | `T05` (Dev D) and `M1`. |
-| `T04` | Dev C | `[CROSS-DEV-DEP: T01 (Dev A)]` `[INDEPENDENT-IN-WAVE: T02, T03]` `[DECISION-GATE: D06]` | `T01` (Dev A), plus `D06` for final identifier set. | `T02` (Dev A), `T03` (Dev B). | `T05` (Dev D) and `M1`. |
-| `T05` | Dev D | `[CROSS-DEV-DEP: T01 (Dev A), T03 (Dev B), T04 (Dev C); T02 (Dev A) for final integrated acceptance]` | `T01` (Dev A) for types; `T03` (Dev B) for diagnostics; `T04` (Dev C) for transitions; `T02` (Dev A) for final golden run. | `trace.ts` and test skeletons can draft after `T01` independently of `T03` and `T04`. | `M1`. |
-| `M1` | All Devs | `[CROSS-DEV-DEP: T02 (Dev A), T03 (Dev B), T04 (Dev C), T05 (Dev D)]` | `T02` (Dev A), `T03` (Dev B), `T04` (Dev C), `T05` (Dev D), Argon and Astra audits, teammate sign-off. | Audit gate only. | `T06` (Dev B), `T07` (Dev A), `T08` (Dev D), `T09` (Dev C). |
-| `T06` | Dev B | `[SAME-DEV-DEP: T03 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev C T04, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T07, T08, T09]` `[DECISION-GATE: D06, D07]` | `M1` engine audit gate, plus `D06` and `D07`. | `T07` (Dev A), `T08` (Dev D), `T09` (Dev C). | `T10` (Dev B). |
-| `T07` | Dev A | `[SAME-DEV-DEP: T01, T02 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev B T03, Dev C T04, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T06, T08, T09]` `[DECISION-GATE: D08 for final limits]` | `M1` engine audit gate, plus `D08` before final limit enforcement. | `T06` (Dev B), `T08` (Dev D), `T09` (Dev C). Shares `src/components/trace/` folder with `T08` on disjoint files. | `T10` (Dev B). |
-| `T08` | Dev D | `[SAME-DEV-DEP: T05 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev B T03, Dev C T04)]` `[INDEPENDENT-IN-WAVE: T06, T07, T09]` | `M1` engine audit gate. | `T06` (Dev B), `T07` (Dev A), `T09` (Dev C). Shares `src/components/trace/` folder with `T07` on disjoint files. | `T10` (Dev B). |
-| `T09` | Dev C | `[SAME-DEV-DEP: T04 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev B T03, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T06, T07, T08]` `[DECISION-GATE: D06]` | `M1` engine audit gate, plus `D06`. | `T06` (Dev B), `T07` (Dev A), `T08` (Dev D). | `T10` (Dev B). |
-| `T10` | Dev B | `[SAME-DEV-DEP: T06 (Dev B)]` `[CROSS-DEV-DEP: T07 (Dev A), T08 (Dev D), T09 (Dev C)]` `[DECISION-GATE: D08 for final limits]` | `T06` (Dev B), `T07` (Dev A), `T08` (Dev D), `T09` (Dev C), plus `D08` before final limits. | Runs alone in `P4` while Dev A, Dev C, and Dev D support or review. | `T11a` (Dev C), `T11b` (Dev D). |
-| `T11a` | Dev C | `[CROSS-DEV-DEP: T10 (Dev B)]` `[INDEPENDENT-IN-WAVE: T11b]` `[DECISION-GATE: D08; D09 for academic claim]` | `T10` (Dev B), approved limits (`D08`), and `D09` for academic conformance claims. | `T11b` (Dev D). | `M2`. |
-| `T11b` | Dev D | `[CROSS-DEV-DEP: T10 (Dev B)]` `[INDEPENDENT-IN-WAVE: T11a]` `[DECISION-GATE: D08; D09 for academic claim]` | `T10` (Dev B), approved limits (`D08`), and `D09` for academic conformance claims. | `T11a` (Dev C). | `M2`. |
-| `M2` | All Devs | `[CROSS-DEV-DEP: T11a (Dev C), T11b (Dev D)]` | `T11a` (Dev C), `T11b` (Dev D), Argon and Astra release audits, teammate sign-off. | Final release gate. | Classroom handoff. |
-
-## Per-task dependency breakdown
-
-### `T01` - Scaffold and shared contracts
-
-- **Owner and difficulty:** Dev A (Medium).
-- **Tags:** `[INDEPENDENT-TASK]` `[DECISION-GATE: P1 auth, D10, D11; D06 for final IDs]`
-- **Owned files:** Root application and tooling config, `src/main.tsx`, initial `src/app/App.tsx`, `src/app/App.test.tsx`, base `src/styles/globals.css`, `src/engine/types.ts`, `src/engine/config.ts`, `src/test/setup.ts` (`ci.yml` after Git host approval).
-- **Same-dev prerequisites:** None.
-- **Cross-dev prerequisites:** None.
-- **Decision and milestone gates:** Explicit `P1` authorization plus `D10` and `D11` in [docs/DECISIONS.md](docs/DECISIONS.md); `D06` before finalizing `config.ts` constants.
-- **Parallel-independent peers:** None (single setup task before `P2` fans out).
-- **Unblocks:** `T02` (Dev A), `T03` (Dev B), `T04` (Dev C), `T05` (Dev D).
-
-### `T02` - Reference fixture corpus
-
-- **Owner and difficulty:** Dev A (Light).
-- **Tags:** `[SAME-DEV-DEP: T01 (Dev A)]` `[INDEPENDENT-IN-WAVE: T03, T04]` `[DECISION-GATE: D06, D07]`
-- **Owned files:** `src/test/fixtures/golden.ts`, `src/test/fixtures/parser.ts`.
-- **Same-dev prerequisites:** `T01` (Dev A) for `src/engine/types.ts` contracts and test setup.
-- **Cross-dev prerequisites:** None.
-- **Decision and milestone gates:** `D06` and `D07` in [docs/DECISIONS.md](docs/DECISIONS.md); independent reader check per [docs/VERIFICATION.md](docs/VERIFICATION.md).
-- **Parallel-independent peers:** `T03` (Dev B) and `T04` (Dev C).
-- **Unblocks:** Final parser acceptance of `T03` (Dev B), final integrated acceptance of `T05` (Dev D), and `M1`.
-
-### `T03` - Whole-source tokenizer
-
-- **Owner and difficulty:** Dev B (Medium).
-- **Tags:** `[CROSS-DEV-DEP: T01 (Dev A) to start; T02 (Dev A) for final parser acceptance]` `[INDEPENDENT-IN-WAVE: T04]` `[DECISION-GATE: D06, D07]`
-- **Owned files:** `src/engine/tokenizer.ts`, `src/engine/tokenizer.test.ts`, `src/engine/diagnostics.ts`, `src/engine/diagnostics.test.ts`.
-- **Same-dev prerequisites:** None.
-- **Cross-dev prerequisites:** `T01` (Dev A) before coding; `T02` (Dev A) before final parser fixture acceptance.
-- **Decision and milestone gates:** `D06` and `D07` in [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Parallel-independent peers:** `T04` (Dev C), and `T02` (Dev A) during initial unit test drafting.
-- **Unblocks:** `T05` (Dev D) and `M1`.
-
-### `T04` - Stack and one-step transitions
-
-- **Owner and difficulty:** Dev C (Hard).
-- **Tags:** `[CROSS-DEV-DEP: T01 (Dev A)]` `[INDEPENDENT-IN-WAVE: T02, T03]` `[DECISION-GATE: D06]`
-- **Owned files:** `src/engine/stack.ts`, `src/engine/stack.test.ts`, `src/engine/transitions.ts`, `src/engine/transitions.test.ts`.
-- **Same-dev prerequisites:** None.
-- **Cross-dev prerequisites:** `T01` (Dev A) for `src/engine/types.ts` and `src/engine/config.ts`.
-- **Decision and milestone gates:** `D06` in [docs/DECISIONS.md](docs/DECISIONS.md) before locking finite rule enumeration.
-- **Parallel-independent peers:** `T02` (Dev A) and `T03` (Dev B).
-- **Unblocks:** `T05` (Dev D) and `M1`.
-
-### `T05` - Validator, immutable trace, and diagnostics
-
-- **Owner and difficulty:** Dev D (Hard).
-- **Tags:** `[CROSS-DEV-DEP: T01 (Dev A), T03 (Dev B), T04 (Dev C); T02 (Dev A) for final integrated acceptance]`
-- **Owned files:** `src/engine/validator.ts`, `src/engine/validator.test.ts`, `src/engine/trace.ts`, `src/engine/trace.test.ts`, `src/engine/index.ts`.
-- **Same-dev prerequisites:** None.
-- **Cross-dev prerequisites:** `T01` (Dev A) for types (allows early drafting of `trace.ts` and test skeletons); `T03` (Dev B) for `diagnostics.ts`; `T04` (Dev C) for `stack.ts` and `transitions.ts`; `T02` (Dev A) for final golden acceptance.
-- **Decision and milestone gates:** `M1` engine audit cannot pass until `T05` integrates `T02`, `T03`, and `T04`.
-- **Parallel-independent peers:** `trace.ts` drafting can overlap `T02`, `T03`, and `T04` once `T01` lands.
-- **Unblocks:** `M1` engine audit gate (which unblocks all of `P3`).
-
-### `T06` - Enter a sequence and read its result
-
-- **Owner and difficulty:** Dev B (Medium).
-- **Tags:** `[SAME-DEV-DEP: T03 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev C T04, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T07, T08, T09]` `[DECISION-GATE: D06, D07]`
-- **Owned files:** `src/components/editor/SequenceEditor.tsx`, `SequenceEditor.test.tsx`, `src/components/results/ResultPanel.tsx`, `ResultPanel.test.tsx`, `src/data/examples.json`, `src/data/examples.ts`, `examples.test.ts`.
-- **Same-dev prerequisites:** `T03` (Dev B) via `M1` (provides tokenizer diagnostics and line mapping).
-- **Cross-dev prerequisites:** `M1` completion including `T02` (Dev A), `T04` (Dev C), and `T05` (Dev D).
-- **Decision and milestone gates:** `M1` engine audit, plus `D06` and `D07` for sample data and grammar help.
-- **Parallel-independent peers:** `T07` (Dev A), `T08` (Dev D), `T09` (Dev C).
-- **Unblocks:** `T10` (Dev B).
-
-### `T07` - Navigate a completed run
-
-- **Owner and difficulty:** Dev A (Hard).
-- **Tags:** `[SAME-DEV-DEP: T01, T02 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev B T03, Dev C T04, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T06, T08, T09]` `[DECISION-GATE: D08 for final limits]`
-- **Owned files:** `src/stores/simulationStore.ts`, `simulationStore.test.ts`, `src/components/trace/PlaybackControls.tsx`, `PlaybackControls.test.tsx`.
-- **Same-dev prerequisites:** `T01` and `T02` (Dev A) via `M1`.
-- **Cross-dev prerequisites:** `M1` completion including `T03` (Dev B), `T04` (Dev C), and `T05` (Dev D).
-- **Decision and milestone gates:** `M1` engine audit, plus `D08` before finalizing application-limit enforcement.
-- **Parallel-independent peers:** `T06` (Dev B), `T08` (Dev D), `T09` (Dev C). Note: `T07` and `T08` share the `src/components/trace/` directory on strictly separate files.
-- **Unblocks:** `T10` (Dev B).
-
-### `T08` - Inspect the stack and transition history
-
-- **Owner and difficulty:** Dev D (Medium).
-- **Tags:** `[SAME-DEV-DEP: T05 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev B T03, Dev C T04)]` `[INDEPENDENT-IN-WAVE: T06, T07, T09]`
-- **Owned files:** `src/components/stack/StackView.tsx`, `StackView.test.tsx`, `src/components/trace/TransitionTrace.tsx`, `TransitionTrace.test.tsx`.
-- **Same-dev prerequisites:** `T05` (Dev D) via `M1` (provides the `TransitionEvent` and stack snapshot shape rendered by `T08`).
-- **Cross-dev prerequisites:** `M1` completion including `T02` (Dev A), `T03` (Dev B), and `T04` (Dev C).
-- **Decision and milestone gates:** `M1` engine audit.
-- **Parallel-independent peers:** `T06` (Dev B), `T07` (Dev A), `T09` (Dev C). Note: `T08` and `T07` share `src/components/trace/` on separate files.
-- **Unblocks:** `T10` (Dev B).
-
-### `T09` - Inspect states and formal rules
-
-- **Owner and difficulty:** Dev C (Medium).
-- **Tags:** `[SAME-DEV-DEP: T04 (via M1)]` `[CROSS-DEV-DEP: M1 (Dev A T02, Dev B T03, Dev D T05)]` `[INDEPENDENT-IN-WAVE: T06, T07, T08]` `[DECISION-GATE: D06]`
-- **Owned files:** `src/components/diagram/StateDiagram.tsx`, `StateDiagram.test.tsx`, `src/components/diagram/FormalRules.tsx`, `FormalRules.test.tsx`.
-- **Same-dev prerequisites:** `T04` (Dev C) via `M1` (provides the 15-case `R1` to `R14` transition structure modeled in `T09`).
-- **Cross-dev prerequisites:** `M1` completion including `T02` (Dev A), `T03` (Dev B), and `T05` (Dev D).
-- **Decision and milestone gates:** `M1` engine audit, plus `D06` for finite identifier expansion.
-- **Parallel-independent peers:** `T06` (Dev B), `T07` (Dev A), `T08` (Dev D).
-- **Unblocks:** `T10` (Dev B).
-
-### `T10` - One synchronized Studio workspace
-
-- **Owner and difficulty:** Dev B (Hard).
-- **Tags:** `[SAME-DEV-DEP: T06 (Dev B)]` `[CROSS-DEV-DEP: T07 (Dev A), T08 (Dev D), T09 (Dev C)]` `[DECISION-GATE: D08 for final limits]`
-- **Owned files:** `src/app/App.tsx`, `src/app/App.test.tsx`, `src/styles/globals.css`, used `src/components/ui/` primitives.
-- **Same-dev prerequisites:** `T06` (Dev B).
-- **Cross-dev prerequisites:** `T07` (Dev A), `T08` (Dev D), and `T09` (Dev C).
-- **Decision and milestone gates:** `D08` in [docs/DECISIONS.md](docs/DECISIONS.md) before finalizing application-limit behavior.
-- **Parallel-independent peers:** None (single integration task for `P4`).
-- **Unblocks:** `T11a` (Dev C) and `T11b` (Dev D).
-
-### `T11a` - Valid and rejected E2E flows and presenter guide
-
-- **Owner and difficulty:** Dev C (Split Medium).
-- **Tags:** `[CROSS-DEV-DEP: T10 (Dev B)]` `[INDEPENDENT-IN-WAVE: T11b]` `[DECISION-GATE: D08; D09 for academic claim]`
-- **Owned files:** `e2e/valid-sequence.spec.ts`, `e2e/rejected-sequence.spec.ts`, `docs/PRESENTATION_NOTES.md` (returned for Lead integration).
-- **Same-dev prerequisites:** `T04` and `T09` indirectly through `T10`.
-- **Cross-dev prerequisites:** `T10` (Dev B) workspace integration.
-- **Decision and milestone gates:** `D08` for approved limits; `D09` for academic conformance claims.
-- **Parallel-independent peers:** `T11b` (Dev D).
-- **Unblocks:** `M2` release audit gate.
-
-### `T11b` - Playback, offline, and accessibility E2E flows and user guide
-
-- **Owner and difficulty:** Dev D (Split Medium).
-- **Tags:** `[CROSS-DEV-DEP: T10 (Dev B)]` `[INDEPENDENT-IN-WAVE: T11a]` `[DECISION-GATE: D08; D09 for academic claim]`
-- **Owned files:** `e2e/playback.spec.ts`, `e2e/offline-accessibility.spec.ts`, `docs/USER_GUIDE.md` (returned for Lead integration), authorized release CI updates.
-- **Same-dev prerequisites:** `T05` and `T08` indirectly through `T10`.
-- **Cross-dev prerequisites:** `T10` (Dev B) workspace integration.
-- **Decision and milestone gates:** `D08` for approved limits; `D09` for academic conformance claims.
-- **Parallel-independent peers:** `T11a` (Dev C).
-- **Unblocks:** `M2` release audit gate.
-
-## Per-developer handoff checklists
-
-### Dev A (`T01` -> `T02` -> `T07`)
-
-1. Confirm `P1` approval plus `D10` and `D11` (and `D06` before final `config.ts`). Complete `T01` first because Dev B, Dev C, and Dev D cannot code until `T01` lands.
-2. Continue directly into `T02` (`[SAME-DEV-DEP: T01]`) while Dev B works on `T03` and Dev C works on `T04`. Finish `T02` early so Dev B (`T03`) and Dev D (`T05`) can verify all corpus expectations.
-3. Participate in `M1` engine audit, then build `T07` (`simulationStore.ts` and `PlaybackControls.tsx`) in parallel with `T06`, `T08`, and `T09`.
-4. Hand off `T07` to Dev B for `T10`, then serve as an independent reviewer for `P4` (`T10`) and `P5` (`T11a`, `T11b`).
-
-### Dev B (`T03` -> `T06` -> `T10`)
-
-1. Wait for Dev A's `T01` before coding `T03` (and wait for Dev A's `T02` before final parser acceptance). Review `T01` contracts while `T01` is in progress.
-2. Hand `diagnostics.ts` from `T03` to Dev D (`T05`) and complete `M1`.
-3. Build `T06` (`SequenceEditor.tsx`, `ResultPanel.tsx`, Effect `examples.ts`) in parallel with `T07`, `T08`, and `T09`.
-4. Wait for Dev A (`T07`), Dev D (`T08`), and Dev C (`T09`), then run `T10` (`App.tsx` and `globals.css`) to synchronize the full workspace. Hand `T10` to Dev C and Dev D for `T11a` and `T11b`, and review `T11`.
-
-### Dev C (`T04` -> `T09` -> `T11a`)
-
-1. Wait for Dev A's `T01` before coding `T04` (`stack.ts`, `transitions.ts`). Work independently of Dev B (`T03`) and Dev A (`T02`) once `T01` lands.
-2. Hand `stack.ts` and `transitions.ts` to Dev D (`T05`) and complete `M1`.
-3. Build `T09` (`StateDiagram.tsx`, `FormalRules.tsx`) in parallel with `T06`, `T07`, and `T08`, reusing the exact 15-case `R1` to `R14` model from `T04`.
-4. Review `P4` (`T10`), wait for Dev B to finish `T10`, then run `T11a` (`valid-sequence.spec.ts`, `rejected-sequence.spec.ts`, `docs/PRESENTATION_NOTES.md`) in parallel with Dev D (`T11b`) toward `M2`.
-
-### Dev D (`T05` -> `T08` -> `T11b`)
-
-1. Wait for Dev A's `T01` to draft `trace.ts` and test skeletons; wait for Dev B (`T03`), Dev C (`T04`), and Dev A (`T02`) before final `validator.ts` integration in `T05`. Review `T01` contracts while waiting.
-2. Expose `index.ts` and pass `M1` engine audit.
-3. Build `T08` (`StackView.tsx`, `TransitionTrace.tsx`) in parallel with `T06`, `T07`, and `T09`, directly consuming `T05` snapshots and `TransitionEvent` data.
-4. Review `P4` (`T10`), wait for Dev B to finish `T10`, then run `T11b` (`playback.spec.ts`, `offline-accessibility.spec.ts`, `docs/USER_GUIDE.md`) in parallel with Dev C (`T11a`) toward `M2`.
-
-## Mandatory AI agent cross-developer warning rule
-
-Per [AGENTS.md](AGENTS.md) and [docs/WORKFLOW.md](docs/WORKFLOW.md), before starting or continuing any task (`T01` to `T11b`), an AI agent must check this file (`FOR-DEVS.md`), [docs/PLAN.md](docs/PLAN.md), [brain/TRACKER.md](brain/TRACKER.md), and [brain/PHASE.md](brain/PHASE.md).
-
-If the requested task has ANY incomplete prerequisite assigned to another developer (`[CROSS-DEV-DEP]`), the AI agent MUST stop and print an explicit warning before taking any implementation action:
-
-```text
-CROSS-DEVELOPER DEPENDENCY WARNING
-- Requested task: <Task ID> (assigned to <Dev X>)
-- Blocked by incomplete cross-developer tasks: <Upstream Task ID> (assigned to <Dev Y>), ...
-- Blocked by pending gates: <M1/M2 or D06-D11 if applicable>
-- What cannot proceed safely: <exact integration or dependent acceptance blocked>
-- Safe preparatory option (if any): <read-only review or non-dependent test skeleton, or "None">
-Confirm if you want to wait for <Dev Y> or proceed only with explicit preparatory authorization.
-```
-
-Example warnings:
-
-- If Dev C asks to start `T11a` before Dev B finishes `T10`, the agent warns Dev C that `T11a` has `[CROSS-DEV-DEP: T10 (Dev B)]`, explains that Playwright E2E flows require the integrated workspace in `src/app/App.tsx`, and stops before writing `e2e/` tests.
-- If Dev C asks to start `T04` before Dev A finishes `T01`, the agent warns Dev C that `T04` has `[CROSS-DEV-DEP: T01 (Dev A)]`, explains that `src/engine/types.ts` and `src/engine/config.ts` do not exist yet, and stops before creating `src/engine/stack.ts` or `transitions.ts`.
-
-## Dependency flow diagram
+- **After `T01` merges (`dev`):**
+  - `Dev D` (Bea) starts `T02`, then immediately starts `T08` and `T09` (Hydrogen) against `T01` contracts (`src/engine/types.ts`, `src/stores/types.ts`, `src/test/setup.ts`) and `T02` fixtures.
+  - `Dev B` (Ali) starts `T03` (waits for `T02` only for final fixture run), then starts `T06` once `T03` merges (waits for `T05` for full engine test).
+  - `Dev C` (Renz) starts `T04`, then starts `T07` against `T01` contracts (waits for `T05` for real-engine run).
+  - `Dev A` (Joe) starts `T05` trace/validator structure right away (waits for `T03` + `T04` to wire `validate()`, and `T02` to run `G01`–`G21`).
+- **M1 engine gate:** `T02`, `T03`, `T04`, and `T05` must pass `G01`–`G21`, `P01`–`P08`, `R1`–`R14`, Neon M1 audit, and teammate review on `dev` before `T10` merges.
+- **T10 integration gate:** `T06`–`T09` must merge into `dev` before `T10` finishes integrating `App.tsx`.
+- **M2 release gate:** `T10`, `T11a`, `T11b`, Neon M2 audit, and teammate approval must pass on `dev` before opening/merging the release PR to `main`.
 
 ```mermaid
 flowchart LR
-    P0["P0 Approvals (D06-D11, P1 auth)"] --> T01["T01 Scaffold and types (Dev A)"]
-    T01 --> T02["T02 Fixtures G01-G21, P01-P08 (Dev A)"]
-    T01 --> T03["T03 Tokenizer and diagnostics (Dev B)"]
-    T01 --> T04["T04 Stack and R1-R14 transitions (Dev C)"]
-    T02 --> T03
-    T02 --> T05
-    T03 --> T05["T05 Validator, trace, index (Dev D)"]
-    T04 --> T05
-    T02 --> M1["M1 Engine Audit Gate (All Devs)"]
-    T03 --> M1
-    T05 --> M1
-    M1 --> T06["T06 Editor, results, examples (Dev B)"]
-    M1 --> T07["T07 Store and playback controls (Dev A)"]
-    M1 --> T08["T08 StackView and TransitionTrace (Dev D)"]
-    M1 --> T09["T09 StateDiagram and FormalRules (Dev C)"]
-    T06 --> T10["T10 Synchronized workspace (Dev B)"]
-    T07 --> T10
-    T08 --> T10
-    T09 --> T10
-    T10 --> T11a["T11a Valid/rejected E2E + notes (Dev C)"]
-    T10 --> T11b["T11b Playback/offline E2E + guide (Dev D)"]
-    T11a --> M2["M2 Release Audit Gate (All Devs)"]
-    T11b --> M2
+  T01["T01 · Joe (A) · Scaffold, Docker, Types"] --> T02["T02 · Bea (D) · Fixtures"]
+  T01 --> T03["T03 · Ali (B) · Tokenizer"]
+  T01 --> T04["T04 · Renz (C) · Stack & Rules"]
+  T01 --> T05["T05 · Joe (A) · Validator & Trace"]
+  T01 --> T07["T07 · Renz (C) · Store & Playback"]
+  T02 --> T03
+  T02 --> T05
+  T03 --> T05
+  T04 --> T05
+  T02 --> T08["T08 · Bea (D) · Stack & Trace UI"]
+  T02 --> T09["T09 · Bea (D) · SVG Diagram & Rules"]
+  T05 --> T06["T06 · Ali (B) · Monaco & Result"]
+  T05 --> T07
+  T05 --> M1["M1 · Engine Gate"]
+  T06 --> T10["T10 · Ali (B) · App Integration"]
+  T07 --> T10
+  T08 --> T10
+  T09 --> T10
+  M1 --> T10
+  T10 --> T11a["T11a · Renz (C) · E2E & Notes"]
+  T10 --> T11b["T11b · Joe (A) · Playwright, A11y, Guide"]
+  T11b --> T11a
+  T11a --> M2["M2 · Release PR to main"]
+  T11b --> M2
 ```
+
+## Start and hand off a task
+
+For coding tasks, check the three [required skills](docs/WORKFLOW.md#required-skills) (`UB-mode`, `Ponytail` Ultra, `TypeScript best practices`). If a skill plugin is missing on your machine, note the warning once and apply the core rules in [AGENTS.md](AGENTS.md#workhorse-rules). Follow the [commit and PR message rules](docs/WORKFLOW.md#commit-and-pr-messages).
+
+1. Check your task's prerequisite PRs in `dev`.
+2. Create one fresh branch per task from latest `origin/dev` using `<dev>-v1-<TaskID>` (`jm`, `ali`, `renz`, or `bea`; examples: `jm-v1-T01`, `bea-v1-T02`, `ali-v1-T03`, `renz-v1-T04`; increment to `v2` only for a clean retry of the same task). Never commit directly to `dev` or `main`, and never reuse or combine one branch across two tasks (for example, keep `bea-v1-T08` and `bea-v1-T09` on separate branches).
+3. Run tests and builds inside Docker (`docker compose run --rm app npm run ...`) or host `npm` (`Node >= 22`) if Docker is unavailable offline.
+4. Open one PR to `dev`. List changes, affected `R1`–`R14` rules, and test results. Attach a screenshot or recording for UI changes.
+5. Obtain one teammate PR review and passing checks. For engine changes, the reviewer verifies affected `R1`–`R14` rules against `TxGuard_Studio_Source_of_Truth_Audited.md`. Re-run checks after conflict fixes.
+6. Merge into `dev`. Notify the next owner which PR merged, what contract or module it provides, and which task is unlocked.
+
+## P1 · Foundation
+
+| Task | Owner | Model | Deliverable | Inputs needed |
+|---|---|---|---|---|
+| **T01** | **Dev A (Joe)** | Neon | Vite, strict TypeScript, Vitest, `Dockerfile`, `docker-compose.yml`, `.dockerignore` (Playwright + Node `22` LTS), `.nvmrc` (`22`), `package.json` (`engines.node >= 22`), `package-lock.json`, `.gitignore` (ignoring `.txguard-setup-done`), `src/engine/config.ts`, `src/engine/types.ts`, `src/stores/types.ts` (`SimulationFrame` + panel callbacks), `src/test/setup.ts`, contract test. | `D06`, `D10`, `D11` (approved). |
+
+## P2 · Formal engine and fixtures
+
+| Task | Owner | Model | Work | Start vs. final checks |
+|---|---|---|---|---|
+| **T02** | **Dev D (Bea)** | Hydrogen | Write `src/test/fixtures/golden.ts` (`G01`–`G21`) and `src/test/fixtures/parser.ts` (`P01`–`P08`, split P08 lowercase cases) with completeness tests. | Start after `T01`. Independent of `T03`–`T05`. |
+| **T03** | **Dev B (Ali)** | Neon | Write `src/engine/tokenizer.ts`, `src/engine/diagnostics.ts`, and unit tests. | Start after `T01`; needs `T02` `P01`–`P08` for final pass. |
+| **T04** | **Dev C (Renz)** | Neon | Write `src/engine/stack.ts`, `src/engine/transitions.ts`, and unit tests (`R1`–`R14` exhaustive matrix). | Start after `T01`. Independent of `T02`–`T03`. |
+| **T05** | **Dev A (Joe)** | Neon | Write `src/engine/validator.ts`, `src/engine/trace.ts`, `src/engine/index.ts`, and integration tests. | Start structure after `T01`; needs `T02`, `T03`, `T04` for full `G01`–`G21` integration. |
+
+**M1 Engine Gate:** After `T02`–`T05` merge to `dev`, **Neon** completes the M1 engine audit in [VERIFICATION.md](docs/VERIFICATION.md) and records teammate approval before `T10` integrates the workspace.
+
+## P3 · Panels and controller
+
+| Task | Owner | Model | Files and responsibility | Start vs. final checks |
+|---|---|---|---|---|
+| **T06** | **Dev B (Ali)** | Neon | `SequenceEditor.tsx` (`Monaco` + local offline workers + accessible text summary), `ResultPanel.tsx`, typed `src/data/examples.ts` (no `effect` or `examples.json`), and component tests. | Start after `T03`; needs `T05` for full engine tests. |
+| **T07** | **Dev C (Renz)** | Neon | `src/stores/simulationStore.ts` (`Zustand`, fixed `1,000`-op boundary cap labeled `APPLICATION LIMIT`, playback timer), `PlaybackControls.tsx`, and tests. | Start after `T01`; needs `T05` for real-trace runs. |
+| **T08** | **Dev D (Bea)** | Hydrogen | `StackView.tsx` (bottom-to-top, rightmost top, `GSAP` push/pop animations with `gsap.context()` cleanup and `prefers-reduced-motion` bypass), `TransitionTrace.tsx`, and component tests. | Start immediately after `T01` + `T02` using mock/fixture frames. |
+| **T09** | **Dev D (Bea)** | Hydrogen | `StateDiagram.tsx` (inline `<svg>` textbook DPDA diagram highlighting active state, concrete `qRB(x)`/`qRL(x)` target, and `R1`–`R14` rule), `FormalRules.tsx` (15-case accessible table), and component tests. | Start immediately after `T01` + `T02`. |
+
+## P4 · Workspace integration
+
+| Task | Owner | Model | Files and responsibility | Start gate |
+|---|---|---|---|---|
+| **T10** | **Dev B (Ali)** | Neon | Owns `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/styles/globals.css`, and `App.test.tsx`. Plain accessible Tailwind HTML controls (no `shadcn/ui`). Connects `T06`–`T09`, verifies synchronized `G08`/`G12` frames, and checks 100-statement navigation responsiveness. Other devs fix only their owned panel files if needed. | `T06`–`T09` + `M1` merged into `dev`. |
+
+## P5 · Browser E2E, docs, and release
+
+| Task | Owner | Model | Deliverable | Start gate |
+|---|---|---|---|---|
+| **T11b** | **Dev A (Joe)** | Neon | Publish `playwright.config.ts`, `e2e/helpers.ts`, `eslint.config.js`, `.prettierrc.json`, `e2e/playback.spec.ts`, `e2e/offline-accessibility.spec.ts`, and `docs/USER_GUIDE.md`. Check `999`/`1,000`/`1,001` cap edges and offline worker blocking in Docker Playwright. | Prep config/helpers early; final E2E run needs `T10`. |
+| **T11a** | **Dev C (Renz)** | Neon | Write `e2e/valid-sequence.spec.ts`, `e2e/rejected-sequence.spec.ts` (using `T11b` helpers), and `docs/PRESENTATION_NOTES.md`. | Draft notes early; E2E specs need `T10` + `T11b` helpers. |
+
+**M2 Release Gate:** Run unit, integration, Docker Playwright E2E, strict TypeScript, ESLint, Prettier, production build, offline check, and accessibility checks on `dev`. Confirm `D09` instructor reconciliation if claiming academic conformance. Complete **Neon** M2 audit and teammate approval, then merge `dev` into `main` for the classroom demo.
+
+Use [PLAN.md](docs/PLAN.md) for full acceptance criteria and [MODULES.md](docs/MODULES.md) for exact file paths.

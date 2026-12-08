@@ -1,0 +1,449 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-mono:
+    'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+}
+
+:root {
+  --ground: #101110;
+  --surface: #ffffff;
+  --well: #f4f4f2;
+  --well-active: #e5e5e2;
+  --obsidian: #101010;
+  --accent: #daed6d;
+  --ink: #101010;
+  --ink-soft: #5c5b59;
+  --line: rgba(16, 16, 16, 0.08);
+  --sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-press: 140ms;
+  --duration-state: 200ms;
+  --duration-panel: 240ms;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    position: relative;
+    background-color: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    caret-color: var(--obsidian);
+  }
+
+  /* Fixed pseudo-element avoids full-page gradient repaints on scroll. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(
+        ellipse 55% 78% at -12% -22%,
+        #c7ed54 0%,
+        #698b32 26%,
+        #364b20 49%,
+        transparent 78%
+      ),
+      radial-gradient(
+        ellipse 62% 80% at 107% 110%,
+        #c7ed54 0%,
+        #81a63c 23%,
+        #3e5926 47%,
+        transparent 78%
+      );
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--obsidian);
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(16, 16, 16, 0.14);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 16, 16, 0.24);
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.42);
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.58);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--surface);
+    outline-offset: 2px;
+  }
+
+  :where(.tx-card, nav) :focus-visible {
+    outline-color: var(--obsidian);
+  }
+}
+
+@layer components {
+  .tx-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 1px 2px rgba(16, 16, 16, 0.04);
+  }
+
+  .tx-well {
+    background: var(--well);
+    border-radius: 14px;
+  }
+
+  .tx-diagram-well {
+    background-color: var(--well);
+    background-image: radial-gradient(
+      rgba(16, 16, 16, 0.12) 1px,
+      transparent 1px
+    );
+    background-size: 14px 14px;
+    border-radius: 14px;
+  }
+
+  .tx-diagram-viewport {
+    container-type: size;
+    display: flex;
+    flex: 1;
+    min-height: 220px;
+    max-height: clamp(240px, 46dvh, 420px);
+    overflow: auto;
+  }
+
+  .tx-diagram-panel[data-expanded='true'] .tx-diagram-viewport {
+    max-height: none;
+  }
+
+  .tx-diagram-canvas {
+    --diagram-fit-width: min(100cqw, calc(100cqh * 956 / 520));
+    --diagram-base-width: var(--diagram-fit-width);
+    /* Auto margins center the canvas without putting scrollable edges out of reach. */
+    flex: none;
+    height: auto;
+    margin: auto;
+    max-width: none;
+  }
+
+  .tx-diagram-view-btn {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0 9px;
+    background: var(--well);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tx-diagram-view-btn:disabled {
+    color: #777674;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-diagram-view-btn:hover:not(:disabled) {
+      background: var(--well-active);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .tx-diagram-viewport {
+      flex: none;
+      height: clamp(240px, 44dvh, 360px);
+    }
+
+    .tx-diagram-panel[data-expanded='true'] {
+      height: calc(100dvh - 1rem);
+    }
+
+    .tx-diagram-panel[data-expanded='true'] .tx-diagram-viewport {
+      flex: 1;
+      height: auto;
+    }
+
+    .tx-diagram-canvas {
+      --diagram-base-width: max(640px, var(--diagram-fit-width));
+    }
+
+    .tx-diagram-view-btn {
+      min-width: 36px;
+      min-height: 36px;
+    }
+  }
+
+  .tx-obsidian-dock {
+    background: var(--obsidian);
+    color: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgba(16, 16, 16, 0.12);
+  }
+
+  .tx-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @keyframes tx-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.992);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .tx-panel-enter {
+    animation: tx-panel-in var(--duration-panel) var(--ease-out) both;
+  }
+
+  @media (min-width: 1024px) {
+    .tx-studio-grid[data-show-dpda='true'][data-show-trace='false'][data-diagram-expanded='false'] {
+      grid-template-columns: minmax(320px, 40%) minmax(0, 60%);
+    }
+
+    .tx-studio-grid[data-show-dpda='false'][data-show-trace='true'] {
+      grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 400px);
+    }
+
+    .tx-studio-grid[data-show-dpda='true'][data-show-trace='true'][data-diagram-expanded='false'] {
+      grid-template-columns: clamp(280px, 27vw, 360px) minmax(0, 1fr) clamp(
+          260px,
+          22vw,
+          320px
+        );
+    }
+  }
+
+  .tx-panel-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--well);
+    color: var(--ink-soft);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  .tx-panel-icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-panel-icon-btn:hover {
+      background: var(--well-active);
+      color: var(--ink);
+    }
+  }
+
+  .tx-btn {
+    transition:
+      transform var(--duration-press) var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .tx-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-btn:hover:not(:disabled) {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+  }
+
+  .tx-select {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-select:hover:not(:disabled) {
+      background-color: var(--well);
+    }
+  }
+
+  .tx-trace-row {
+    transition:
+      transform var(--duration-press) var(--ease-out),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .tx-trace-row:active:not(:disabled) {
+    transform: scale(0.992);
+  }
+
+  .tx-trace-detail-enter {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-trace-detail-enter {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+
+  .tx-nav-link {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  .tx-nav-link:active {
+    transform: scale(0.97);
+  }
+
+  .tx-verdict-enter {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-verdict-enter {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+  }
+
+  .tx-badge-enter {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 150ms var(--ease-out),
+      transform 150ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-badge-enter {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  .tx-svg-node-circle {
+    transition:
+      fill var(--duration-state) var(--ease-out),
+      stroke var(--duration-state) var(--ease-out),
+      stroke-width var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-node-text {
+    transition: fill var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-edge {
+    transition:
+      stroke var(--duration-state) var(--ease-out),
+      stroke-width var(--duration-state) var(--ease-out);
+  }
+
+  .tx-svg-rule-rect {
+    transition:
+      fill 160ms var(--ease-out),
+      stroke 160ms var(--ease-out),
+      stroke-width 160ms var(--ease-out);
+  }
+
+  .tx-svg-rule-text {
+    transition: fill 160ms var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .tx-btn:active:not(:disabled),
+  .tx-trace-row:active:not(:disabled),
+  .tx-nav-link:active,
+  .tx-panel-icon-btn:active {
+    transform: none;
+  }
+
+  .tx-panel-enter {
+    animation: none;
+  }
+
+  @starting-style {
+    .tx-verdict-enter,
+    .tx-badge-enter,
+    .tx-trace-detail-enter {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.monaco-editor .txguard-line-active {
+  background-color: rgba(218, 237, 109, 0.52);
+}
+
+.monaco-editor .txguard-line-rejected {
+  background-color: rgba(255, 228, 230, 0.85);
+}

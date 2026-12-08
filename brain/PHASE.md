@@ -1,29 +1,17 @@
 # Current phase
 
-## P0 - Planning and approval
+## P5 - Browser verification, docs, and release (M2 release gate)
 
-Status is awaiting plan review and explicit implementation authorization.
+Status is READY FOR RELEASE REVIEW on 8 December 2026 under balanced decisions `D01`–`D15`. Read [PLAN.md](../docs/PLAN.md#p5---browser-verification-docs-and-release) for `T11a`/`T11b` contracts, [SUPABASE_PLAN.md](../docs/SUPABASE_PLAN.md) for opt-in `D14` gates, and [VERIFICATION.md](../docs/VERIFICATION.md#release-checks) for `M2` release gates. All core tasks (`T01`–`T11b`) and PRs #19–#27 are merged on `origin/dev` (`93899d9`).
 
-Read [PLAN.md](../docs/PLAN.md#p0---planning-and-approval) for the full phase context. This file contains the current phase only.
+## Active focus
 
-## Completed planning work
-
-- [x] Review the audited v1.0.1 source and prior user decisions.
-- [x] Define the proposed architecture and file contracts in docs.
-- [x] Break the roadmap into tasks with dependencies, ownership, and evidence requirements.
-- [x] Record Effect boundaries and all required workhorse skills.
-- [x] Define the live-state limits and single-writer update procedure.
-- [x] Check planning links, task/decision references, ownership, source hash, and brain limits. Record results in docs/VERIFICATION.md.
-- [x] Scaffold the directory structure, write per-folder ASD-STE100 `<FOLDER_NAME_UPPERCASE>.md` human guides across all 21 project folders (keeping `docs/README.md` as the doc index), and enforce the strict AI-ignore rule under `D12` (no code files created).
-- [x] Create standalone `FOR-DEVS.md` with equal-difficulty 4-developer delegation, overlapping-dependency grouping, and dependency tags, and add the strict cross-developer warning rule under `D13`.
+- Final `M2` release review (`dev` to `main` release PR): confirm `D09` status and record formal teammate approval before merging to `main`.
 
 ## Exit checklist
 
-- [ ] Approve the detailed layout, interfaces, and tasks under D10.
-- [ ] Approve D06 identifiers and D07 grammar before parameter-dependent implementation.
-- [ ] Confirm the setup choices and human ownership needed for P1 under D11.
-- [ ] Resolve the governing academic proposal or retain an explicit academic-conformance blocker under D09.
-- [ ] Approve a limit policy under D08 before its dependent implementation and release checks.
-- [ ] Record explicit authorization to begin the approved portion of P1.
-
-The next authorized action is planning review. A checklist item needs an evidence or approval reference before it is marked complete. The Lead or Vice replaces this file when the current phase exits.
+- [x] `M1` engine audit (`T02`–`T05`), `P3` panels (`T06`–`T09`), `P4` workspace integration (`T10`, PR #15), `T11b` (PR #16), `T11a` (PR #17), opt-in Live Ledger (`D14`, PR #19), `M2` prep (PR #20), UI polish (PRs #21, #24), audit hardening (PRs #22, #23, #27), and sequence-first UI revamp (PR #25) merged into `dev`.
+- [x] Full `M2` technical audit verified on `origin/dev`: `26/26` Vitest files (`229/229` tests, `99.13%` engine branch coverage), offline `dist/` isolation (`0` Live Ledger chunks, `0` CDN URLs), `15/15` offline Playwright E2E specs, `2/2` Live Ledger Playwright E2E specs, strict TypeScript/ESLint/Prettier CI, and `98/98` valid Markdown links.
+- [x] Audit fixes and approved `D15` merged into `dev` (PR #27, CI `47998783872`).
+- [x] Teammate classroom dry-run (`README.md`, `docs/USER_GUIDE.md`, `docs/PRESENTATION_NOTES.md`) completed by Joe (8 December 2026); `D09` remains open.
+- [ ] Open and merge the `dev` to `main` release PR with recorded teammate approval and passing CI.
