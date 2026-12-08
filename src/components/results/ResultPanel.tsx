@@ -44,7 +44,7 @@ function splitDiagnosticPrefix(message: string): {
 function renderSelectedFrame(
   frame: SimulationFrame,
   onFocusLine: (line: number) => void,
-  embedded: boolean,
+  compact: boolean,
 ) {
   const maxFrameIndex = Math.max(0, frame.totalFrames - 1);
   const isSearchState =
@@ -56,7 +56,7 @@ function renderSelectedFrame(
       role="region"
       aria-label="Selected playback frame"
       className={
-        embedded
+        compact
           ? 'sr-only'
           : 'tx-well space-y-1.5 px-3 py-2.5 text-[12.5px] text-[#101010]'
       }
@@ -116,7 +116,7 @@ function renderSelectedFrame(
               )}
             </span>
           </div>
-          {embedded ? (
+          {compact ? (
             <span>Line {frame.activeLine}</span>
           ) : (
             <button
@@ -141,17 +141,15 @@ export function ResultPanel({
   runState,
   currentFrame,
   onFocusLine,
-  embedded = false,
-  spacious = false,
+  compact = false,
   onInspectDpda,
   onOpenTrace,
 }: ResultPanelProps & {
-  readonly embedded?: boolean;
-  readonly spacious?: boolean;
+  readonly compact?: boolean;
   readonly onInspectDpda?: () => void;
   readonly onOpenTrace?: () => void;
 }) {
-  const hideCompactDetails = embedded && !spacious;
+  const hideCompactDetails = compact;
   const renderVerdict = () => {
     switch (runState.status) {
       case 'IDLE':
@@ -335,9 +333,9 @@ export function ResultPanel({
             </p>
             <ul
               className={
-                spacious
-                  ? 'max-h-72 space-y-1.5 overflow-y-auto pt-0.5'
-                  : 'max-h-24 space-y-1 overflow-y-auto pt-0.5'
+                compact
+                  ? 'max-h-24 space-y-1 overflow-y-auto pt-0.5'
+                  : 'max-h-72 space-y-1.5 overflow-y-auto pt-0.5'
               }
             >
               {runState.diagnostics.map((diagnostic, index) => (
@@ -426,18 +424,16 @@ export function ResultPanel({
     <section
       aria-label="Validation result"
       className={
-        embedded
-          ? spacious
-            ? 'flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-black/[0.07] pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4'
-            : 'shrink-0 border-t border-black/[0.07] pt-2.5'
-          : 'tx-card space-y-2.5 p-4'
+        compact
+          ? 'shrink-0 border-t border-black/[0.07] pt-2.5'
+          : 'flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-black/[0.07] pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4'
       }
     >
       <h2
         className={
-          spacious
-            ? 'text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]'
-            : 'sr-only'
+          compact
+            ? 'sr-only'
+            : 'text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]'
         }
       >
         Validation Result
@@ -454,7 +450,7 @@ export function ResultPanel({
       {showInspectorActions ? (
         <div
           className={`flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-3 ${
-            spacious ? 'mt-auto' : ''
+            compact ? '' : 'mt-auto'
           }`}
         >
           {onInspectDpda !== undefined ? (

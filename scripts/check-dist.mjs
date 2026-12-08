@@ -6,10 +6,19 @@ const FORBIDDEN =
   /api\/ledger|demo_accounts|https?:\/\/(?:cdn\.|unpkg\.|cdnjs\.|fonts\.(?:googleapis|gstatic)\.|[a-z0-9.-]*jsdelivr\.|esm\.sh)/i;
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-  .filter((entry) => entry.isFile() && /\.(?:js|css|html|json)$/.test(entry.name))
+  .filter(
+    (entry) => entry.isFile() && /\.(?:js|css|html|json)$/.test(entry.name),
+  )
   .map((entry) => join(entry.parentPath, entry.name));
 
-const leaks = files.filter((file) => FORBIDDEN.test(readFileSync(file, 'utf8')));
+if (files.length === 0) {
+  console.error('dist/ has no built text files to verify.');
+  process.exit(1);
+}
+
+const leaks = files.filter((file) =>
+  FORBIDDEN.test(readFileSync(file, 'utf8')),
+);
 
 if (leaks.length > 0) {
   console.error(`dist/ is not offline-clean:\n${leaks.join('\n')}`);

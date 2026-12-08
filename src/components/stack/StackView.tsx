@@ -190,14 +190,12 @@ export function StackView({
   stack,
   event,
   hadPriorSearchPops = false,
-  embedded = false,
-}: StackViewProps & { readonly embedded?: boolean }) {
+}: StackViewProps) {
   const headingId = useId();
   const containerRef = useRef<HTMLElement | null>(null);
   const stackDelta = useMemo(() => deriveStackDelta(event), [event]);
 
   const topSymbol: StackSymbol | undefined = stack[stack.length - 1];
-  const topLabel = topSymbol ? formatStackSymbol(topSymbol) : 'Empty';
   const stackSummary = formatStackSnapshot(stack);
   const feedbackText = formatFeedbackText(
     stackDelta,
@@ -397,96 +395,51 @@ export function StackView({
     </ol>
   );
 
-  if (embedded) {
-    const shortAction = formatShortStackAction(stackDelta);
-
-    return (
-      <section
-        ref={containerRef}
-        aria-labelledby={headingId}
-        className="shrink-0"
-      >
-        <h2 id={headingId} className="sr-only">
-          Frame stack
-        </h2>
-        <p data-testid="stack-feedback" className="sr-only">
-          {feedbackText}
-        </p>
-        <span className="sr-only">Bottom → Top: {stackSummary}</span>
-
-        <div className="tx-well flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-xs text-[#101010]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="text-[12.5px] font-semibold tracking-[0.02em] text-[#5c5b59]"
-            >
-              Stack
-            </span>
-            {stackPillsList}
-            {stackDelta.kind === 'POP' ? (
-              <span
-                data-stack-pop-badge="true"
-                className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[12.5px] font-semibold text-amber-950"
-              >
-                Removed: {formatStackSymbol(stackDelta.symbol)}
-              </span>
-            ) : null}
-          </div>
-          <div
-            aria-hidden="true"
-            className="flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-[#5c5b59] tabular-nums"
-          >
-            {shortAction !== null ? (
-              <>
-                <span>{shortAction}</span>
-                <span className="text-[#9c9b97]">·</span>
-              </>
-            ) : null}
-            <span>Depth {stack.length}</span>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const shortAction = formatShortStackAction(stackDelta);
 
   return (
     <section
       ref={containerRef}
       aria-labelledby={headingId}
-      className="tx-card p-4"
+      className="shrink-0"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/[0.08] pb-2">
-        <h2
-          id={headingId}
-          className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"
-        >
-          Frame stack
-        </h2>
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-[#5c5b59]">
-          <span>Frame {frameIndex}</span>
-          <span>Depth: {stack.length}</span>
-          <span>Top: {topLabel}</span>
-        </div>
-      </div>
+      <h2 id={headingId} className="sr-only">
+        Frame stack
+      </h2>
+      <p data-testid="stack-feedback" className="sr-only">
+        {feedbackText}
+      </p>
+      <span className="sr-only">Bottom → Top: {stackSummary}</span>
 
-      <div className="mt-2.5">{stackPillsList}</div>
-
-      <div className="tx-well mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs text-[#101010]">
-        <p data-testid="stack-feedback" className="font-medium">
-          {feedbackText}
-        </p>
+      <div className="tx-well flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-xs text-[#101010]">
         <div className="flex flex-wrap items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="text-[12.5px] font-semibold tracking-[0.02em] text-[#5c5b59]"
+          >
+            Stack
+          </span>
+          {stackPillsList}
           {stackDelta.kind === 'POP' ? (
             <span
               data-stack-pop-badge="true"
-              className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-amber-950"
+              className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[12.5px] font-semibold text-amber-950"
             >
               Removed: {formatStackSymbol(stackDelta.symbol)}
             </span>
           ) : null}
-          <span className="font-mono text-xs text-[#5c5b59]">
-            Bottom → Top: {stackSummary}
-          </span>
+        </div>
+        <div
+          aria-hidden="true"
+          className="flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-[#5c5b59] tabular-nums"
+        >
+          {shortAction !== null ? (
+            <>
+              <span>{shortAction}</span>
+              <span className="text-[#9c9b97]">·</span>
+            </>
+          ) : null}
+          <span>Depth {stack.length}</span>
         </div>
       </div>
     </section>

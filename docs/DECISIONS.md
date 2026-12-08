@@ -1,6 +1,6 @@
 # Decision register
 
-Updated on 8 December 2026 (`D14` merged, `D15` approved). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D14` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
+Updated on 8 December 2026 (`D14` merged, `D15` approved). APPROVED means the user explicitly chose the option. PENDING means the user has not approved it. Planning, balanced decisions `D01`–`D15` (retiring `D05` Effect adoption and `D12` uppercase folder guides), and Phase `P1` (`T01` scaffold, Docker setup, package installation, and shared contracts on a task branch via PR to `dev`) are approved. Per-task dependency gates govern `T02`–`T11b`, with `M1` before `T10` integration and `M2` before `dev` to `main` release.
 
 ## D01 - Application architecture
 

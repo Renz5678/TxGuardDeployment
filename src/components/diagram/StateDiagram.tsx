@@ -466,11 +466,9 @@ export function StateDiagram({
   transitionFromState = null,
   isPlaying = false,
   frameIndex,
-  embedded = false,
   expanded = false,
   onToggleExpanded,
 }: StateDiagramProps & {
-  readonly embedded?: boolean;
   readonly expanded?: boolean;
   readonly onToggleExpanded?: () => void;
 }) {
@@ -679,7 +677,7 @@ export function StateDiagram({
   return (
     <section
       aria-labelledby={headingId}
-      className={embedded ? 'flex min-h-0 flex-1 flex-col' : 'tx-card p-4'}
+      className="flex min-h-0 flex-1 flex-col"
     >
       <div className="mb-2 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <h2
@@ -718,103 +716,87 @@ export function StateDiagram({
             {activeRule ?? 'None'}
           </span>
         </div>
-        {embedded ? (
-          <div
-            role="group"
-            aria-label="Diagram view controls"
-            className="ml-auto flex flex-wrap items-center gap-1.5"
+        <div
+          role="group"
+          aria-label="Diagram view controls"
+          className="ml-auto flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            type="button"
+            className="tx-diagram-view-btn"
+            aria-label="Zoom out"
+            title="Zoom out"
+            aria-controls={viewportId}
+            disabled={zoom === 'fit' || zoom === 1}
+            onClick={() =>
+              setZoom((current) =>
+                Math.max(1, (current === 'fit' ? 1 : current) - 0.25),
+              )
+            }
           >
+            −
+          </button>
+          <button
+            type="button"
+            className="tx-diagram-view-btn"
+            aria-label="Zoom in"
+            title="Zoom in"
+            aria-controls={viewportId}
+            disabled={zoom === 2.5}
+            onClick={() =>
+              setZoom((current) =>
+                Math.min(2.5, (current === 'fit' ? 1 : current) + 0.25),
+              )
+            }
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="tx-diagram-view-btn"
+            aria-controls={viewportId}
+            onClick={fitDiagram}
+          >
+            Fit
+          </button>
+          {onToggleExpanded ? (
             <button
               type="button"
               className="tx-diagram-view-btn"
-              aria-label="Zoom out"
-              title="Zoom out"
+              aria-expanded={expanded}
               aria-controls={viewportId}
-              disabled={zoom === 'fit' || zoom === 1}
-              onClick={() =>
-                setZoom((current) =>
-                  Math.max(1, (current === 'fit' ? 1 : current) - 0.25),
-                )
-              }
+              onClick={onToggleExpanded}
             >
-              −
+              {expanded ? 'Restore diagram' : 'Expand diagram'}
             </button>
-            <button
-              type="button"
-              className="tx-diagram-view-btn"
-              aria-label="Zoom in"
-              title="Zoom in"
-              aria-controls={viewportId}
-              disabled={zoom === 2.5}
-              onClick={() =>
-                setZoom((current) =>
-                  Math.min(2.5, (current === 'fit' ? 1 : current) + 0.25),
-                )
-              }
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="tx-diagram-view-btn"
-              aria-controls={viewportId}
-              onClick={fitDiagram}
-            >
-              Fit
-            </button>
-            {onToggleExpanded ? (
-              <button
-                type="button"
-                className="tx-diagram-view-btn"
-                aria-expanded={expanded}
-                aria-controls={viewportId}
-                onClick={onToggleExpanded}
-              >
-                {expanded ? 'Restore diagram' : 'Expand diagram'}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
-      {embedded ? (
-        <p id={panHintId} className="sr-only">
-          Scroll or swipe to pan when the diagram is larger than the panel.
-        </p>
-      ) : null}
+      <p id={panHintId} className="sr-only">
+        Scroll or swipe to pan when the diagram is larger than the panel.
+      </p>
       <div
         ref={viewportRef}
         id={viewportId}
         role="region"
         aria-label="DPDA state transition diagram"
-        aria-describedby={embedded ? panHintId : undefined}
+        aria-describedby={panHintId}
         tabIndex={0}
-        className={
-          embedded
-            ? 'tx-diagram-well tx-diagram-viewport border border-black/[0.06] p-1.5'
-            : 'tx-diagram-well overflow-x-auto border border-black/[0.08] p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]'
-        }
+        className="tx-diagram-well tx-diagram-viewport border border-black/[0.06] p-1.5"
       >
         <svg
           ref={svgRef}
           viewBox="0 0 956 520"
           role="img"
           aria-labelledby={`${titleId} ${descId}`}
-          className={
-            embedded
-              ? 'tx-diagram-canvas'
-              : 'h-auto w-full min-w-[520px] lg:min-w-0'
-          }
-          style={
-            embedded
-              ? {
-                  width:
-                    zoom === 'fit'
-                      ? 'var(--diagram-fit-width)'
-                      : `calc(var(--diagram-base-width) * ${zoom})`,
-                }
-              : undefined
-          }
+          className="tx-diagram-canvas"
+          style={{
+            width:
+              zoom === 'fit'
+                ? 'var(--diagram-fit-width)'
+                : `calc(var(--diagram-base-width) * ${zoom})`,
+          }}
         >
           <title id={titleId}>
             TxGuard Deterministic Pushdown Automaton State Diagram

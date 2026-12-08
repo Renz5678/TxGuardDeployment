@@ -136,18 +136,30 @@ function mergeOrderedSteps(
   return steps;
 }
 
-function findUnscopedTransfers(
+function findLedgerScopeDiagnostics(
   steps: readonly LedgerStep[],
 ): readonly ScriptDiagnostic[] {
   const diagnostics: ScriptDiagnostic[] = [];
   let depth = 0;
+  let completedTopLevelTx = false;
 
   for (const step of steps) {
     if (step.kind === 'CONTROL') {
       if (step.operation.kind === 'BEGIN') {
+        if (depth === 0 && completedTopLevelTx) {
+          diagnostics.push({
+            line: step.line,
+            raw: step.raw,
+            code: 'INVALID_LEDGER_ACTION',
+            message: `Line ${step.line}: Live Ledger executes one top-level BEGIN ... COMMIT transaction per run.`,
+          });
+        }
         depth += 1;
       } else if (step.operation.kind === 'COMMIT') {
         depth = Math.max(0, depth - 1);
+        if (depth === 0) {
+          completedTopLevelTx = true;
+        }
       }
       continue;
     }
@@ -297,7 +309,7 @@ export function evaluateLedgerScript(source: string): GuardEvaluationResult {
   }
 
   const steps = mergeOrderedSteps(parsedControl.operations, actionSteps);
-  const scopeDiagnostics = findUnscopedTransfers(steps);
+  const scopeDiagnostics = findLedgerScopeDiagnostics(steps);
   const [firstScopeDiagnostic, ...restScopeDiagnostics] = scopeDiagnostics;
   if (firstScopeDiagnostic !== undefined) {
     return {
