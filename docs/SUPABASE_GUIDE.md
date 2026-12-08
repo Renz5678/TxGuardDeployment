@@ -81,7 +81,7 @@ PostgreSQL does not support nested `BEGIN` statements natively (a second `BEGIN`
    ```
 3. Start the frontend in a second terminal with `VITE_ENABLE_LIVE_LEDGER=true` and `LEDGER_API_TARGET` pointing to the backend container over the Compose network:
    ```powershell
-   docker compose run --rm -p 5173:5173 -e VITE_ENABLE_LIVE_LEDGER=true -e LEDGER_API_TARGET=http://txguard-ledger:4000 app npm run dev
+   docker compose run --rm -p 127.0.0.1:5173:5173 -e VITE_ENABLE_LIVE_LEDGER=true -e LEDGER_API_TARGET=http://txguard-ledger:4000 app npm run dev -- --host 0.0.0.0
    ```
 
 ## Step 4 — Demo scenarios to verify

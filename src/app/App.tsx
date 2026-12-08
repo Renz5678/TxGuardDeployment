@@ -284,9 +284,11 @@ function WorkspaceContent({
     }
     validateSource();
     setDiagramExpanded(false);
-    sequencePanelRef.current?.scrollIntoView?.({
-      block: 'start',
-      behavior: 'instant',
+    requestAnimationFrame(() => {
+      sequencePanelRef.current?.scrollIntoView?.({
+        block: 'start',
+        behavior: 'instant',
+      });
     });
     requestFocusLine(1);
   }
@@ -474,7 +476,6 @@ function WorkspaceContent({
               }`}
             >
               <SequenceEditor
-                embedded
                 source={source}
                 activeLine={activeLine}
                 focusRequest={focusRequest}
@@ -493,8 +494,7 @@ function WorkspaceContent({
               />
 
               <ResultPanel
-                embedded
-                spacious={isDefaultFocus}
+                compact={!isDefaultFocus}
                 runState={runState}
                 currentFrame={currentFrame}
                 onFocusLine={requestFocusLine}
@@ -511,7 +511,6 @@ function WorkspaceContent({
                 className="tx-card tx-diagram-panel tx-panel-enter flex min-w-0 scroll-mt-2 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0"
               >
                 <StateDiagram
-                  embedded
                   expanded={isDiagramExpanded}
                   onToggleExpanded={toggleExpandedDiagram}
                   activeState={activeState}
@@ -522,7 +521,6 @@ function WorkspaceContent({
                 />
 
                 <StackView
-                  embedded
                   frameIndex={currentFrame?.frameIndex ?? 0}
                   stack={currentFrame?.stack ?? INITIAL_STACK}
                   event={currentFrame?.event ?? null}
@@ -556,7 +554,6 @@ function WorkspaceContent({
                 className="tx-card tx-panel-enter relative min-w-0 lg:h-full lg:min-h-0"
               >
                 <TransitionTrace
-                  embedded
                   events={events}
                   selectedFrameIndex={currentFrame?.frameIndex ?? 0}
                   onSeekFrame={onSeekFrame}

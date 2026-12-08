@@ -29,7 +29,7 @@ Docker runs Node `22` LTS and Playwright Chromium inside one shared container (`
 4. Serve the built static production preview offline on port `4173`:
    ```bash
    docker compose stop app
-   docker compose run --rm -p 4173:4173 app npm run preview
+   docker compose run --rm -p 127.0.0.1:4173:4173 app npm run preview -- --host 0.0.0.0
    ```
 
 ## Offline classroom fallback with host Node
@@ -57,9 +57,10 @@ If Docker is unavailable on a demo machine, use Node `22` LTS or newer (`.nvmrc`
 
 | Script | Purpose |
 |---|---|
-| `npm run dev` | Start the Vite development server on `0.0.0.0:5173`. |
+| `npm run dev` | Start the Vite development server on `127.0.0.1:5173`. |
 | `npm run typecheck` | Run strict TypeScript checks (`tsconfig.app.json` and `tsconfig.node.json`). |
 | `npm run build` | Run `typecheck` and build the static bundle into `dist/`. |
+| `npm run check:dist` | Verify `dist/` contains zero Live Ledger chunks or external CDN URLs. |
 | `npm run preview` | Serve the production `dist/` bundle locally on port `4173`. |
 | `npm run lint` | Run ESLint across engine, UI, and E2E TypeScript files. |
 | `npm run format:check` | Verify Prettier formatting (`singleQuote`, LF line endings). |
@@ -81,7 +82,7 @@ If Docker is unavailable on a demo machine, use Node `22` LTS or newer (`.nvmrc`
 - [User guide](docs/USER_GUIDE.md) for input syntax, panel semantics, diagnostics, and accessibility.
 - [Project file guide](docs/README.md) for the full `docs/` reading order.
 - [Developer workflow](FOR-DEVS.md) for team assignments, per-task gates, and run-once setup.
-- [Decision register](docs/DECISIONS.md) and [verification plan](docs/VERIFICATION.md) for `D01`–`D14` and `M1`/`M2` gates.
+- [Decision register](docs/DECISIONS.md) and [verification plan](docs/VERIFICATION.md) for `D01`–`D15` and `M1`/`M2` gates.
 - [Audited source of truth (v1.0.1)](TxGuard_Studio_Source_of_Truth_Audited.md) and [group planning brief PDF](output/pdf/TxGuard_Studio_Group_Planning_Brief.pdf).
 - [Presentation notes](docs/PRESENTATION_NOTES.md) for the five-part classroom demonstration script and instructor Q&A.
 - [Supabase live transaction guard guide](docs/SUPABASE_GUIDE.md) for the optional opt-in PostgreSQL demo (`VITE_ENABLE_LIVE_LEDGER=true`, disabled in default offline builds).

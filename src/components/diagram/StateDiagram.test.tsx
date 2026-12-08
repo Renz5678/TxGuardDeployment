@@ -504,6 +504,10 @@ describe('StateDiagram', () => {
       name: 'DPDA state transition diagram',
     });
     await user.tab();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveFocus();
+    await user.tab();
     expect(region).toHaveFocus();
 
     const svg = container.querySelector('svg');
@@ -816,12 +820,11 @@ describe('StateDiagram', () => {
     expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
   });
 
-  it('controls zoom bounds, fit reset, and expand toggle in embedded mode', async () => {
+  it('controls zoom bounds, fit reset, and expand toggle', async () => {
     const user = userEvent.setup();
     const onToggleExpanded = vi.fn();
     const { container, rerender } = render(
       <StateDiagram
-        embedded
         expanded={false}
         onToggleExpanded={onToggleExpanded}
         activeState={{ kind: 'NORMAL' }}
@@ -859,7 +862,6 @@ describe('StateDiagram', () => {
 
     rerender(
       <StateDiagram
-        embedded
         expanded
         onToggleExpanded={onToggleExpanded}
         activeState={{ kind: 'NORMAL' }}

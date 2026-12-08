@@ -303,25 +303,39 @@ describe('dbExecutor', () => {
   });
 
   it('applies SET LOCAL statement_timeout after every top-level BEGIN in sequential transactions', async () => {
-    const script = [
-      'BEGIN',
-      'TRANSFER(Alice, Bob, 100)',
-      'COMMIT',
-      'BEGIN',
-      'TRANSFER(Bob, Carol, 50)',
-      'COMMIT',
-    ].join('\n');
-
-    const evaluated = evaluateLedgerScript(script);
-    if (evaluated.status !== 'ALLOWED') {
-      throw new Error(`Expected ALLOWED script, got ${evaluated.status}`);
-    }
+    const statements = [
+      { line: 1, label: 'BEGIN', sql: 'BEGIN', params: [] },
+      {
+        line: 2,
+        label: 'Debit Alice (-100)',
+        sql: 'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
+        params: [100, 'Alice'],
+      },
+      {
+        line: 2,
+        label: 'Credit Bob (+100)',
+        sql: 'UPDATE demo_accounts SET balance = balance + $1 WHERE name = $2',
+        params: [100, 'Bob'],
+      },
+      { line: 3, label: 'COMMIT', sql: 'COMMIT', params: [] },
+      { line: 4, label: 'BEGIN', sql: 'BEGIN', params: [] },
+      {
+        line: 5,
+        label: 'Debit Bob (-50)',
+        sql: 'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
+        params: [50, 'Bob'],
+      },
+      {
+        line: 5,
+        label: 'Credit Carol (+50)',
+        sql: 'UPDATE demo_accounts SET balance = balance + $1 WHERE name = $2',
+        params: [50, 'Carol'],
+      },
+      { line: 6, label: 'COMMIT', sql: 'COMMIT', params: [] },
+    ] as const;
 
     const fake = createFakePool();
-    const result = await executeGuardedPlan(
-      fake.pool,
-      translateStepsToSql(evaluated.steps),
-    );
+    const result = await executeGuardedPlan(fake.pool, statements);
     expect(result.status).toBe('COMMITTED');
 
     const timeoutCalls = fake.queries.filter(

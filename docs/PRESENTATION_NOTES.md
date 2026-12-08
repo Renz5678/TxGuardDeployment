@@ -1,13 +1,13 @@
 # TxGuard Studio presentation notes
 
-Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D14, origin/dev 93899d9, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
+Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D15, production dist/ Playwright E2E specs, and teammate dry-run completed by Joe on 8 December 2026).`
 
 Use this script to deliver the five-part classroom demonstration for **COSC 302 — Automata and Language Theory** (PUP Manila, A.Y. 2026–2027). All terms match [GLOSSARY.md](GLOSSARY.md). All formal rules and fixtures match [TxGuard_Studio_Source_of_Truth_Audited.md](../TxGuard_Studio_Source_of_Truth_Audited.md) (§§3–4, §10.2, §15) and [DECISIONS.md](DECISIONS.md). See [the project file guide](README.md) for the full documentation set.
 
 ## Pre-demo setup checklist
 
 1. Verify the classroom machine runs the released `main` branch after the `M2` release gate passes (see [USER_GUIDE.md](USER_GUIDE.md) and [README.md](../README.md)).
-2. Start the offline static preview with Docker (`docker compose stop app`, `docker compose run --rm app npm run build`, then `docker compose run --rm -p 4173:4173 app npm run preview`) or host Node `>= 22` (`npm run build && npm run preview`).
+2. Start the offline static preview with Docker (`docker compose stop app`, `docker compose run --rm app npm run build`, then `docker compose run --rm -p 127.0.0.1:4173:4173 app npm run preview -- --host 0.0.0.0`) or host Node `>= 22` (`npm run build && npm run preview`).
 3. Confirm the app loads locally with zero external network calls (local `Monaco` workers, inline `<svg>` diagram, and local styles).
 4. Confirm you can step with `Next transition`, `Next statement`, `Previous`, `Reset`, and `Play` / `Pause`, and that clicking any trace row seeks both the stack and the state diagram to the same playback frame.
 5. Verify the `D09` instructor reconciliation status in [DECISIONS.md](DECISIONS.md#d09---governing-academic-proposal) before making any academic conformance claim.

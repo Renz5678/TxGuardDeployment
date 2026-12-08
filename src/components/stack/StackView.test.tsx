@@ -391,7 +391,7 @@ describe('StackView', () => {
     const emptyStack = [] as unknown as StackSnapshot;
     render(<StackView frameIndex={0} stack={emptyStack} event={null} />);
 
-    expect(screen.getByText('Top: Empty')).toBeInTheDocument();
+    expect(screen.getByText('Depth 0')).toBeInTheDocument();
     expect(screen.getByTestId('stack-feedback')).toHaveTextContent(
       'Stack is empty.',
     );
@@ -418,7 +418,7 @@ describe('StackView', () => {
     expect(items[0]).toHaveTextContent('Z₀');
     expect(items[1]).toHaveTextContent('… 974 more');
     expect(items[25]).toHaveAttribute('data-stack-top', 'true');
-    expect(screen.getByText('Depth: 999')).toBeInTheDocument();
+    expect(screen.getByText('Depth 999')).toBeInTheDocument();
     expect(screen.getByText(/\(depth 999\)/)).toBeInTheDocument();
   });
 });

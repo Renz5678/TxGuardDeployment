@@ -130,9 +130,7 @@ export function SequenceEditor({
   onValidate,
   onUndoLedgerImport,
   isPlaying = false,
-  embedded = false,
 }: SequenceEditorProps & {
-  readonly embedded?: boolean;
   readonly onUndoLedgerImport?: (() => void) | undefined;
 }) {
   const [useFallback, setUseFallback] = useState(
@@ -448,11 +446,7 @@ export function SequenceEditor({
   return (
     <section
       aria-label="Transaction sequence editor panel"
-      className={
-        embedded
-          ? 'flex min-h-0 flex-1 flex-col gap-2'
-          : 'tx-card space-y-3 p-4'
-      }
+      className="flex min-h-0 flex-1 flex-col gap-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]">
@@ -487,7 +481,7 @@ export function SequenceEditor({
           ref={textareaRef}
           aria-label="Transaction sequence editor"
           spellCheck={false}
-          rows={embedded ? 7 : 9}
+          rows={7}
           value={source}
           onChange={(event) => onChangeSource(event.target.value)}
           onKeyDown={(event) => {
@@ -496,19 +490,13 @@ export function SequenceEditor({
               onValidate();
             }
           }}
-          className={`w-full rounded-[14px] border border-black/[0.06] bg-[#f4f4f2] p-3 font-mono text-[14px] font-semibold text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 ${
-            embedded ? 'min-h-[140px] flex-1 resize-none' : ''
-          }`}
+          className="min-h-[140px] w-full flex-1 resize-none rounded-[14px] border border-black/[0.06] bg-[#f4f4f2] p-3 font-mono text-[14px] font-semibold text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20"
         />
       ) : (
         <div
           ref={containerRef}
           data-testid="monaco-editor-container"
-          className={
-            embedded
-              ? 'min-h-[160px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#f4f4f2]'
-              : 'h-56 w-full overflow-hidden rounded-[14px] border border-black/[0.08] bg-[#f4f4f2]'
-          }
+          className="min-h-[160px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#f4f4f2]"
         />
       )}
 
@@ -517,11 +505,7 @@ export function SequenceEditor({
         role="region"
         aria-label="Editor status summary"
         aria-live={isPlaying ? 'off' : 'polite'}
-        className={
-          embedded
-            ? 'sr-only'
-            : 'tx-well border border-black/[0.06] p-2.5 text-xs text-[#5c5b59]'
-        }
+        className="sr-only"
       >
         <p className="font-medium text-[#5c5b59]">
           {lineCount === 0

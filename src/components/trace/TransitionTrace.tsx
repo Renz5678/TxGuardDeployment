@@ -272,8 +272,7 @@ export function TransitionTrace({
   events,
   selectedFrameIndex,
   onSeekFrame,
-  embedded = false,
-}: TransitionTraceProps & { readonly embedded?: boolean }) {
+}: TransitionTraceProps) {
   const headingId = useId();
   const [prevSelection, setPrevSelection] = useState<{
     readonly events: readonly TransitionEvent[];
@@ -373,18 +372,10 @@ export function TransitionTrace({
   return (
     <section
       aria-labelledby={headingId}
-      className={
-        embedded
-          ? 'flex max-h-[28rem] flex-col p-3.5 lg:h-full lg:max-h-none'
-          : 'tx-card flex max-h-[28rem] flex-col p-3.5 lg:h-full lg:max-h-none'
-      }
+      className="flex max-h-[28rem] flex-col p-3.5 lg:h-full lg:max-h-none"
     >
       <div className="shrink-0 border-b border-black/[0.07] pb-2">
-        <div
-          className={`flex items-baseline justify-between gap-2 ${
-            embedded ? 'pr-9' : ''
-          }`}
-        >
+        <div className="flex items-baseline justify-between gap-2 pr-9">
           <h2
             id={headingId}
             className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"

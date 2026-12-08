@@ -164,6 +164,7 @@ describe('evaluateLedgerScript', () => {
       'BEGIN\nTRANSFER(Alice, Bob, 1000001)\nCOMMIT',
       'TRANSFER(Alice, Bob, 50)',
       'BEGIN\nCOMMIT\nTRANSFER(Alice, Bob, 50)',
+      'BEGIN\nTRANSFER(Alice, Bob, 50)\nCOMMIT\nBEGIN\nTRANSFER(Bob, Carol, 25)\nCOMMIT',
     ];
 
     for (const script of invalidScripts) {
@@ -174,6 +175,20 @@ describe('evaluateLedgerScript', () => {
       }
       expect(result.reason).toBe('INPUT_ERROR');
     }
+  });
+
+  it('allows nested transactions inside one top-level BEGIN ... COMMIT block', () => {
+    const nested = evaluateLedgerScript(
+      [
+        'BEGIN',
+        'TRANSFER(Alice, Bob, 50)',
+        'BEGIN',
+        'TRANSFER(Bob, Carol, 25)',
+        'COMMIT',
+        'COMMIT',
+      ].join('\n'),
+    );
+    expect(nested.status).toBe('ALLOWED');
   });
 
   it('allows 1,000 total steps and blocks 1,001 steps with APPLICATION_LIMIT', () => {
