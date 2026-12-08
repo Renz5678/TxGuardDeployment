@@ -236,6 +236,7 @@ function WorkspaceContent({
 
   const isDefaultFocus = !showDpda && !showTrace;
   const isDiagramExpanded = showDpda && diagramExpanded;
+  const isTraceVisible = showTrace && !isDiagramExpanded;
 
   function toggleDpda() {
     if (showDpda) {
@@ -248,7 +249,7 @@ function WorkspaceContent({
   }
 
   function toggleTrace() {
-    if (showTrace) {
+    if (isTraceVisible) {
       setShowTrace(false);
       return;
     }
@@ -361,15 +362,13 @@ function WorkspaceContent({
 
               <button
                 type="button"
-                aria-pressed={showTrace}
+                aria-pressed={isTraceVisible}
                 aria-controls={
-                  showTrace && !isDiagramExpanded
-                    ? 'studio-trace-panel'
-                    : undefined
+                  isTraceVisible ? 'studio-trace-panel' : undefined
                 }
                 onClick={toggleTrace}
                 className={`tx-btn inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold ${
-                  showTrace
+                  isTraceVisible
                     ? 'border-transparent bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
                     : 'border-black/[0.08] bg-white text-[#101010] hover:bg-[#f4f4f2]'
                 }`}
@@ -378,7 +377,7 @@ function WorkspaceContent({
                 {events.length > 0 ? (
                   <span
                     className={`rounded-full px-1.5 py-px font-mono text-[11px] tabular-nums ${
-                      showTrace
+                      isTraceVisible
                         ? 'bg-white/15 text-[#daed6d]'
                         : 'bg-[#f4f4f2] text-[#5c5b59]'
                     }`}
@@ -551,7 +550,7 @@ function WorkspaceContent({
               </div>
             ) : null}
 
-            {showTrace && !isDiagramExpanded ? (
+            {isTraceVisible ? (
               <div
                 id="studio-trace-panel"
                 className="tx-card tx-panel-enter relative min-w-0 lg:h-full lg:min-h-0"

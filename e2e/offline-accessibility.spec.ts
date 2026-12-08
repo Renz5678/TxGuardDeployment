@@ -704,4 +704,48 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     expect(audit.pageErrors).toEqual([]);
     expect(audit.consoleErrors).toEqual([]);
   });
+
+  test('expands DPDA diagram to full grid width on desktop with Trace off or on', async ({
+    page,
+  }) => {
+    const audit = await attachOfflineNetworkGuard(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openStudio(page);
+
+    await openDpdaPanel(page);
+    const grid = page.getByTestId('studio-grid');
+    const dpdaPanel = page.locator('#studio-dpda-panel');
+    const traceToggle = page.getByRole('button', { name: /^Trace/ });
+
+    const beforeExpand = await dpdaPanel.boundingBox();
+    const gridBox = await grid.boundingBox();
+    expect(beforeExpand).not.toBeNull();
+    expect(gridBox).not.toBeNull();
+    expect(beforeExpand!.width).toBeLessThan(gridBox!.width - 100);
+
+    await page.getByRole('button', { name: 'Expand diagram' }).click();
+    const expandedWithoutTrace = await dpdaPanel.boundingBox();
+    expect(expandedWithoutTrace!.width).toBeGreaterThanOrEqual(
+      gridBox!.width - 2,
+    );
+
+    await page.getByRole('button', { name: 'Restore diagram' }).click();
+    await traceToggle.click();
+    await expect(getTraceSection(page)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Expand diagram' }).click();
+    await expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
+    const expandedWithTrace = await dpdaPanel.boundingBox();
+    expect(expandedWithTrace!.width).toBeGreaterThanOrEqual(gridBox!.width - 2);
+
+    // One click on Trace exits expanded mode and restores Trace visibly.
+    await traceToggle.click();
+    await expect(grid).toHaveAttribute('data-diagram-expanded', 'false');
+    await expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(getTraceSection(page)).toBeVisible();
+
+    expect(audit.blockedExternalRequests).toEqual([]);
+    expect(audit.pageErrors).toEqual([]);
+    expect(audit.consoleErrors).toEqual([]);
+  });
 });

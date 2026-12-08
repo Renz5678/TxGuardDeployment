@@ -737,17 +737,30 @@ describe('App workspace integration (T10)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
     expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'true');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
     expect(
       screen.queryByRole('heading', { name: /Transition trace/i }),
     ).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Restore diagram' }));
     expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
     expect(
       screen.getByRole('heading', { name: /Transition trace/i }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Hide Trace panel' }));
+    // Clicking Trace once while expanded with Trace previously open exits expanded mode and shows Trace.
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'true');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(traceToggle);
+    expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('heading', { name: /Transition trace/i }),
+    ).toBeInTheDocument();
+
+    await user.click(traceToggle);
     expect(studioGrid).toHaveAttribute('data-show-trace', 'false');
     expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
 
@@ -757,9 +770,14 @@ describe('App workspace integration (T10)', () => {
     await user.click(traceToggle);
     expect(studioGrid).toHaveAttribute('data-diagram-expanded', 'false');
     expect(studioGrid).toHaveAttribute('data-show-trace', 'true');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
     expect(
       screen.getByRole('heading', { name: /Transition trace/i }),
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide Trace panel' }));
+    expect(studioGrid).toHaveAttribute('data-show-trace', 'false');
+    expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
 
     // Hiding DPDA during active playback stops the playback timer immediately.
     await user.selectOptions(screen.getByLabelText(/Example sequence/i), 'G08');
