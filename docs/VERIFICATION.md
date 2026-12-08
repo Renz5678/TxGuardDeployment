@@ -1,6 +1,6 @@
 # Verification and audit plan
 
-Status is READY FOR RELEASE REVIEW: `T01`–`T11b` and PRs #19–#27 are merged on `origin/dev` (`93899d9`), `M1` engine audit and `M2` **Neon** technical audit passed, and final release awaits teammate dry-run, `dev` -> `main` teammate PR approval, and `D09` instructor confirmation. Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
+Status is READY FOR RELEASE REVIEW: `T01`–`T11b` and PRs #19–#27 are merged on `origin/dev` (`93899d9`), `M1` engine audit and `M2` **Neon** technical audit passed, and final release awaits `dev` -> `main` teammate PR approval (teammate dry-run completed by Joe on 8 December 2026; `D09` remains open). Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md). Task ownership and per-task gates are in [PLAN.md](PLAN.md) and [FOR-DEVS.md](../FOR-DEVS.md).
 
 ## Primary test boundaries
 
@@ -94,7 +94,7 @@ npm scripts follow source §8.4 plus later additions: `dev`, `build`, `preview`,
 | Folder scaffold (`D12`) | 21 uppercase guides created 23 November 2026; retired and deleted 25 November 2026 per `Q5` | Retired. Single documentation set active. |
 | Delegation & setup (`D13`) | Balanced 4-dev split (`Bea` on Hydrogen-only `T02`, `T08`, `T09`), per-task gates, and run-once Docker setup on 25 November 2026 | Passed. Ready for `T01` on task branch. |
 | M1 engine | `origin/dev` `d2562a1`, 100% formal rules (`R1`–`R14` across 1,512 combinations), 99.13% engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero UI/DOM/timer imports verified by **Neon** | Passed. `T01`–`T05` merged to `dev`. |
-| M2 release | `origin/dev` `93899d9` (8 December 2026): `26/26` Vitest (`228/228` tests, `99.13%` engine branch coverage, `100%` `R1`–`R14`), `15/15` offline Playwright E2E against `dist/`, `2/2` Live Ledger Playwright E2E, `0` Live Ledger chunks or CDN URLs in `dist/`, offline Monaco worker RPC, strict TypeScript/ESLint/Prettier CI (`47998783872`), and valid Markdown links | Technical audit passed (**Neon**). Audit fixes merged (PR #27). `D15` approved. Pending teammate dry-run, `D09` check, and teammate GitHub approval on `dev` -> `main` PR. |
+| M2 release | `origin/dev` `93899d9` (8 December 2026): `26/26` Vitest (`228/228` tests, `99.13%` engine branch coverage, `100%` `R1`–`R14`), `15/15` offline Playwright E2E against `dist/`, `2/2` Live Ledger Playwright E2E, `0` Live Ledger chunks or CDN URLs in `dist/`, offline Monaco worker RPC, strict TypeScript/ESLint/Prettier CI (`47998783872`), and valid Markdown links | Technical audit passed (**Neon**). Audit fixes merged (PR #27). Teammate dry-run completed by **Joe** (`Dev A`, 8 December 2026). `D15` approved; `D09` remains open. Pending teammate GitHub approval on `dev` -> `main` PR. |
 
 ## P0 exit and balanced decision revision record - 25 November 2026
 

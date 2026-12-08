@@ -10,7 +10,7 @@ Updated on 8 December 2026.
 
 ## Next authorized action
 
-Complete the teammate offline dry-run of `README.md`, `docs/USER_GUIDE.md`, and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
+Teammate offline dry-run (`README.md`, `docs/USER_GUIDE.md`, `docs/PRESENTATION_NOTES.md`) completed by Joe on 8 December 2026. Open and merge the `dev` to `main` release PR with recorded teammate approval.
 
 ## Open follow-up
 
