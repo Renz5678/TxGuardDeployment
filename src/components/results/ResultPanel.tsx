@@ -291,7 +291,7 @@ export function ResultPanel({
               <button
                 type="button"
                 onClick={() => onFocusLine(result.rejection.line)}
-                className="tx-btn rounded bg-white/90 px-1.5 py-0.5 font-mono text-[12.5px] font-semibold text-rose-900 ring-1 ring-inset ring-rose-300/80 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                className="tx-btn rounded bg-white/90 px-1.5 py-0.5 font-mono text-[12.5px] font-semibold text-rose-900 ring-1 ring-inset ring-rose-300/80 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
                 Line {result.rejection.line}
               </button>
@@ -373,7 +373,7 @@ export function ResultPanel({
                   <button
                     type="button"
                     onClick={() => onFocusLine(diagnostic.line)}
-                    className="tx-btn shrink-0 rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-amber-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="tx-btn shrink-0 rounded bg-white px-1.5 py-0.5 font-mono font-semibold text-amber-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                   >
                     Line {diagnostic.line}
                   </button>

@@ -141,7 +141,7 @@ export function createLedgerStore(api: LedgerApi = ledgerApi) {
     refreshStatus: async () => {
       statusVersion += 1;
       const version = statusVersion;
-      set({ healthStatus: 'CHECKING', healthMessage: 'Checking API...' });
+      set({ healthStatus: 'CHECKING', healthMessage: 'Checking API…' });
       try {
         const health = await api.getHealth();
         if (version !== statusVersion) {

@@ -127,6 +127,9 @@ describe('LiveLedgerPanel', () => {
     );
     expect(screen.getByTestId('account-balance-Bob')).toHaveTextContent('700');
     expect(
+      screen.getByRole('region', { name: 'SQL audit table' }),
+    ).toHaveAttribute('tabindex', '0');
+    expect(
       screen.getByText(
         'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
       ),

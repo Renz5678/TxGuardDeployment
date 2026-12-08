@@ -52,7 +52,7 @@ function healthBadgeLabel(status: LedgerHealthStatus): string {
     case 'ERROR':
       return 'Unavailable';
     case 'CHECKING':
-      return 'Checking...';
+      return 'Checking…';
     case 'IDLE':
       return 'Idle';
     default: {
@@ -72,7 +72,12 @@ function SqlAuditTable({
   }
 
   return (
-    <div className="tx-well overflow-x-auto border border-black/[0.08]">
+    <div
+      role="region"
+      aria-label="SQL audit table"
+      tabIndex={0}
+      className="tx-well overflow-x-auto border border-black/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
+    >
       <table
         aria-label="SQL audit"
         className="min-w-full divide-y divide-black/[0.08] text-left text-xs"
