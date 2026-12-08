@@ -390,6 +390,47 @@ describe('createLedgerStore', () => {
     expect(store.getState().lastOutcome.status).toBe('IDLE');
   });
 
+  it('restores connected health after a failed transaction returns balances during refresh', async () => {
+    let resolveAccounts!: (
+      result: Awaited<ReturnType<LedgerApi['getAccounts']>>,
+    ) => void;
+    const pendingAccounts = new Promise<
+      Awaited<ReturnType<LedgerApi['getAccounts']>>
+    >((resolve) => {
+      resolveAccounts = resolve;
+    });
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockReturnValue(pendingAccounts),
+      resetAccounts: vi.fn(),
+      executeScript: vi.fn<LedgerApi['executeScript']>().mockResolvedValue({
+        status: 'DB_RUNTIME_ERROR',
+        message: 'Insufficient balance.',
+        pgCode: '23514',
+        rolledBack: true,
+        accounts: SEED_ACCOUNTS,
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    const refresh = store.getState().refreshStatus();
+    await store.getState().execute();
+    resolveAccounts({ ok: true, accounts: [{ name: 'Alice', balance: 900 }] });
+    await refresh;
+
+    expect(store.getState()).toMatchObject({
+      healthStatus: 'CONNECTED',
+      accounts: SEED_ACCOUNTS,
+      lastOutcome: { status: 'DB_RUNTIME_ERROR' },
+    });
+  });
+
   it('prevents stale refreshStatus from overwriting newer execute balances and handles rejections cleanly', async () => {
     let resolveAccounts!: (value: {
       readonly ok: true;

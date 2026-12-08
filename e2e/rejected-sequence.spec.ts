@@ -209,9 +209,13 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await expect(status).toContainText(
       'Line 5 (R12): Rollback S(a) was not found before the current boundary.',
     );
-    await expect(status).toContainText(
+    const remainingStack = status.getByText('Remaining stack:');
+    await expect(remainingStack).toHaveText(
       'Remaining stack: [Z₀, B, S(a), B] (partial pops remain removed after rejection)',
     );
+    // Check clipping because the hidden text is still in the DOM.
+    await expect(remainingStack).toHaveCSS('clip-path', 'none');
+    await expect(getStackSection(page)).toContainText('Bottom → Top: [Z₀]');
     await expect(trace).toContainText('Events: 7 (5 input, 2 ε)');
 
     const nextTransition = playback.getByRole('button', {
