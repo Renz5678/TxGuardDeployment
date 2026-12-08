@@ -288,18 +288,7 @@ export function ResultPanel({
                 formatted.message
               )}
             </p>
-            {hideCompactDetails && hadPartialSearchPops ? (
-              <p aria-hidden="true" className="text-[12.5px] text-rose-900">
-                Partial pops remain removed.
-              </p>
-            ) : null}
-            <p
-              className={
-                hideCompactDetails
-                  ? 'sr-only'
-                  : 'break-words text-[12.5px] text-[#5c5b59]'
-              }
-            >
+            <p className="break-words text-[12.5px] text-[#5c5b59]">
               Remaining stack:{' '}
               <span className="font-mono text-[#101010]">
                 {formatStackSnapshot(result.finalStack)}
