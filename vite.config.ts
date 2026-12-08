@@ -37,6 +37,8 @@ export default defineConfig({
         'server/**/*.test.ts',
       ],
       reporter: ['text', 'html'],
+      // M2 gate: engine branch coverage must stay at or above 99%.
+      thresholds: { 'src/engine/**': { branches: 99 } },
     },
   },
 });

@@ -139,7 +139,7 @@ export async function openDpdaPanel(page: Page): Promise<void> {
   await expect(getDiagramSection(page)).toBeVisible();
 }
 
-export async function openTracePanel(page: Page): Promise<void> {
+async function openTracePanel(page: Page): Promise<void> {
   const toggle = page.getByRole('button', { name: /^Trace/ });
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
     await toggle.click();
