@@ -19,11 +19,11 @@ export const LEDGER_EXAMPLES: readonly [
 ] = [
   {
     id: 'L01',
-    title: 'L01 / G08 — Valid savepoint rollback and commit',
+    title: 'Savepoint rollback (G08)',
     goldenRef: 'G08',
     expectedVerdict: 'COMMITTED',
     description:
-      'Transfers 200 from Alice to Bob, rolls back an intermediate Bob-to-Carol transfer via SAVE(a), releases a, and commits.',
+      'Alice pays Bob 200. The script rolls back Bob’s transfer to Carol before it commits.',
     source: [
       'BEGIN',
       'TRANSFER(Alice, Bob, 200)',
@@ -37,22 +37,21 @@ export const LEDGER_EXAMPLES: readonly [
   },
   {
     id: 'L02',
-    title: 'L02 / G06 — Blocked commit with open savepoint (R4)',
+    title: 'Open savepoint (G06)',
     goldenRef: 'G06',
     expectedVerdict: 'BLOCKED',
-    description:
-      'Attempts COMMIT while SAVE(a) is still active. TxGuard blocks with HTTP 422 (R4) and sends 0 SQL queries.',
+    description: 'Rule R4 blocks COMMIT while savepoint a is open.',
     source: ['BEGIN', 'TRANSFER(Alice, Bob, 100)', 'SAVE(a)', 'COMMIT'].join(
       '\n',
     ),
   },
   {
     id: 'L03',
-    title: 'L03 / G12 — Blocked cross-scope rollback (R12)',
+    title: 'Cross-scope rollback (G12)',
     goldenRef: 'G12',
     expectedVerdict: 'BLOCKED',
     description:
-      'Tries to roll back outer savepoint a from inside a nested BEGIN block. TxGuard blocks with HTTP 422 (R12) and sends 0 SQL queries.',
+      'Rule R12 blocks a rollback to an outer savepoint from a nested transaction.',
     source: [
       'BEGIN',
       'SAVE(a)',
@@ -66,11 +65,11 @@ export const LEDGER_EXAMPLES: readonly [
   },
   {
     id: 'L04',
-    title: 'L04 / G15 — Blocked unclosed transaction (OPEN SCOPES)',
+    title: 'Open transaction (G15)',
     goldenRef: 'G15',
     expectedVerdict: 'BLOCKED',
     description:
-      'Ends with an open transaction and savepoint. TxGuard blocks with HTTP 422 so live database locks are never left open.',
+      'TxGuard blocks the script because the transaction and its savepoint are still open.',
     source: ['BEGIN', 'TRANSFER(Alice, Bob, 50)', 'SAVE(a)'].join('\n'),
   },
 ];

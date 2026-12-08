@@ -137,9 +137,10 @@ export async function loadExample(
 ): Promise<void> {
   await page.getByLabel('Example sequence').selectOption(exampleId);
   await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(
-    page.getByText(`Loaded: ${exampleId}`, { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('#examples-section')).toHaveAttribute(
+    'data-loaded-example',
+    exampleId,
+  );
 }
 
 export function getMonacoTextbox(page: Page): Locator {

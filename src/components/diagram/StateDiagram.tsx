@@ -4,7 +4,7 @@
  * decorative motion layers sit outside data-state-node/data-edge/data-rule groups and animate inside gsap.context().
  */
 import gsap from 'gsap';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type {
   AutomatonState,
   RuleId,
@@ -25,22 +25,22 @@ type StateNodeGeometry = {
 
 const STATE_NODE_GEOMETRY: Readonly<Record<StateNodeKind, StateNodeGeometry>> =
   {
-    NORMAL: { cx: 165, cy: 260, r: 44, haloR: 50, haloColor: '#10b981' },
+    NORMAL: { cx: 165, cy: 260, r: 56, haloR: 63, haloColor: '#daed6d' },
     ROLLBACK_SEARCH: {
       cx: 470,
       cy: 130,
-      r: 42,
-      haloR: 48,
+      r: 53,
+      haloR: 60,
       haloColor: '#f59e0b',
     },
     RELEASE_SEARCH: {
       cx: 470,
       cy: 390,
-      r: 42,
-      haloR: 48,
+      r: 53,
+      haloR: 60,
       haloColor: '#f59e0b',
     },
-    REJECT: { cx: 716, cy: 260, r: 42, haloR: 48, haloColor: '#f43f5e' },
+    REJECT: { cx: 716, cy: 260, r: 56, haloR: 63, haloColor: '#f43f5e' },
   };
 
 type LineEdgeGeometry = {
@@ -79,92 +79,92 @@ type EdgeGeometry = LineEdgeGeometry | CurveEdgeGeometry;
 const EDGES = {
   q0Self: {
     kind: 'CUBIC',
-    x0: 136,
-    y0: 225,
+    x0: 128,
+    y0: 216,
     c1x: 102,
     c1y: 142,
     c2x: 198,
     c2y: 142,
-    x1: 178,
-    y1: 214,
+    x1: 181,
+    y1: 202,
   },
   q0ToQreject: {
     kind: 'LINE',
-    x0: 211,
+    x0: 223,
     y0: 260,
-    x1: 668,
+    x1: 658,
     y1: 260,
   },
   q0ToQrb: {
     kind: 'QUADRATIC',
-    x0: 186,
-    y0: 220,
+    x0: 192,
+    y0: 210,
     cx: 238,
     cy: 88,
-    x1: 429,
-    y1: 116,
+    x1: 418,
+    y1: 112,
   },
   q0ToQrl: {
     kind: 'QUADRATIC',
-    x0: 186,
-    y0: 300,
+    x0: 192,
+    y0: 310,
     cx: 238,
     cy: 432,
-    x1: 429,
-    y1: 404,
+    x1: 418,
+    y1: 408,
   },
   qrbToQ0: {
     kind: 'QUADRATIC',
-    x0: 440,
-    y0: 160,
+    x0: 432,
+    y0: 168,
     cx: 355,
-    cy: 232,
-    x1: 208,
-    y1: 246,
+    cy: 222,
+    x1: 219,
+    y1: 242,
   },
   qrbSelf: {
     kind: 'CUBIC',
-    x0: 446,
-    y0: 94,
+    x0: 440,
+    y0: 85,
     c1x: 425,
     c1y: 34,
     c2x: 515,
     c2y: 34,
-    x1: 494,
-    y1: 94,
+    x1: 500,
+    y1: 85,
   },
   qrlToQ0: {
     kind: 'QUADRATIC',
-    x0: 440,
-    y0: 360,
+    x0: 432,
+    y0: 352,
     cx: 355,
-    cy: 288,
-    x1: 208,
-    y1: 274,
+    cy: 298,
+    x1: 219,
+    y1: 278,
   },
   qrlSelf: {
     kind: 'CUBIC',
-    x0: 446,
-    y0: 426,
+    x0: 440,
+    y0: 435,
     c1x: 425,
     c1y: 486,
     c2x: 515,
     c2y: 486,
-    x1: 494,
-    y1: 426,
+    x1: 500,
+    y1: 435,
   },
-  qrbToQreject: { kind: 'LINE', x0: 509, y0: 148, x1: 676, y1: 239 },
-  qrlToQreject: { kind: 'LINE', x0: 509, y0: 372, x1: 676, y1: 281 },
+  qrbToQreject: { kind: 'LINE', x0: 519, y0: 153, x1: 665, y1: 233 },
+  qrlToQreject: { kind: 'LINE', x0: 519, y0: 367, x1: 665, y1: 287 },
   qrejectSelf: {
     kind: 'CUBIC',
-    x0: 754,
-    y0: 238,
-    c1x: 806,
-    c1y: 208,
-    c2x: 806,
-    c2y: 312,
-    x1: 754,
-    y1: 282,
+    x0: 766,
+    y0: 231,
+    c1x: 820,
+    c1y: 201,
+    c2x: 820,
+    c2y: 319,
+    x1: 766,
+    y1: 289,
   },
 } as const satisfies Record<string, EdgeGeometry>;
 
@@ -253,6 +253,7 @@ type RuleBadgeProps = {
   readonly x: number;
   readonly y: number;
   readonly width: number;
+  readonly compact?: boolean;
   readonly isActive: boolean;
   readonly isRejection?: boolean;
 };
@@ -294,7 +295,7 @@ function formatActiveStateSummary(state: AutomatonState | null): {
     return {
       label: 'Idle',
       detail: 'No active run',
-      badgeClass: 'bg-slate-100 text-slate-800',
+      badgeClass: 'bg-[#f4f4f2] text-[#5c5b59]',
     };
   }
 
@@ -303,7 +304,7 @@ function formatActiveStateSummary(state: AutomatonState | null): {
       return {
         label: 'q₀',
         detail: 'Normal processing · Accepting state',
-        badgeClass: 'bg-emerald-100 text-emerald-900',
+        badgeClass: 'bg-[#daed6d] text-[#101010]',
       };
     case 'ROLLBACK_SEARCH':
       return {
@@ -343,9 +344,9 @@ function getNodeColors(
   if (!isActive) {
     return {
       fill: '#ffffff',
-      stroke: '#334155',
-      textFill: '#0f172a',
-      subFill: '#475569',
+      stroke: '#101010',
+      textFill: '#101010',
+      subFill: '#5c5b59',
       strokeWidth: 2,
     };
   }
@@ -353,28 +354,28 @@ function getNodeColors(
   switch (kind) {
     case 'NORMAL':
       return {
-        fill: '#ecfdf5',
-        stroke: '#047857',
-        textFill: '#064e3b',
-        subFill: '#065f46',
-        strokeWidth: 3,
+        fill: '#131413',
+        stroke: '#daed6d',
+        textFill: '#ffffff',
+        subFill: '#daed6d',
+        strokeWidth: 3.5,
       };
     case 'ROLLBACK_SEARCH':
     case 'RELEASE_SEARCH':
       return {
-        fill: '#fffbeb',
-        stroke: '#b45309',
-        textFill: '#78350f',
-        subFill: '#92400e',
-        strokeWidth: 3,
+        fill: '#131413',
+        stroke: '#f59e0b',
+        textFill: '#ffffff',
+        subFill: '#fcd34d',
+        strokeWidth: 3.5,
       };
     case 'REJECT':
       return {
-        fill: '#fff1f2',
-        stroke: '#be123c',
-        textFill: '#881337',
-        subFill: '#9f1239',
-        strokeWidth: 3,
+        fill: '#9f1239',
+        stroke: '#fda4af',
+        textFill: '#ffffff',
+        subFill: '#ffe4e6',
+        strokeWidth: 3.5,
       };
     default: {
       const exhaustive: never = kind;
@@ -389,22 +390,23 @@ function RuleBadge({
   x,
   y,
   width,
+  compact = false,
   isActive,
   isRejection = false,
 }: RuleBadgeProps) {
-  let fill = '#f8fafc';
-  let stroke = '#cbd5e1';
-  let textFill = '#1e293b';
+  let fill = '#ffffff';
+  let stroke = 'rgba(16, 16, 16, 0.16)';
+  let textFill = '#2c2b29';
 
   if (isActive) {
     if (isRejection) {
-      fill = '#ffe4e6';
-      stroke = '#be123c';
-      textFill = '#881337';
+      fill = '#9f1239';
+      stroke = '#881337';
+      textFill = '#ffffff';
     } else {
-      fill = '#dbeafe';
-      stroke = '#1d4ed8';
-      textFill = '#1e3a8a';
+      fill = '#101010';
+      stroke = '#101010';
+      textFill = '#daed6d';
     }
   }
 
@@ -419,8 +421,8 @@ function RuleBadge({
         x={x}
         y={y}
         width={width}
-        height={22}
-        rx={5}
+        height={24}
+        rx={12}
         fill={fill}
         stroke={stroke}
         strokeWidth={isActive ? 2 : 1}
@@ -428,12 +430,15 @@ function RuleBadge({
       <text
         className="tx-svg-rule-text"
         x={x + width / 2}
-        y={y + 15}
+        y={y + 12}
         textAnchor="middle"
+        dominantBaseline="central"
         fill={textFill}
-        fontSize={11}
-        fontWeight={isActive ? 700 : 500}
-        fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+        fontSize={18}
+        fontWeight={isActive ? 700 : 600}
+        fontFamily="'Inter', system-ui, sans-serif"
+        textLength={compact ? width - 14 : undefined}
+        lengthAdjust={compact ? 'spacingAndGlyphs' : undefined}
       >
         {label}
       </text>
@@ -447,8 +452,17 @@ export function StateDiagram({
   transitionFromState = null,
   isPlaying = false,
   frameIndex,
-}: StateDiagramProps) {
+  embedded = false,
+  expanded = false,
+  onToggleExpanded,
+}: StateDiagramProps & {
+  readonly embedded?: boolean;
+  readonly expanded?: boolean;
+  readonly onToggleExpanded?: () => void;
+}) {
+  const [zoom, setZoom] = useState<number | 'fit'>(1);
   const baseId = useId();
+  const viewportRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const haloRef = useRef<SVGCircleElement | null>(null);
   const tokenRef = useRef<SVGCircleElement | null>(null);
@@ -456,6 +470,8 @@ export function StateDiagram({
   const titleId = `${baseId}-diagram-title`;
   const descId = `${baseId}-diagram-desc`;
   const headingId = `${baseId}-diagram-heading`;
+  const viewportId = `${baseId}-diagram-viewport`;
+  const panHintId = `${baseId}-diagram-pan-hint`;
   const defaultMarkerId = `${baseId}-arrow-default`;
   const activeMarkerId = `${baseId}-arrow-active`;
   const rejectMarkerId = `${baseId}-arrow-reject`;
@@ -478,9 +494,9 @@ export function StateDiagram({
     isRejectEdge = false,
   ): string => {
     if (!isEdgeActive(rules)) {
-      return '#64748b';
+      return '#52504e';
     }
-    return isRejectEdge ? '#be123c' : '#1d4ed8';
+    return isRejectEdge ? '#be123c' : '#101010';
   };
 
   const edgeMarker = (
@@ -494,7 +510,7 @@ export function StateDiagram({
   };
 
   const edgeWidth = (rules: readonly RuleId[]): number =>
-    isEdgeActive(rules) ? 2.75 : 1.75;
+    isEdgeActive(rules) ? 3.2 : 2.2;
 
   const q0Colors = getNodeColors('NORMAL', activeState?.kind === 'NORMAL');
   const qRbColors = getNodeColors(
@@ -519,7 +535,8 @@ export function StateDiagram({
     activeRule !== null
       ? evaluateEdgePoint(RULE_EDGE_GEOMETRY[activeRule], 0)
       : null;
-  const tokenColor = activeRuleIsRejection ? '#e11d48' : '#2563eb';
+  const tokenColor = activeRuleIsRejection ? '#be123c' : '#101010';
+  const tokenGlowColor = activeRuleIsRejection ? '#fda4af' : '#daed6d';
 
   useEffect(() => {
     if (activeStateKind === null && activeRule === null) {
@@ -602,59 +619,150 @@ export function StateDiagram({
     };
   }, [activeStateKind, activeStateId, activeRule, frameIndex]);
 
+  function fitDiagram() {
+    setZoom('fit');
+    viewportRef.current?.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
+  }
+
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
+      className={embedded ? 'flex min-h-0 flex-1 flex-col' : 'tx-card p-4'}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id={headingId} className="text-base font-semibold text-slate-900">
-            DPDA State Diagram
-          </h2>
-          <p className="text-xs text-slate-600">
-            Q = &#123;q₀, qreject&#125; ∪ &#123;qRB(x), qRL(x) : x ∈ ID&#125;, F
-            = &#123;q₀&#125;
-          </p>
-        </div>
+      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+        <h2
+          id={headingId}
+          className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"
+        >
+          DPDA State Diagram
+        </h2>
 
         <div
           aria-live={isPlaying ? 'off' : 'polite'}
-          className="flex flex-wrap items-center gap-2 text-xs"
+          className="flex flex-wrap items-center gap-1.5 text-[12.5px] leading-[17px]"
         >
           <span
             data-testid="active-state-summary"
-            className={`rounded px-2.5 py-1 font-medium transition-colors duration-150 ${stateSummary.badgeClass}`}
+            title={`${stateSummary.label} — ${stateSummary.detail}`}
+            className={`rounded-full px-2.5 py-0.5 font-mono font-semibold transition-colors duration-150 ${stateSummary.badgeClass}`}
           >
-            State: {stateSummary.label} ({stateSummary.detail})
+            <span className="sr-only">State: </span>
+            {stateSummary.label}
+            <span className="sr-only"> ({stateSummary.detail})</span>
           </span>
           <span
             data-testid="active-rule-summary"
-            className={`rounded px-2.5 py-1 font-medium transition-colors duration-150 ${
+            className={
               activeRule === null
-                ? 'bg-slate-100 text-slate-800'
-                : activeRuleIsRejection
-                  ? 'bg-rose-100 text-rose-950'
-                  : 'bg-blue-100 text-blue-950'
-            }`}
+                ? 'sr-only'
+                : `rounded-full px-2.5 py-0.5 font-mono font-semibold transition-colors duration-150 ${
+                    activeRuleIsRejection
+                      ? 'bg-rose-100 text-rose-950'
+                      : 'bg-[#101010] text-white'
+                  }`
+            }
           >
-            Rule: {activeRule ?? 'None'}
+            <span className="sr-only">Rule: </span>
+            {activeRule ?? 'None'}
           </span>
         </div>
+        {embedded ? (
+          <div
+            role="group"
+            aria-label="Diagram view controls"
+            className="ml-auto flex flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              className="tx-diagram-view-btn"
+              aria-label="Zoom out"
+              title="Zoom out"
+              aria-controls={viewportId}
+              disabled={zoom === 'fit' || zoom === 1}
+              onClick={() =>
+                setZoom((current) =>
+                  Math.max(1, (current === 'fit' ? 1 : current) - 0.25),
+                )
+              }
+            >
+              −
+            </button>
+            <button
+              type="button"
+              className="tx-diagram-view-btn"
+              aria-label="Zoom in"
+              title="Zoom in"
+              aria-controls={viewportId}
+              disabled={zoom === 2.5}
+              onClick={() =>
+                setZoom((current) =>
+                  Math.min(2.5, (current === 'fit' ? 1 : current) + 0.25),
+                )
+              }
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="tx-diagram-view-btn"
+              aria-controls={viewportId}
+              onClick={fitDiagram}
+            >
+              Fit
+            </button>
+            {onToggleExpanded ? (
+              <button
+                type="button"
+                className="tx-diagram-view-btn"
+                aria-expanded={expanded}
+                aria-controls={viewportId}
+                onClick={onToggleExpanded}
+              >
+                {expanded ? 'Restore diagram' : 'Expand diagram'}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
+      {embedded ? (
+        <p id={panHintId} className="sr-only">
+          Scroll or swipe to pan when the diagram is larger than the panel.
+        </p>
+      ) : null}
       <div
+        ref={viewportRef}
+        id={viewportId}
         role="region"
         aria-label="DPDA state transition diagram"
+        aria-describedby={embedded ? panHintId : undefined}
         tabIndex={0}
-        className="overflow-x-auto rounded border border-slate-200 bg-slate-50/60 p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className={
+          embedded
+            ? 'tx-diagram-well tx-diagram-viewport border border-black/[0.06] p-1.5'
+            : 'tx-diagram-well overflow-x-auto border border-black/[0.08] p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]'
+        }
       >
         <svg
           ref={svgRef}
           viewBox="0 0 956 520"
           role="img"
           aria-labelledby={`${titleId} ${descId}`}
-          className="h-auto w-full min-w-[640px]"
+          className={
+            embedded
+              ? 'tx-diagram-canvas'
+              : 'h-auto w-full min-w-[520px] lg:min-w-0'
+          }
+          style={
+            embedded
+              ? {
+                  width:
+                    zoom === 'fit'
+                      ? 'var(--diagram-fit-width)'
+                      : `calc(var(--diagram-base-width) * ${zoom})`,
+                }
+              : undefined
+          }
         >
           <title id={titleId}>
             TxGuard Deterministic Pushdown Automaton State Diagram
@@ -673,7 +781,7 @@ export function StateDiagram({
               markerHeight="6.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#52504e" />
             </marker>
             <marker
               id={activeMarkerId}
@@ -684,7 +792,7 @@ export function StateDiagram({
               markerHeight="6.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#101010" />
             </marker>
             <marker
               id={rejectMarkerId}
@@ -704,19 +812,20 @@ export function StateDiagram({
             <line
               x1="44"
               y1="260"
-              x2="115"
+              x2="103"
               y2="260"
-              stroke="#334155"
+              stroke="#101010"
               strokeWidth={2}
-              markerEnd={`url(#${defaultMarkerId})`}
+              markerEnd={`url(#${activeMarkerId})`}
             />
             <text
               x="76"
-              y="248"
+              y="246"
               textAnchor="middle"
-              fill="#334155"
-              fontSize={12}
+              fill="#5c5b59"
+              fontSize={15}
               fontWeight={600}
+              fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
               start
             </text>
@@ -738,25 +847,25 @@ export function StateDiagram({
             <RuleBadge
               rule="R1"
               label="R1: BEGIN, X → Push B"
-              x={16}
-              y={16}
-              width={216}
+              x={10}
+              y={8}
+              width={210}
               isActive={activeRule === 'R1'}
             />
             <RuleBadge
               rule="R2a"
               label="R2a: SAVE(x), B|S(y) → Push S(x)"
-              x={16}
-              y={42}
-              width={236}
+              x={10}
+              y={40}
+              width={306}
               isActive={activeRule === 'R2a'}
             />
             <RuleBadge
               rule="R3"
               label="R3: COMMIT, B → Pop B"
-              x={16}
-              y={68}
-              width={216}
+              x={10}
+              y={72}
+              width={224}
               isActive={activeRule === 'R3'}
             />
           </g>
@@ -777,9 +886,10 @@ export function StateDiagram({
             <RuleBadge
               rule="R6"
               label={`R6: ROLLBACK(${rbTarget}), X → None`}
-              x={238}
-              y={74}
-              width={194}
+              x={10}
+              y={102}
+              width={240}
+              compact
               isActive={activeRule === 'R6'}
             />
           </g>
@@ -800,9 +910,10 @@ export function StateDiagram({
             <RuleBadge
               rule="R8"
               label={`R8: ε, S(${rbTarget}) → Retain`}
-              x={244}
-              y={154}
-              width={168}
+              x={243}
+              y={151}
+              width={166}
+              compact
               isActive={activeRule === 'R8'}
             />
           </g>
@@ -823,9 +934,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R9"
               label={`R9: ε, S(y) [y≠${rbTarget}] → Pop`}
-              x={364}
-              y={16}
-              width={212}
+              x={360}
+              y={6}
+              width={216}
               isActive={activeRule === 'R9'}
             />
           </g>
@@ -846,9 +957,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R7"
               label={`R7: RELEASE(${rlTarget}), X → None`}
-              x={238}
+              x={170}
               y={424}
-              width={194}
+              width={246}
               isActive={activeRule === 'R7'}
             />
           </g>
@@ -869,9 +980,10 @@ export function StateDiagram({
             <RuleBadge
               rule="R10"
               label={`R10: ε, S(${rlTarget}) → Pop S(${rlTarget})`}
-              x={238}
-              y={344}
-              width={174}
+              x={243}
+              y={345}
+              width={166}
+              compact
               isActive={activeRule === 'R10'}
             />
           </g>
@@ -892,9 +1004,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R11"
               label={`R11: ε, S(y) [y≠${rlTarget}] → Pop`}
-              x={364}
-              y={482}
-              width={212}
+              x={358}
+              y={486}
+              width={220}
               isActive={activeRule === 'R11'}
             />
           </g>
@@ -917,27 +1029,28 @@ export function StateDiagram({
             <RuleBadge
               rule="R2b"
               label="R2b: SAVE(x), Z₀ → Reject"
-              x={385}
-              y={202}
-              width={196}
+              x={396}
+              y={198}
+              width={194}
+              compact
               isActive={activeRule === 'R2b'}
               isRejection
             />
             <RuleBadge
               rule="R4"
               label="R4: COMMIT, S(y) → Reject"
-              x={385}
+              x={363}
               y={228}
-              width={196}
+              width={254}
               isActive={activeRule === 'R4'}
               isRejection
             />
             <RuleBadge
               rule="R5"
               label="R5: COMMIT, Z₀ → Reject"
-              x={385}
-              y={270}
-              width={196}
+              x={373}
+              y={268}
+              width={234}
               isActive={activeRule === 'R5'}
               isRejection
             />
@@ -961,9 +1074,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R12"
               label="R12: ε, B|Z₀ → Reject"
-              x={542}
-              y={132}
-              width={176}
+              x={538}
+              y={126}
+              width={196}
               isActive={activeRule === 'R12'}
               isRejection
             />
@@ -987,9 +1100,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R13"
               label="R13: ε, B|Z₀ → Reject"
-              x={542}
-              y={366}
-              width={176}
+              x={538}
+              y={368}
+              width={196}
               isActive={activeRule === 'R13'}
               isRejection
             />
@@ -1011,9 +1124,9 @@ export function StateDiagram({
             <RuleBadge
               rule="R14"
               label="R14: a ∈ Σ, X → Trap"
-              x={800}
-              y={249}
-              width={148}
+              x={764}
+              y={192}
+              width={188}
               isActive={activeRule === 'R14'}
               isRejection
             />
@@ -1056,31 +1169,34 @@ export function StateDiagram({
               className="tx-svg-node-circle"
               cx={STATE_NODE_GEOMETRY.NORMAL.cx}
               cy={STATE_NODE_GEOMETRY.NORMAL.cy}
-              r="37"
+              r="50"
               fill="none"
-              stroke={q0Colors.stroke}
+              stroke={
+                activeState?.kind === 'NORMAL' ? '#daed6d' : q0Colors.stroke
+              }
               strokeWidth={1.75}
             />
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.NORMAL.cx}
-              y={STATE_NODE_GEOMETRY.NORMAL.cy - 4}
+              y={STATE_NODE_GEOMETRY.NORMAL.cy - 3}
               textAnchor="middle"
               fill={q0Colors.textFill}
-              fontSize={16}
+              fontSize={22}
               fontWeight={700}
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+              fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
               q₀
             </text>
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.NORMAL.cx}
-              y={STATE_NODE_GEOMETRY.NORMAL.cy + 14}
+              y={STATE_NODE_GEOMETRY.NORMAL.cy + 16}
               textAnchor="middle"
               fill={q0Colors.subFill}
-              fontSize={10}
+              fontSize={14}
               fontWeight={600}
+              fontFamily="'Inter', system-ui, sans-serif"
             >
               Accepting
             </text>
@@ -1106,23 +1222,24 @@ export function StateDiagram({
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cx}
-              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy - 4}
+              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy - 3}
               textAnchor="middle"
               fill={qRbColors.textFill}
-              fontSize={15}
+              fontSize={18}
               fontWeight={700}
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+              fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
               {`qRB(${rbTarget})`}
             </text>
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cx}
-              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy + 14}
+              y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy + 16}
               textAnchor="middle"
               fill={qRbColors.subFill}
-              fontSize={10}
+              fontSize={14}
               fontWeight={500}
+              fontFamily="'Inter', system-ui, sans-serif"
             >
               Rollback ε
             </text>
@@ -1148,23 +1265,24 @@ export function StateDiagram({
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cx}
-              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy - 4}
+              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy - 3}
               textAnchor="middle"
               fill={qRlColors.textFill}
-              fontSize={15}
+              fontSize={18}
               fontWeight={700}
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+              fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
               {`qRL(${rlTarget})`}
             </text>
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cx}
-              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy + 14}
+              y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy + 16}
               textAnchor="middle"
               fill={qRlColors.subFill}
-              fontSize={10}
+              fontSize={14}
               fontWeight={500}
+              fontFamily="'Inter', system-ui, sans-serif"
             >
               Release ε
             </text>
@@ -1188,23 +1306,24 @@ export function StateDiagram({
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.REJECT.cx}
-              y={STATE_NODE_GEOMETRY.REJECT.cy - 4}
+              y={STATE_NODE_GEOMETRY.REJECT.cy - 3}
               textAnchor="middle"
               fill={qRejectColors.textFill}
-              fontSize={15}
+              fontSize={18}
               fontWeight={700}
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+              fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
               qreject
             </text>
             <text
               className="tx-svg-node-text"
               x={STATE_NODE_GEOMETRY.REJECT.cx}
-              y={STATE_NODE_GEOMETRY.REJECT.cy + 14}
+              y={STATE_NODE_GEOMETRY.REJECT.cy + 16}
               textAnchor="middle"
               fill={qRejectColors.subFill}
-              fontSize={10}
+              fontSize={13}
               fontWeight={600}
+              fontFamily="'Inter', system-ui, sans-serif"
             >
               Trap / Reject
             </text>
@@ -1219,8 +1338,8 @@ export function StateDiagram({
                   data-motion-token-glow="true"
                   cx={tokenStart.x}
                   cy={tokenStart.y}
-                  r={9}
-                  fill={tokenColor}
+                  r={11}
+                  fill={tokenGlowColor}
                   opacity={0}
                 />
                 <circle
@@ -1228,7 +1347,7 @@ export function StateDiagram({
                   data-motion-token="true"
                   cx={tokenStart.x}
                   cy={tokenStart.y}
-                  r={5}
+                  r={6}
                   fill={tokenColor}
                   opacity={0}
                 />

@@ -40,6 +40,14 @@ const monacoSpies = vi.hoisted(() => {
     setValue: vi.fn((next: string) => {
       currentValue = next;
     }),
+    getFullModelRange: vi.fn(() => ({ startLineNumber: 1, startColumn: 1 })),
+    pushStackElement: vi.fn(),
+    pushEditOperations: vi.fn(
+      (_selections: unknown[], edits: Array<{ text: string }>) => {
+        currentValue = edits[0]?.text ?? '';
+        contentListener?.();
+      },
+    ),
     getLineMaxColumn: vi.fn((line: number) => {
       const lines = currentValue.split(/\r?\n/);
       return (lines[line - 1]?.length ?? 0) + 1;
@@ -131,6 +139,8 @@ const monacoSpies = vi.hoisted(() => {
       markerControllerClose.mockClear();
       editorInstance.getContribution.mockClear();
       model.setValue.mockClear();
+      model.pushStackElement.mockClear();
+      model.pushEditOperations.mockClear();
       model.getLineMaxColumn.mockClear();
       model.onDidChangeContent.mockClear();
       editorInstance.addAction.mockClear();
@@ -345,6 +355,7 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     const decorationCallsBeforeEdit = monacoSpies.decorationsSetCalls.length;
     const closeCallsBeforeEdit =
       monacoSpies.markerControllerClose.mock.calls.length;
+    monacoSpies.model.pushStackElement.mockClear();
     rerender(
       <SequenceEditor
         source={'BEGIN\nSAVE(a)\nCOMMIT'}
@@ -358,6 +369,9 @@ describe('SequenceEditor Monaco integration and worker bundling', () => {
     );
 
     expect(monacoSpies.focus).toHaveBeenCalledTimes(1);
+    expect(monacoSpies.model.getValue()).toBe('BEGIN\nSAVE(a)\nCOMMIT');
+    expect(monacoSpies.model.pushStackElement).toHaveBeenCalledTimes(2);
+    expect(onChangeSource).toHaveBeenCalledTimes(1);
     expect(monacoSpies.modelMarkersCalls).toHaveLength(markerCallsBeforeEdit);
     expect(monacoSpies.decorationsSetCalls).toHaveLength(
       decorationCallsBeforeEdit,

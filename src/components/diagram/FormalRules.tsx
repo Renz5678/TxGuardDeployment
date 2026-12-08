@@ -150,13 +150,13 @@ const FORMAL_RULES: readonly FormalRuleRow[] = RULE_IDS.map((id) => ({
 
 function getRowClassName(isActive: boolean, isRejection: boolean): string {
   const base =
-    'border-b border-slate-200 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600';
+    'border-b border-black/[0.06] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#101010]';
   if (!isActive) {
-    return `${base} bg-white text-slate-800 hover:bg-slate-50`;
+    return `${base} bg-white/80 text-[#101010] hover:bg-[#f4f4f2]`;
   }
   return isRejection
     ? `${base} bg-rose-50 font-medium text-rose-950`
-    : `${base} bg-blue-50 font-medium text-blue-950`;
+    : `${base} bg-[#daed6d]/35 font-medium text-[#101010]`;
 }
 
 export function FormalRules({
@@ -167,24 +167,18 @@ export function FormalRules({
   const activeSpec = activeRule ? FORMAL_RULE_BY_ID[activeRule] : null;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
-    >
+    <section aria-labelledby={headingId} className="tx-card p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id={headingId} className="text-base font-semibold text-slate-900">
-            Formal Transition Rules (R1–R14)
-          </h2>
-          <p className="text-xs text-slate-600">
-            All 15 deterministic PDA cases from source §3.2 (X = any stack
-            symbol, x ∈ ID).
-          </p>
-        </div>
+        <h2
+          id={headingId}
+          className="text-[15px] font-semibold tracking-[-0.015em] text-[#101010]"
+        >
+          Formal Transition Rules (R1–R14)
+        </h2>
 
         <p
           aria-live={isPlaying ? 'off' : 'polite'}
-          className="rounded bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
+          className="rounded-full bg-[#f4f4f2] px-3 py-1 text-xs font-medium text-[#101010]"
         >
           {activeRule && activeSpec
             ? `Active rule: ${activeRule} (${activeSpec.currentState} → ${activeSpec.nextState})`
@@ -196,14 +190,14 @@ export function FormalRules({
         role="region"
         aria-label="Formal transition rules table"
         tabIndex={0}
-        className="overflow-x-auto rounded border border-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className="tx-well overflow-x-auto border border-black/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
       >
         <table className="w-full border-collapse text-left text-xs">
           <caption className="sr-only">
             Complete 15-case DPDA transition table covering rules R1 through R14
           </caption>
-          <thead className="bg-slate-100 text-slate-700">
-            <tr className="border-b border-slate-200">
+          <thead className="bg-[#f4f4f2] text-[#5c5b59]">
+            <tr className="border-b border-black/[0.08]">
               <th scope="col" className="px-3 py-2 font-semibold">
                 Rule
               </th>
@@ -246,8 +240,8 @@ export function FormalRules({
                       <span
                         className={
                           rule.isRejection
-                            ? 'tx-badge-enter ml-1.5 inline-block rounded bg-rose-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-rose-900'
-                            : 'tx-badge-enter ml-1.5 inline-block rounded bg-blue-200 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-blue-900'
+                            ? 'tx-badge-enter ml-1.5 inline-block rounded-full bg-rose-200 px-2 py-0.5 font-sans text-[10px] font-semibold text-rose-900'
+                            : 'tx-badge-enter ml-1.5 inline-block rounded-full bg-[#101010] px-2 py-0.5 font-sans text-[10px] font-semibold text-white'
                         }
                       >
                         Active

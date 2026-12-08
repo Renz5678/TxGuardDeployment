@@ -1,11 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import gsap from 'gsap';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App.tsx';
 import type { LedgerAccount, LedgerApi } from '../../services/ledgerApi.ts';
 import { createLedgerStore } from '../../stores/ledgerStore.ts';
 import { createSimulationStore } from '../../stores/simulationStore.ts';
 import { LiveLedgerPanel } from './LiveLedgerPanel.tsx';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  gsap.globalTimeline.clear();
+});
 
 const SEED_ACCOUNTS: readonly LedgerAccount[] = [
   { name: 'Alice', balance: 1000 },
@@ -99,31 +105,30 @@ describe('LiveLedgerPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Load preset' }));
     expect(screen.getByTestId('ledger-client-preview')).toHaveTextContent('R4');
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'BLOCKED BY TXGUARD (HTTP 422 · REJECTED) — 0 SQL statements sent',
+        'Blocked by TxGuard (HTTP 422 · REJECTED)',
       );
     });
 
     // Switch back to L01 (G08), execute commit, and verify SQL audit log + updated balances.
     await user.selectOptions(screen.getByLabelText('Ledger preset'), 'L01');
     await user.click(screen.getByRole('button', { name: 'Load preset' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'COMMITTED (HTTP 200)',
+        'Committed (HTTP 200)',
       );
     });
     expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
       '800',
     );
     expect(screen.getByTestId('account-balance-Bob')).toHaveTextContent('700');
+    expect(
+      screen.getByRole('region', { name: 'SQL audit table' }),
+    ).toHaveAttribute('tabindex', '0');
     expect(
       screen.getByText(
         'UPDATE demo_accounts SET balance = balance - $1 WHERE name = $2',
@@ -132,7 +137,7 @@ describe('LiveLedgerPanel', () => {
 
     // Sync control lines into DPDA Studio without TRANSFER lines.
     await user.click(
-      screen.getByRole('button', { name: 'Sync control lines to DPDA Studio' }),
+      screen.getByRole('button', { name: 'Send control lines to Studio' }),
     );
     expect(onSyncToStudio).toHaveBeenCalledWith(
       'BEGIN\nSAVE(a)\nSAVE(b)\nROLLBACK(a)\nRELEASE(a)\nCOMMIT',
@@ -140,7 +145,7 @@ describe('LiveLedgerPanel', () => {
 
     // Reset demo accounts back to seed values.
     await user.click(
-      screen.getByRole('button', { name: 'Reset Demo Accounts' }),
+      screen.getByRole('button', { name: 'Reset demo accounts' }),
     );
     await waitFor(() => {
       expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
@@ -187,12 +192,10 @@ describe('LiveLedgerPanel', () => {
       );
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'POSTGRESQL RUNTIME ERROR (HTTP 409 · SQLSTATE 23514) — Transaction rolled back.',
+        'PostgreSQL error (HTTP 409 · SQLSTATE 23514)',
       );
     });
   });
@@ -224,12 +227,10 @@ describe('LiveLedgerPanel', () => {
       );
     });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Execute via TxGuard' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
     await waitFor(() => {
       expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
-        'API UNAVAILABLE (HTTP 502)',
+        'Ledger API unavailable (HTTP 502)',
       );
     });
   });
@@ -238,7 +239,144 @@ describe('LiveLedgerPanel', () => {
     const simStore = createSimulationStore();
     render(<App store={simStore} />);
     expect(
-      screen.queryByRole('region', { name: 'Live Supabase Transaction Guard' }),
+      screen.queryByRole('region', { name: 'Live Ledger' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('animates only changed account balance cards inside gsap.context() and cleans up on unmount', async () => {
+    const user = userEvent.setup();
+    const createdContexts: gsap.Context[] = [];
+    const originalContext = gsap.context.bind(gsap);
+    const contextSpy = vi
+      .spyOn(gsap, 'context')
+      .mockImplementation((func, scope) => {
+        const ctx = originalContext(func, scope);
+        createdContexts.push(ctx);
+        return ctx;
+      });
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      resetAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'COMMITTED',
+        accounts: [
+          { name: 'Alice', balance: 800 },
+          { name: 'Bob', balance: 700 },
+          { name: 'Carol', balance: 250 },
+        ],
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    const { unmount } = render(
+      <LiveLedgerPanel store={store} onSyncToStudio={vi.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '1000',
+      );
+    });
+    expect(contextSpy).not.toHaveBeenCalled();
+    expect(fromToSpy).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '800',
+      );
+    });
+
+    expect(contextSpy).toHaveBeenCalledTimes(1);
+    expect(fromToSpy).toHaveBeenCalledTimes(2);
+    const animatedAccountNames = fromToSpy.mock.calls.map(([target]) =>
+      (target as HTMLElement).getAttribute('data-account-row'),
+    );
+    expect(animatedAccountNames).toEqual(['Alice', 'Bob']);
+
+    unmount();
+    expect(createdContexts[0]?.isReverted).toBe(true);
+    expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
+  });
+
+  it('bypasses GSAP balance animations under prefers-reduced-motion while updating balances and outcome', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    const contextSpy = vi.spyOn(gsap, 'context');
+    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+
+    const api: LedgerApi = {
+      getHealth: vi.fn().mockResolvedValue({
+        ok: true,
+        configured: true,
+        connected: true,
+      }),
+      getAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      resetAccounts: vi.fn().mockResolvedValue({
+        ok: true,
+        accounts: SEED_ACCOUNTS,
+      }),
+      executeScript: vi.fn().mockResolvedValue({
+        status: 'COMMITTED',
+        accounts: [
+          { name: 'Alice', balance: 800 },
+          { name: 'Bob', balance: 700 },
+          { name: 'Carol', balance: 250 },
+        ],
+        executedSql: [],
+        controlSource: 'BEGIN\nCOMMIT',
+      }),
+    };
+
+    const store = createLedgerStore(api);
+    render(<LiveLedgerPanel store={store} onSyncToStudio={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+        '1000',
+      );
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Run transaction' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('ledger-outcome-banner')).toHaveTextContent(
+        'Committed (HTTP 200)',
+      );
+    });
+
+    expect(screen.getByTestId('account-balance-Alice')).toHaveTextContent(
+      '800',
+    );
+    expect(screen.getByTestId('account-balance-Bob')).toHaveTextContent('700');
+    expect(contextSpy).not.toHaveBeenCalled();
+    expect(fromToSpy).not.toHaveBeenCalled();
   });
 });

@@ -24,7 +24,6 @@ type MarkerControllerContribution = Monaco.editor.IEditorContribution & {
 };
 
 const TXGUARD_LANGUAGE_ID = 'txguard';
-const ALLOWED_IDS_LABEL = SAVEPOINT_IDS.join(', ');
 const ID_PATTERN = new RegExp(`\\b(?:${SAVEPOINT_IDS.join('|')})\\b`);
 
 function ensureMonacoSetup(monacoModule: MonacoModule): void {
@@ -33,6 +32,23 @@ function ensureMonacoSetup(monacoModule: MonacoModule): void {
     globalObj.MonacoEnvironment = {
       getWorker: () => new EditorWorker(),
     };
+  }
+
+  if (typeof monacoModule.editor?.defineTheme === 'function') {
+    monacoModule.editor.defineTheme('txguard-light', {
+      base: 'vs',
+      inherit: true,
+      rules: [],
+      colors: {
+        'editor.background': '#f4f4f2',
+        'editorGutter.background': '#f4f4f2',
+        'editorLineNumber.foreground': '#666562',
+        'editorLineNumber.activeForeground': '#101010',
+        'editor.lineHighlightBackground': '#00000000',
+        'editor.lineHighlightBorder': '#00000000',
+        'editorOverviewRuler.border': '#00000000',
+      },
+    });
   }
 
   const alreadyRegistered = monacoModule.languages
@@ -112,8 +128,13 @@ export function SequenceEditor({
   rejectionTargetId = null,
   onChangeSource,
   onValidate,
+  onUndoLedgerImport,
   isPlaying = false,
-}: SequenceEditorProps) {
+  embedded = false,
+}: SequenceEditorProps & {
+  readonly embedded?: boolean;
+  readonly onUndoLedgerImport?: (() => void) | undefined;
+}) {
   const [useFallback, setUseFallback] = useState(
     () => typeof Worker !== 'function',
   );
@@ -167,12 +188,25 @@ export function SequenceEditor({
         );
         editor = monacoModule.editor.create(containerRef.current, {
           model,
+          theme: 'txguard-light',
           automaticLayout: true,
           minimap: { enabled: false },
           lineNumbers: 'on',
+          lineNumbersMinChars: 3,
+          glyphMargin: false,
+          folding: false,
+          lineDecorationsWidth: 8,
+          overviewRulerBorder: false,
+          hideCursorInOverviewRuler: true,
+          renderLineHighlight: 'none',
           scrollBeyondLastLine: false,
           wordWrap: 'off',
           fontSize: 14,
+          lineHeight: 22,
+          fontWeight: '600',
+          padding: { top: 10, bottom: 10 },
+          fontFamily:
+            "'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
           tabSize: 2,
           // Let Tab / Shift+Tab leave Monaco so keyboard users are never trapped.
           tabFocusMode: true,
@@ -237,8 +271,18 @@ export function SequenceEditor({
     }
     if (model.getValue() !== source) {
       isSyncingModelRef.current = true;
-      model.setValue(source);
-      isSyncingModelRef.current = false;
+      try {
+        // Keep external replacements as one undo step in Monaco.
+        model.pushStackElement();
+        model.pushEditOperations(
+          [],
+          [{ range: model.getFullModelRange(), text: source }],
+          () => null,
+        );
+        model.pushStackElement();
+      } finally {
+        isSyncingModelRef.current = false;
+      }
     }
   }, [source, monacoReady, useFallback]);
 
@@ -404,47 +448,50 @@ export function SequenceEditor({
   return (
     <section
       aria-label="Transaction sequence editor panel"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
+      className={
+        embedded
+          ? 'flex min-h-0 flex-1 flex-col gap-2'
+          : 'tx-card space-y-3 p-4'
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide text-slate-900 uppercase">
-            Transaction Sequence Editor
-          </h2>
-          <p className="text-xs text-slate-600">
-            Abstract notation only (not SQL):{' '}
-            <code className="font-mono">BEGIN</code>,{' '}
-            <code className="font-mono">COMMIT</code>,{' '}
-            <code className="font-mono">SAVE(x)</code>,{' '}
-            <code className="font-mono">ROLLBACK(x)</code>,{' '}
-            <code className="font-mono">RELEASE(x)</code> with{' '}
-            <code className="font-mono">
-              ID = {'{'}
-              {ALLOWED_IDS_LABEL}
-              {'}'}
-            </code>
-          </p>
-          <p className="text-xs text-slate-600">
-            Tab / Shift+Tab leaves the editor; {validateShortcutLabel}{' '}
-            validates.
-          </p>
-        </div>
+      <div
+        className={`flex items-center justify-between gap-2 ${
+          embedded ? 'pr-9' : 'flex-wrap'
+        }`}
+      >
+        <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]">
+          Sequence
+        </h2>
 
         <button
           type="button"
           onClick={onValidate}
-          className="tx-btn rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500"
+          className="tx-btn rounded-full bg-[#101010] px-3.5 py-1 text-[13px] font-semibold text-white hover:bg-[#292929] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
         >
           Validate
         </button>
       </div>
+
+      {onUndoLedgerImport && (
+        <button
+          type="button"
+          onClick={onUndoLedgerImport}
+          className="self-start rounded px-1 py-1 text-[13px] font-semibold text-[#101010] underline decoration-black/30 underline-offset-4 hover:decoration-current"
+        >
+          Undo Ledger import
+        </button>
+      )}
+
+      <p className="sr-only">
+        Tab / Shift+Tab leaves the editor; {validateShortcutLabel} validates.
+      </p>
 
       {useFallback ? (
         <textarea
           ref={textareaRef}
           aria-label="Transaction sequence editor"
           spellCheck={false}
-          rows={10}
+          rows={embedded ? 7 : 9}
           value={source}
           onChange={(event) => onChangeSource(event.target.value)}
           onKeyDown={(event) => {
@@ -453,13 +500,19 @@ export function SequenceEditor({
               onValidate();
             }
           }}
-          className="w-full rounded-md border border-slate-300 bg-slate-50 p-3 font-mono text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500"
+          className={`w-full rounded-[14px] border border-black/[0.06] bg-[#f4f4f2] p-3 font-mono text-[14px] font-semibold text-[#101010] focus:border-[#101010] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#101010]/20 ${
+            embedded ? 'min-h-[140px] flex-1 resize-none' : ''
+          }`}
         />
       ) : (
         <div
           ref={containerRef}
           data-testid="monaco-editor-container"
-          className="h-64 w-full overflow-hidden rounded-md border border-slate-300"
+          className={
+            embedded
+              ? 'min-h-[160px] w-full flex-1 overflow-hidden rounded-[14px] bg-[#f4f4f2]'
+              : 'h-56 w-full overflow-hidden rounded-[14px] border border-black/[0.08] bg-[#f4f4f2]'
+          }
         />
       )}
 
@@ -468,9 +521,13 @@ export function SequenceEditor({
         role="region"
         aria-label="Editor status summary"
         aria-live={isPlaying ? 'off' : 'polite'}
-        className="rounded-md border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700"
+        className={
+          embedded
+            ? 'sr-only'
+            : 'tx-well border border-black/[0.06] p-2.5 text-xs text-[#5c5b59]'
+        }
       >
-        <p className="font-medium text-slate-900">
+        <p className="font-medium text-[#5c5b59]">
           {lineCount === 0
             ? '0 lines (empty sequence).'
             : `${lineCount} ${lineCount === 1 ? 'line' : 'lines'}.`}
@@ -482,7 +539,7 @@ export function SequenceEditor({
         </p>
 
         {diagnostics.length > 0 ? (
-          <div className="mt-1 space-y-0.5 text-amber-900">
+          <div className="mt-1 max-h-20 space-y-0.5 overflow-y-auto text-amber-900">
             <p className="font-semibold">
               {diagnostics.length} input{' '}
               {diagnostics.length === 1 ? 'error' : 'errors'}:

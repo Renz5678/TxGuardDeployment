@@ -1,35 +1,475 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-mono:
+    'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+}
+
 :root {
+  --ground: #101110;
+  --surface: #ffffff;
+  --surface-card: rgba(255, 255, 255, 0.98);
+  --well: #f4f4f2;
+  --well-active: #e5e5e2;
+  --obsidian: #101010;
+  --accent: #daed6d;
+  --ink: #101010;
+  --ink-soft: #5c5b59;
+  --line: rgba(16, 16, 16, 0.08);
+  --line-strong: rgba(16, 16, 16, 0.14);
+  --sans:
+    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --mono:
+    'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 140ms;
   --duration-state: 200ms;
+  --duration-drawer: 320ms;
 }
 
 @layer base {
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
-    background-color: #f8fafc;
-    color: #0f172a;
-    font-family:
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif;
+    background-color: var(--ground);
+    /* Tint the canvas to keep the diagram and editor surfaces neutral. */
+    background-image:
+      radial-gradient(
+        ellipse 55% 78% at -12% -22%,
+        #c7ed54 0%,
+        #698b32 26%,
+        #364b20 49%,
+        transparent 78%
+      ),
+      radial-gradient(
+        ellipse 62% 80% at 107% 110%,
+        #c7ed54 0%,
+        #81a63c 23%,
+        #3e5926 47%,
+        transparent 78%
+      );
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: var(--sans);
+    caret-color: var(--obsidian);
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--obsidian);
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(16, 16, 16, 0.14);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 16, 16, 0.24);
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.42);
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.58);
   }
 
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--surface);
     outline-offset: 2px;
+  }
+
+  :where(.tx-card, nav) :focus-visible {
+    outline-color: var(--obsidian);
   }
 }
 
 @layer components {
+  .tx-card {
+    background: var(--surface-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 1px 2px rgba(16, 16, 16, 0.03);
+  }
+
+  .tx-well {
+    background: var(--well);
+    border-radius: 14px;
+  }
+
+  .tx-diagram-well {
+    background-color: var(--well);
+    background-image: radial-gradient(
+      rgba(16, 16, 16, 0.12) 1px,
+      transparent 1px
+    );
+    background-size: 14px 14px;
+    border-radius: 14px;
+  }
+
+  .tx-diagram-viewport {
+    container-type: size;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .tx-diagram-canvas {
+    --diagram-fit-width: min(100cqw, calc(100cqh * 956 / 520));
+    --diagram-base-width: var(--diagram-fit-width);
+    /* Auto margins center the canvas without putting scrollable edges out of reach. */
+    flex: none;
+    height: auto;
+    margin: auto;
+    max-width: none;
+  }
+
+  .tx-diagram-view-btn {
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0 9px;
+    background: var(--well);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tx-diagram-view-btn:disabled {
+    color: #777674;
+    cursor: default;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-diagram-view-btn:hover:not(:disabled) {
+      background: var(--well-active);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .tx-diagram-viewport {
+      flex: none;
+      height: clamp(240px, 44dvh, 360px);
+    }
+
+    .tx-diagram-panel[data-expanded='true'] {
+      height: calc(100dvh - 1rem);
+    }
+
+    .tx-diagram-panel[data-expanded='true'] .tx-diagram-viewport {
+      flex: 1;
+      height: auto;
+    }
+
+    .tx-diagram-canvas {
+      --diagram-base-width: max(640px, var(--diagram-fit-width));
+    }
+
+    .tx-diagram-view-btn {
+      min-width: 36px;
+      min-height: 36px;
+    }
+  }
+
+  .tx-obsidian-dock {
+    background: var(--obsidian);
+    color: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 10px 28px rgba(16, 16, 16, 0.12);
+  }
+
+  .tx-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tx-sidebar-shell {
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: 0fr 1fr;
+    transition: grid-template-rows var(--duration-drawer) var(--ease-drawer);
+  }
+
+  .tx-sidebar-shell[data-collapsed='true'] {
+    grid-template-rows: 1fr 0fr;
+  }
+
+  /* The inactive sidebar is inert. Animate opacity to keep focus immediate. */
+  .tx-sidebar-rail {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: scale(0.95);
+    pointer-events: none;
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+
+  .tx-sidebar-shell[data-collapsed='true'] > .tx-sidebar-rail {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+    transition:
+      opacity 200ms var(--ease-out) 100ms,
+      transform 240ms var(--ease-drawer) 100ms;
+  }
+
+  .tx-sidebar-body {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 220ms var(--ease-out) 70ms;
+  }
+
+  .tx-sidebar-shell[data-collapsed='true'] > .tx-sidebar-body {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 130ms var(--ease-out);
+  }
+
+  @media (min-width: 1024px) {
+    .tx-studio-grid {
+      --sidebar-left-w: clamp(230px, 20vw, 292px);
+      --sidebar-right-w: clamp(250px, 21vw, 304px);
+      grid-template-columns: var(--sidebar-left-w) minmax(0, 1fr) var(
+          --sidebar-right-w
+        );
+      transition: grid-template-columns var(--duration-drawer)
+        var(--ease-drawer);
+    }
+
+    .tx-studio-grid[data-left-collapsed='true'] {
+      grid-template-columns: 44px minmax(0, 1fr) var(--sidebar-right-w);
+    }
+
+    .tx-studio-grid[data-right-collapsed='true'] {
+      grid-template-columns: var(--sidebar-left-w) minmax(0, 1fr) 44px;
+    }
+
+    .tx-studio-grid[data-left-collapsed='true'][data-right-collapsed='true'] {
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+
+    .tx-sidebar-shell {
+      display: block;
+      height: 100%;
+      min-height: 0;
+      transition: none;
+    }
+
+    .tx-sidebar-rail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44px;
+      height: 100%;
+    }
+
+    .tx-sidebar-shell[data-side='left'] > .tx-sidebar-rail {
+      left: 0;
+    }
+
+    .tx-sidebar-shell[data-side='right'] > .tx-sidebar-rail {
+      right: 0;
+    }
+
+    .tx-sidebar-body {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      height: 100%;
+    }
+
+    /* Keep expanded sidebars locked to full width so grid transitions glide without text reflow or Monaco relayout. */
+    .tx-sidebar-shell[data-side='left'] > .tx-sidebar-body {
+      right: 0;
+      width: var(--sidebar-left-w);
+    }
+
+    .tx-sidebar-shell[data-side='right'] > .tx-sidebar-body {
+      left: 0;
+      width: var(--sidebar-right-w);
+    }
+  }
+
+  .tx-panel-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--well);
+    color: var(--ink-soft);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out),
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  .tx-panel-icon-btn:active {
+    transform: scale(0.95);
+  }
+
+  .tx-rail-chevron,
+  .tx-collapse-chevron {
+    transition: transform var(--duration-press) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-panel-icon-btn:hover {
+      background: var(--well-active);
+      color: var(--ink);
+    }
+
+    .tx-sidebar-shell[data-side='left'] .tx-panel-rail:hover .tx-rail-chevron {
+      transform: translateX(2px);
+    }
+
+    .tx-sidebar-shell[data-side='right'] .tx-panel-rail:hover .tx-rail-chevron {
+      transform: translateX(-2px);
+    }
+
+    .tx-collapse-left:hover .tx-collapse-chevron {
+      transform: translateX(-1.5px);
+    }
+
+    .tx-collapse-right:hover .tx-collapse-chevron {
+      transform: translateX(1.5px);
+    }
+  }
+
+  .tx-panel-rail {
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    border: 0;
+    background: transparent;
+    padding: 14px 0;
+    color: var(--ink-soft);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-family: var(--sans);
+    border-radius: 20px;
+    transition:
+      background-color 160ms var(--ease-out),
+      color 160ms var(--ease-out);
+  }
+
+  .tx-panel-rail:active {
+    background: rgba(16, 16, 16, 0.07);
+  }
+
+  .tx-panel-rail:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .tx-panel-rail:active .tx-rail-chevron {
+    transform: scale(0.95);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-panel-rail:hover {
+      background: rgba(16, 16, 16, 0.04);
+      color: var(--ink);
+    }
+  }
+
+  .tx-rail-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .tx-rail-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    flex-shrink: 0;
+  }
+
+  .tx-rail-dot.st-closed {
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(16, 16, 16, 0.2);
+  }
+
+  .tx-rail-dot.st-open {
+    background: #f59e0b;
+  }
+
+  .tx-rail-dot.st-rejected {
+    background: #e11d48;
+  }
+
+  .tx-rail-dot.st-error {
+    background: #ea580c;
+  }
+
+  .tx-rail-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 1023px) {
+    .tx-panel-rail {
+      min-height: 0;
+      flex-direction: row;
+      padding: 10px 14px;
+      height: auto;
+    }
+
+    .tx-rail-label {
+      writing-mode: horizontal-tb;
+      transform: none;
+    }
+  }
+
   .tx-btn {
     transition:
       transform var(--duration-press) var(--ease-out),
@@ -49,6 +489,19 @@
     }
   }
 
+  .tx-select {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tx-select:hover:not(:disabled) {
+      background-color: var(--well);
+    }
+  }
+
   .tx-trace-row {
     transition:
       transform var(--duration-press) var(--ease-out),
@@ -59,6 +512,21 @@
 
   .tx-trace-row:active:not(:disabled) {
     transform: scale(0.992);
+  }
+
+  .tx-trace-detail-enter {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    .tx-trace-detail-enter {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
   }
 
   .tx-nav-link {
@@ -138,18 +606,26 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 
   .tx-btn:active:not(:disabled),
   .tx-trace-row:active:not(:disabled),
-  .tx-nav-link:active {
+  .tx-nav-link:active,
+  .tx-panel-icon-btn:active,
+  .tx-panel-rail:active .tx-rail-chevron,
+  .tx-sidebar-shell[data-side='left'] .tx-panel-rail:hover .tx-rail-chevron,
+  .tx-sidebar-shell[data-side='right'] .tx-panel-rail:hover .tx-rail-chevron,
+  .tx-collapse-left:hover .tx-collapse-chevron,
+  .tx-collapse-right:hover .tx-collapse-chevron {
     transform: none;
   }
 
   @starting-style {
     .tx-verdict-enter,
-    .tx-badge-enter {
+    .tx-badge-enter,
+    .tx-trace-detail-enter {
       opacity: 1;
       transform: none;
     }
@@ -157,9 +633,9 @@
 }
 
 .monaco-editor .txguard-line-active {
-  background-color: rgba(224, 242, 254, 0.7);
+  background-color: rgba(218, 237, 109, 0.52);
 }
 
 .monaco-editor .txguard-line-rejected {
-  background-color: rgba(255, 228, 230, 0.7);
+  background-color: rgba(255, 228, 230, 0.85);
 }

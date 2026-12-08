@@ -162,10 +162,12 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
   readonly onSeekFrame: (frameIndex: number) => void;
 }) {
   const rowToneClass = isSelected
-    ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-600/30'
+    ? row.isReject
+      ? 'border-l-[3px] border-l-rose-600 bg-rose-50 ring-1 ring-inset ring-rose-300/70'
+      : 'border-l-[3px] border-l-[#101010] bg-[#f4f4f2] ring-1 ring-inset ring-black/[0.07]'
     : row.isReject
-      ? 'border-rose-300 bg-rose-50/70 hover:bg-rose-50'
-      : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100';
+      ? 'border-l-[3px] border-l-rose-300 bg-rose-50/45 hover:bg-rose-50/85'
+      : 'border-l-[3px] border-l-transparent bg-transparent hover:bg-[#f4f4f2]/75';
 
   return (
     <li>
@@ -175,67 +177,103 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
         onClick={() => {
           onSeekFrame(row.frameIndex);
         }}
-        className={`tx-trace-row w-full rounded-md border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${rowToneClass}`}
+        className={`tx-trace-row w-full rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010] ${rowToneClass}`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-bold text-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className={
+                isSelected
+                  ? 'w-7 shrink-0 font-mono text-[12.5px] font-semibold text-[#101010] tabular-nums'
+                  : 'w-7 shrink-0 font-mono text-[12.5px] font-medium text-[#5c5b59] tabular-nums'
+              }
+            >
               #{row.step}
             </span>
-            <span
-              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
-                row.consumedInput
-                  ? 'bg-slate-200 text-slate-900'
-                  : 'bg-amber-100 text-amber-950'
-              }`}
-            >
-              {row.moveLabel}
-            </span>
-            <span className="font-mono text-xs font-semibold text-slate-900">
-              {row.operationText}
-            </span>
-            <span className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-900">
-              {row.rule}
-            </span>
+            {row.consumedInput ? (
+              <>
+                <span className="sr-only">{row.moveLabel}</span>
+                <span className="truncate font-mono text-[13.5px] leading-[19px] font-semibold text-[#101010]">
+                  {row.operationText}
+                </span>
+              </>
+            ) : (
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[13.5px] leading-[19px] font-semibold text-amber-800">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+                  aria-hidden="true"
+                />
+                <span>{row.moveLabel}</span>
+              </span>
+            )}
             {row.isReject ? (
-              <span className="rounded bg-rose-700 px-1.5 py-0.5 text-xs font-semibold text-white">
+              <span className="shrink-0 rounded bg-rose-600 px-1.5 py-px text-[11px] font-semibold text-white">
                 Reject
               </span>
             ) : null}
-            {isSelected ? (
-              <span className="tx-badge-enter rounded bg-blue-700 px-1.5 py-0.5 text-xs font-semibold text-white">
-                Selected
-              </span>
-            ) : null}
+            {isSelected ? <span className="sr-only">Selected</span> : null}
           </div>
 
-          <span className="text-xs font-medium text-slate-700">
-            Line {row.triggeringLine}
+          <div className="flex shrink-0 items-center gap-2 font-mono text-[12.5px] tabular-nums">
+            <span
+              className={
+                row.isReject
+                  ? 'font-semibold text-rose-700'
+                  : 'font-semibold text-[#101010]'
+              }
+            >
+              {row.rule}
+            </span>
+            <span className="font-medium text-[#5c5b59]">
+              Line {row.triggeringLine}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-0.5 flex items-baseline justify-between gap-2 pl-9 text-[12.5px] leading-[17px]">
+          <span className="min-w-0 truncate font-mono font-medium text-[#5c5b59]">
+            {row.stateTransition}
+          </span>
+          <span className="shrink-0 font-semibold text-[#101010]">
+            {row.stackDelta}
           </span>
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-800">
-          <span className="font-mono">{row.stateTransition}</span>
-          <span className="font-semibold">{row.stackDelta}</span>
-          <span className="font-mono text-slate-700">
-            {row.stackTransition}
-          </span>
-        </div>
-
-        <p className="mt-1 text-xs text-slate-700">{row.explanation}</p>
+        {isSelected ? (
+          <div
+            className={`tx-trace-detail-enter mt-2 border-t pt-1.5 pl-9 ${
+              row.isReject ? 'border-rose-200/80' : 'border-black/[0.07]'
+            }`}
+          >
+            <p
+              className={`text-[12.5px] leading-relaxed ${
+                row.isReject ? 'text-rose-950' : 'text-[#3f3e3c]'
+              }`}
+            >
+              {row.explanation}
+            </p>
+            <span className="sr-only">{row.stackTransition}</span>
+          </div>
+        ) : (
+          <div className="sr-only">
+            <span>{row.stackTransition}</span>
+            <span>{row.explanation}</span>
+          </div>
+        )}
       </button>
     </li>
   );
 });
 
 const PAGE_BUTTON_CLASS =
-  'tx-btn rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50';
+  'tx-btn rounded-full border border-black/[0.08] bg-white px-3 py-1 text-[13px] font-semibold text-[#101010] hover:bg-[#f4f4f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:cursor-not-allowed disabled:opacity-40';
 
 export function TransitionTrace({
   events,
   selectedFrameIndex,
   onSeekFrame,
-}: TransitionTraceProps) {
+  embedded = false,
+}: TransitionTraceProps & { readonly embedded?: boolean }) {
   const headingId = useId();
   const [prevSelection, setPrevSelection] = useState<{
     readonly events: readonly TransitionEvent[];
@@ -335,13 +373,35 @@ export function TransitionTrace({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex max-h-[28rem] flex-col rounded-lg border border-slate-300 bg-white p-4 shadow-xs"
+      className={
+        embedded
+          ? 'flex max-h-[28rem] flex-col p-3.5 lg:h-full lg:max-h-none'
+          : 'tx-card flex max-h-[28rem] flex-col p-3.5 lg:h-full lg:max-h-none'
+      }
     >
-      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
-        <h2 id={headingId} className="text-base font-semibold text-slate-900">
-          Transition trace
-        </h2>
-        <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
+      <div className="shrink-0 border-b border-black/[0.07] pb-2">
+        <div
+          className={`flex items-baseline justify-between gap-2 ${
+            embedded ? 'pr-9' : ''
+          }`}
+        >
+          <h2
+            id={headingId}
+            className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"
+          >
+            Transition trace
+          </h2>
+          {events.length > 0 ? (
+            <span
+              aria-hidden="true"
+              className="shrink-0 font-mono text-[12.5px] font-medium text-[#5c5b59] tabular-nums"
+            >
+              {events.length} {events.length === 1 ? 'step' : 'steps'}
+              {epsilonCount > 0 ? ` · ${epsilonCount} ε` : ''}
+            </span>
+          ) : null}
+        </div>
+        <div className="sr-only">
           <span>
             Events: {events.length} ({inputCount} input, {epsilonCount} ε)
           </span>
@@ -356,7 +416,7 @@ export function TransitionTrace({
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-3 rounded bg-slate-50 px-3 py-2 text-sm text-slate-700">
+        <p className="tx-well mt-2.5 px-3 py-2.5 text-[13px] text-[#5c5b59]">
           No transition events recorded. Frame 0 shows initial (q₀, [Z₀]).
         </p>
       ) : (
@@ -365,7 +425,7 @@ export function TransitionTrace({
             <div
               role="group"
               aria-label="Trace window navigation"
-              className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-3 py-2 text-xs text-slate-700"
+              className="tx-well mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-[13px] text-[#5c5b59]"
             >
               <span className="font-medium">
                 Showing steps {windowStart + 1}–{windowEnd} of {rows.length}
@@ -394,7 +454,7 @@ export function TransitionTrace({
           <ol
             ref={listRef}
             aria-label="Transition trace events"
-            className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1"
+            className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5"
           >
             {visibleRows.map((row) => (
               <TransitionTraceRow

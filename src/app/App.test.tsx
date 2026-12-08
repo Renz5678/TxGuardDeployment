@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import gsap from 'gsap';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,8 +46,12 @@ describe('App workspace integration (T10)', () => {
     const { container } = render(<App store={store} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /TxGuard Studio/i }),
+      screen.getByRole('heading', { level: 1, name: /^TxGuard Studio$/i }),
     ).toBeInTheDocument();
+
+    const brandMark = screen.getByTestId('txguard-brand-mark');
+    expect(brandMark).toBeInTheDocument();
+    expect(brandMark).toHaveAttribute('aria-hidden', 'true');
 
     for (const id of [
       'main-workspace',
@@ -687,5 +698,123 @@ describe('App workspace integration (T10)', () => {
       'Rejected via ε move at Z₀: S(a) was not found in the current scope.',
     );
     expect(traceSection).not.toHaveTextContent(/prior pops remain removed/i);
+  });
+
+  it('collapses and expands left and right sidebars and toggles DPDA-only focus mode', async () => {
+    const user = userEvent.setup();
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    const studioGrid = screen.getByTestId('studio-grid');
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'false');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
+    expect(
+      screen.queryByRole('button', { name: 'Expand Sequence panel' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Expand Trace panel' }),
+    ).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
+    );
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Expand Sequence panel' }),
+      ).toHaveFocus(),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Collapse Sequence panel' }),
+    ).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    await user.click(screen.getByRole('button', { name: 'Restore diagram' }));
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Collapse Trace panel' }),
+    );
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'true');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Expand Trace panel' }),
+      ).toHaveFocus(),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Collapse Trace panel' }),
+    ).toBeNull();
+
+    const dpdaOnlyButton = screen.getByRole('button', { name: 'DPDA only' });
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(dpdaOnlyButton);
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'false');
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'false');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'false');
+    expect(
+      screen.getByRole('button', { name: 'Collapse Sequence panel' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Collapse Trace panel' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Expand Sequence panel' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Expand Trace panel' }),
+    ).toBeNull();
+
+    await user.click(dpdaOnlyButton);
+    expect(dpdaOnlyButton).toHaveAttribute('aria-pressed', 'true');
+    expect(studioGrid).toHaveAttribute('data-left-collapsed', 'true');
+    expect(studioGrid).toHaveAttribute('data-right-collapsed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Expand Sequence panel' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Expand Trace panel' }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Expand Sequence panel' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Collapse Sequence panel' }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it('expands the diagram cleanly on narrow viewports even when scrollIntoView is unavailable', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 1;
+      });
+
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Restore diagram' }),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 });
