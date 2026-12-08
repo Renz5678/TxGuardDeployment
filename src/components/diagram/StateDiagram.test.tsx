@@ -800,4 +800,59 @@ describe('StateDiagram', () => {
     unmount();
     expect(gsap.globalTimeline.getChildren()).toHaveLength(0);
   });
+
+  it('controls zoom bounds, fit reset, and expand toggle in embedded mode', async () => {
+    const user = userEvent.setup();
+    const onToggleExpanded = vi.fn();
+    const { container, rerender } = render(
+      <StateDiagram
+        embedded
+        expanded={false}
+        onToggleExpanded={onToggleExpanded}
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+      />,
+    );
+
+    const svg = container.querySelector('svg');
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+    const fit = screen.getByRole('button', { name: 'Fit' });
+    const expand = screen.getByRole('button', { name: 'Expand diagram' });
+
+    expect(zoomOut).toBeDisabled();
+    expect(zoomIn).toBeEnabled();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+
+    for (let step = 0; step < 6; step += 1) {
+      await user.click(zoomIn);
+    }
+    expect(zoomIn).toBeDisabled();
+    expect(zoomOut).toBeEnabled();
+    expect(svg?.style.width).toBe('calc(var(--diagram-base-width) * 2.5)');
+
+    await user.click(zoomOut);
+    expect(zoomIn).toBeEnabled();
+    expect(svg?.style.width).toBe('calc(var(--diagram-base-width) * 2.25)');
+
+    await user.click(fit);
+    expect(zoomOut).toBeDisabled();
+    expect(svg?.style.width).toBe('var(--diagram-fit-width)');
+
+    await user.click(expand);
+    expect(onToggleExpanded).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <StateDiagram
+        embedded
+        expanded
+        onToggleExpanded={onToggleExpanded}
+        activeState={{ kind: 'NORMAL' }}
+        activeRule="R1"
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Restore diagram' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
 });

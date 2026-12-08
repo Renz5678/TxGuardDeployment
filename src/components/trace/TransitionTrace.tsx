@@ -185,7 +185,7 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
               className={
                 isSelected
                   ? 'w-7 shrink-0 font-mono text-[12.5px] font-semibold text-[#101010] tabular-nums'
-                  : 'w-7 shrink-0 font-mono text-[12.5px] font-medium text-[#8a8986] tabular-nums'
+                  : 'w-7 shrink-0 font-mono text-[12.5px] font-medium text-[#5c5b59] tabular-nums'
               }
             >
               #{row.step}
@@ -224,7 +224,7 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
             >
               {row.rule}
             </span>
-            <span className="font-medium text-[#8a8986]">
+            <span className="font-medium text-[#5c5b59]">
               Line {row.triggeringLine}
             </span>
           </div>
@@ -239,9 +239,17 @@ const TransitionTraceRow = memo(function TransitionTraceRow({
           </span>
         </div>
 
-        {isSelected && !row.isReject ? (
-          <div className="tx-trace-detail-enter mt-2 border-t border-black/[0.07] pt-1.5 pl-9">
-            <p className="text-[12.5px] leading-relaxed text-[#3f3e3c]">
+        {isSelected ? (
+          <div
+            className={`tx-trace-detail-enter mt-2 border-t pt-1.5 pl-9 ${
+              row.isReject ? 'border-rose-200/80' : 'border-black/[0.07]'
+            }`}
+          >
+            <p
+              className={`text-[12.5px] leading-relaxed ${
+                row.isReject ? 'text-rose-950' : 'text-[#3f3e3c]'
+              }`}
+            >
               {row.explanation}
             </p>
             <span className="sr-only">{row.stackTransition}</span>
@@ -372,7 +380,11 @@ export function TransitionTrace({
       }
     >
       <div className="shrink-0 border-b border-black/[0.07] pb-2">
-        <div className="flex items-baseline justify-between gap-2 pr-9">
+        <div
+          className={`flex items-baseline justify-between gap-2 ${
+            embedded ? 'pr-9' : ''
+          }`}
+        >
           <h2
             id={headingId}
             className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]"
@@ -382,7 +394,7 @@ export function TransitionTrace({
           {events.length > 0 ? (
             <span
               aria-hidden="true"
-              className="shrink-0 font-mono text-[12.5px] font-medium text-[#73726f] tabular-nums"
+              className="shrink-0 font-mono text-[12.5px] font-medium text-[#5c5b59] tabular-nums"
             >
               {events.length} {events.length === 1 ? 'step' : 'steps'}
               {epsilonCount > 0 ? ` · ${epsilonCount} ε` : ''}

@@ -411,7 +411,7 @@ export function StackView({
           <div className="flex flex-wrap items-center gap-2">
             <span
               aria-hidden="true"
-              className="text-[12.5px] font-semibold tracking-[0.02em] text-[#73726f]"
+              className="text-[12.5px] font-semibold tracking-[0.02em] text-[#5c5b59]"
             >
               Stack
             </span>

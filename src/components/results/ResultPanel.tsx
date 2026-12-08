@@ -66,7 +66,7 @@ function renderSelectedFrame(
           <span className="sr-only">Selected playback frame: </span>
           Frame {frame.frameIndex} of {maxFrameIndex}
         </span>
-        <span className="text-[12px] text-[#8a8986]">
+        <span className="text-[12px] text-[#5c5b59]">
           {frame.isInitial ? 'Initial configuration' : null}
           {!frame.isInitial && frame.isFinal ? 'Final recorded frame' : null}
           {!frame.isInitial && !frame.isFinal ? 'Intermediate frame' : null}
@@ -75,7 +75,7 @@ function renderSelectedFrame(
 
       <dl className="mt-1.5 space-y-1">
         <div className="flex items-baseline justify-between gap-2">
-          <dt className="shrink-0 text-[#8a8986]">State</dt>
+          <dt className="shrink-0 text-[#5c5b59]">State</dt>
           <dd className="min-w-0 text-right font-mono font-medium text-[#101010]">
             {formatAutomatonState(frame.state)}
             {isSearchState ? (
@@ -92,7 +92,7 @@ function renderSelectedFrame(
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-2">
-          <dt className="shrink-0 text-[#8a8986]">Stack</dt>
+          <dt className="shrink-0 text-[#5c5b59]">Stack</dt>
           <dd className="min-w-0 break-words text-right font-mono text-[#101010]">
             {formatStackSnapshot(frame.stack)}
           </dd>
@@ -129,7 +129,7 @@ function renderSelectedFrame(
           )}
         </div>
       ) : (
-        <p className="mt-1.5 border-t border-black/[0.05] pt-1.5 text-[12.5px] text-[#8a8986]">
+        <p className="mt-1.5 border-t border-black/[0.05] pt-1.5 text-[12.5px] text-[#5c5b59]">
           No transition fired yet at Frame 0.
         </p>
       )}
@@ -160,7 +160,7 @@ export function ResultPanel({
                 Not yet validated
               </span>
             </div>
-            <p className="mt-1 text-[13.5px] leading-[19px] text-[#73726f]">
+            <p className="mt-1 text-[13.5px] leading-[19px] text-[#5c5b59]">
               Edit or load an example, then click Validate.
             </p>
           </div>

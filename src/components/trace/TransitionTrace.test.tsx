@@ -125,11 +125,11 @@ describe('TransitionTrace', () => {
     expect(within(rejectRow).getByText('Reject')).toBeInTheDocument();
     expect(within(rejectRow).getByText('R12')).toBeInTheDocument();
     expect(within(rejectRow).getByText('qRB(a) → qreject')).toBeInTheDocument();
-    expect(
-      within(rejectRow).getByText(
-        'Rejected via ε move at B: S(a) was not found in the current scope; prior pops remain removed.',
-      ),
-    ).toBeInTheDocument();
+    const rejectExplanation = within(rejectRow).getByText(
+      'Rejected via ε move at B: S(a) was not found in the current scope; prior pops remain removed.',
+    );
+    expect(rejectExplanation).toBeInTheDocument();
+    expect(rejectExplanation.closest('.sr-only')).toBeNull();
 
     await user.click(buttons[5]!);
     expect(onSeekFrame).toHaveBeenCalledWith(6);

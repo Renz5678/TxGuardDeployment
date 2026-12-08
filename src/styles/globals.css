@@ -28,7 +28,6 @@
     'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 140ms;
   --duration-state: 200ms;
@@ -207,49 +206,6 @@
     color: #ffffff;
     border-radius: 20px;
     box-shadow: 0 10px 28px rgba(16, 16, 16, 0.12);
-  }
-
-  .tx-seg-tabs {
-    display: inline-flex;
-    align-items: center;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid var(--line);
-    padding: 3px;
-    border-radius: 999px;
-    gap: 2px;
-  }
-
-  .tx-seg-tab {
-    border: 0;
-    background: transparent;
-    color: var(--ink-soft);
-    border-radius: 999px;
-    padding: 5px 12px;
-    font-family: var(--sans);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      background-color 160ms var(--ease-out),
-      color 160ms var(--ease-out),
-      transform var(--duration-press) var(--ease-out);
-  }
-
-  .tx-seg-tab:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .tx-seg-tab:hover:not(.is-active) {
-      background: var(--well);
-      color: var(--ink);
-    }
-  }
-
-  .tx-seg-tab.is-active {
-    background: var(--obsidian);
-    color: #ffffff;
   }
 
   .tx-studio-grid {

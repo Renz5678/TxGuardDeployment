@@ -621,7 +621,7 @@ export function StateDiagram({
 
   function fitDiagram() {
     setZoom('fit');
-    viewportRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    viewportRef.current?.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
   }
 
   return (
@@ -1225,7 +1225,7 @@ export function StateDiagram({
               y={STATE_NODE_GEOMETRY.ROLLBACK_SEARCH.cy - 3}
               textAnchor="middle"
               fill={qRbColors.textFill}
-              fontSize={20}
+              fontSize={18}
               fontWeight={700}
               fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >
@@ -1268,7 +1268,7 @@ export function StateDiagram({
               y={STATE_NODE_GEOMETRY.RELEASE_SEARCH.cy - 3}
               textAnchor="middle"
               fill={qRlColors.textFill}
-              fontSize={20}
+              fontSize={18}
               fontWeight={700}
               fontFamily="'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
             >

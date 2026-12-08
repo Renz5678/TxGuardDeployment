@@ -24,7 +24,6 @@ type MarkerControllerContribution = Monaco.editor.IEditorContribution & {
 };
 
 const TXGUARD_LANGUAGE_ID = 'txguard';
-const ALLOWED_IDS_LABEL = SAVEPOINT_IDS.join(', ');
 const ID_PATTERN = new RegExp(`\\b(?:${SAVEPOINT_IDS.join('|')})\\b`);
 
 function ensureMonacoSetup(monacoModule: MonacoModule): void {
@@ -445,8 +444,6 @@ export function SequenceEditor({
       ? clampLine(focusRequest.line, Math.max(1, lineCount))
       : null;
   const validateShortcutLabel = getValidateShortcutLabel();
-
-  void ALLOWED_IDS_LABEL;
 
   return (
     <section

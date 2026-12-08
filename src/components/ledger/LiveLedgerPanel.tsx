@@ -18,19 +18,12 @@ import {
   type LedgerHealthStatus,
   type LedgerOutcome,
 } from '../../stores/ledgerStore.ts';
+import { prefersReducedMotion } from '../formatters.ts';
 
 export type LiveLedgerPanelProps = {
   readonly store?: typeof useLedgerStore;
   readonly onSyncToStudio: (controlSource: string) => void;
 };
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
 
 function healthDotStyle(status: LedgerHealthStatus): string {
   switch (status) {

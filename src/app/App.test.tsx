@@ -788,4 +788,33 @@ describe('App workspace integration (T10)', () => {
       ).toHaveFocus(),
     );
   });
+
+  it('expands the diagram cleanly on narrow viewports even when scrollIntoView is unavailable', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(max-width: 1023px)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(0);
+        return 1;
+      });
+
+    const store = createSimulationStore();
+    render(<App store={store} />);
+
+    await user.click(screen.getByRole('button', { name: 'Expand diagram' }));
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Restore diagram' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
 });

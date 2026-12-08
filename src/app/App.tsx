@@ -279,9 +279,9 @@ function WorkspaceContent({
   function toggleExpandedDiagram() {
     toggleDpdaOnly();
 
-    if (window.matchMedia('(max-width: 1023px)').matches) {
+    if (window.matchMedia?.('(max-width: 1023px)').matches) {
       requestAnimationFrame(() => {
-        diagramPanelRef.current?.scrollIntoView({ block: 'start' });
+        diagramPanelRef.current?.scrollIntoView?.({ block: 'start' });
       });
     }
   }
