@@ -1,6 +1,6 @@
 # TxGuard Studio presentation notes
 
-Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D13, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
+Status: `READY FOR M2 WALKTHROUGH (verified against audited v1.0.1, locked D01–D14, origin/dev ce09ecd, and production dist/ Playwright E2E specs; teammate dry-run required before merging dev to main).`
 
 Use this script to deliver the five-part classroom demonstration for **COSC 302 — Automata and Language Theory** (PUP Manila, A.Y. 2026–2027). All terms match [GLOSSARY.md](GLOSSARY.md). All formal rules and fixtures match [TxGuard_Studio_Source_of_Truth_Audited.md](../TxGuard_Studio_Source_of_Truth_Audited.md) (§§3–4, §10.2, §15) and [DECISIONS.md](DECISIONS.md). See [the project file guide](README.md) for the full documentation set.
 
@@ -18,7 +18,7 @@ Use this script to deliver the five-part classroom demonstration for **COSC 302 
 
 State the product pitch clearly: **TxGuard Studio is a visual pre-execution validator for an abstract control language.** It is **not** a SQL parser, SQL executor, or database engine.
 
-Show the **DPDA State Diagram** and **Formal Transition Rules (R1–R14)** panels and present the septuple:
+Click **DPDA** in the header (and scroll to **Formal Transition Rules (R1–R14)** below) to show all formal states and present the septuple:
 
 `M = (Q, Σ, Γ, δ, q₀, Z₀, F)` with finite identifier set `ID = {a, b, c, d, e}` (`D06`).
 
@@ -48,7 +48,7 @@ RELEASE(a)
 COMMIT
 ```
 
-Click **Validate**. Note that the overall result banner shows **`ACCEPTED · CLOSED`** while playback starts at **Frame `0`** (`q₀`, `[Z₀]`).
+Click **Validate**. Note that the overall result banner shows **`ACCEPTED · CLOSED`** while playback starts at **Frame `0`** (`q₀`, `[Z₀]`). If **DPDA** or **Trace** are not open yet, click **Inspect in DPDA** and **Open Trace** (or toggle **DPDA** and **Trace** in the header, and optionally **Expand diagram** for full-width projection).
 
 Step through with **Next transition** to show that one statement (`ROLLBACK(a)` or `RELEASE(a)`) expands into separate input and **epsilon move** (`ε`) events:
 
