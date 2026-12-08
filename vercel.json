@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/ledger/:path*",
+      "destination": "https://txguarddeployment.onrender.com/api/ledger/:path*"
+    }
+  ]
+}
