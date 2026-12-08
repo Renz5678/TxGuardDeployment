@@ -1,16 +1,16 @@
 # Operational checkpoint
 
-Updated on 7 December 2026.
+Updated on 8 December 2026.
 
 ## Current state
 
-- `T01`–`T11b`, `M2` release prep (PR #20), UI polish (PR #21), audit cleanup (PR #22), and opt-in Supabase Live Transaction Guard (`D14`, `S01`–`S06`, PR #19) are merged into `origin/dev` (`9662d2f`).
-- `M1` engine audit passed (`100%` rules `R1`–`R14`, `99.13%` engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero non-pure imports).
-- Audit hardening branch `renz-v2-audit-fixes` isolates `npm run test:e2e:ledger` output into `dist-ledger/`, adds `Origin` (`403`) + `application/json` (`415`) guards and localhost Docker binding (`127.0.0.1:4000:4000`) on `server/`, hardens `DATABASE_URL` parsing/redaction and TLS warnings, validates `ledgerApi.ts` JSON responses, removes unused response fields, adds `aria-live` + `useDeferredValue` in `LiveLedgerPanel.tsx`, and refreshes `D14` docs and checkpoints (`26/26` Vitest files, `223/223` tests, `14/14` offline E2E, `2/2` ledger E2E).
+- `T01`–`T11b`, opt-in Live Ledger (`D14`, PR #19), `M2` prep (PR #20), UI polish (PRs #21, #24), audit hardening (PRs #22, #23), and sequence-first UI revamp (PR #25) are merged into `origin/dev` (`ce09ecd`).
+- `M1` and `M2` technical audits passed (`100%` rules `R1`–`R14`, `99.13%` engine branch coverage, `G01`–`G21`, `P01`–`P08`, zero non-pure imports).
+- Verified on `origin/dev` (`ce09ecd`): `typecheck`, `lint`, `format:check`, `26/26` Vitest files (`228/228` tests), offline `dist/` (`112` files, `0` Live Ledger chunks or CDN URLs), `15/15` offline E2E, `2/2` Live Ledger E2E, `81/81` valid Markdown links, and GitHub CI run `47994350782`.
 
 ## Next authorized action
 
-Obtain teammate PR review and merge `renz-v2-audit-fixes` into `dev`. Complete the teammate offline dry-run of `docs/USER_GUIDE.md` and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
+Merge `renz-v2-M2` (refreshed checkpoints and post-PR-#25 user/presentation docs) into `dev`. Complete the teammate offline dry-run of `README.md`, `docs/USER_GUIDE.md`, and `docs/PRESENTATION_NOTES.md`, then open and merge the `dev` to `main` release PR with recorded teammate approval.
 
 ## Open follow-up
 

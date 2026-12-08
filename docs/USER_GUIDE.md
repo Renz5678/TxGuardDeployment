@@ -16,7 +16,7 @@ TxGuard differs from production SQL engines in five important ways:
 
 ## Input notation
 
-Enter one abstract command per physical line inside **Transaction Sequence Editor**. Commands are case-sensitive and must use uppercase letters:
+Enter one abstract command per physical line inside **Sequence**. Commands are case-sensitive and must use uppercase letters:
 
 | Command | Meaning | Stack precondition in `q₀` |
 |---|---|---|
@@ -38,10 +38,10 @@ If any line violates these rules, the tokenizer reports `INPUT ERROR` and refuse
 
 ## Step-by-step workspace walkthrough
 
-By default, TxGuard Studio opens in a sequence-first view showing only **Transaction Sequence Editor** and **Validation Result**. Open the optional **DPDA** (state diagram, stack, and playback controls) or **Trace** panels anytime from the header toggles or the post-validation **Inspect in DPDA** / **Open Trace** buttons.
+By default, TxGuard Studio opens in a sequence-first view showing only **Sequence** and **Validation Result**. Open the optional **DPDA** (state diagram, stack, and playback controls) or **Trace** panels anytime from the header toggles or the post-validation **Inspect in DPDA** / **Open Trace** buttons.
 
 1. Select a sample in **Example sequence** and click **Load example** (for example, `G08 · Rollback, release, and commit`).
-2. Review or edit the text in **Transaction Sequence Editor**.
+2. Review or edit the text in **Sequence**.
 3. Click **Validate**, or press `Ctrl+Enter` (`Command+Enter` on macOS) inside the editor.
 4. Read the overall verdict in **Validation Result**, which stays separate from the **Selected playback frame** summary below it.
 5. Click **Inspect in DPDA** (or the header **DPDA** toggle) to open the DPDA diagram, **Frame stack**, and **Playback Controls**:
@@ -117,7 +117,7 @@ This cap is a defensive UI boundary under decision `D08`, not a language rejecti
 
 TxGuard bundles the Monaco editor worker, Tailwind CSS, GSAP, and SVG graphics locally inside `dist/`. The default build makes zero external network requests at runtime and works offline from a local preview server.
 
-**Optional Supabase live transaction guard (`D14`).** Setting `VITE_ENABLE_LIVE_LEDGER=true` enables an opt-in **Live Supabase Transaction Guard** panel backed by a local Node `22` API server (`npm run server`). See [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) for setup instructions.
+**Optional Live Ledger (`D14`).** Setting `VITE_ENABLE_LIVE_LEDGER=true` enables an opt-in **Live Ledger** panel backed by a local Node `22` API server (`npm run server`). See [SUPABASE_GUIDE.md](SUPABASE_GUIDE.md) for setup instructions.
 
 **Academic conformance note (`D09`).** TxGuard Studio implements the audited `v1.0.1` specification in [TxGuard Studio Source of Truth](../TxGuard_Studio_Source_of_Truth_Audited.md) (`ID = {a, b, c, d, e}`, `R2b` rejecting `SAVE(x)` on `Z₀`, pure TypeScript engine). Reconcile any differences against the 17-page course proposal PDF with your instructor before final grading.
 
