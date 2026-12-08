@@ -2,7 +2,7 @@
  * Accessible 15-case formal DPDA transition reference table (source §3.2).
  * Invariant: FORMAL_RULE_BY_ID exhaustively maps every RuleId from RULE_IDS.
  */
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import { RULE_IDS } from '../../engine/config.ts';
 import type { RuleId } from '../../engine/types.ts';
 import type { FormalRulesProps } from '../../stores/types.ts';
@@ -159,10 +159,7 @@ function getRowClassName(isActive: boolean, isRejection: boolean): string {
     : `${base} bg-[#daed6d]/35 font-medium text-[#101010]`;
 }
 
-export function FormalRules({
-  activeRule,
-  isPlaying = false,
-}: FormalRulesProps) {
+function FormalRulesBase({ activeRule, isPlaying = false }: FormalRulesProps) {
   const headingId = useId();
   const activeSpec = activeRule ? FORMAL_RULE_BY_ID[activeRule] : null;
 
@@ -270,3 +267,5 @@ export function FormalRules({
     </section>
   );
 }
+
+export const FormalRules = memo(FormalRulesBase);

@@ -8,7 +8,6 @@ import {
   Suspense,
   lazy,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -163,18 +162,13 @@ function WorkspaceContent({
   const onSeekFrame = store((state) => state.onSeekFrame);
   const requestFocusLine = store((state) => state.requestFocusLine);
 
-  const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [showDpda, setShowDpda] = useState(false);
+  const [showTrace, setShowTrace] = useState(false);
+  const [diagramExpanded, setDiagramExpanded] = useState(false);
   const [draftBeforeImport, setDraftBeforeImport] = useState<string | null>(
     null,
   );
-  const layoutBeforeExpansion = useRef<{
-    leftCollapsed: boolean;
-    rightCollapsed: boolean;
-  } | null>(null);
-  const pendingPanelFocus = useRef<'left' | 'right' | null>(null);
   const sequencePanelRef = useRef<HTMLDivElement>(null);
-  const tracePanelRef = useRef<HTMLDivElement>(null);
   const diagramPanelRef = useRef<HTMLDivElement>(null);
 
   const [pickerSync, setPickerSync] = useState(() => ({
@@ -240,44 +234,40 @@ function WorkspaceContent({
     currentFrame !== null &&
     currentFrame.frameIndex < currentFrame.totalFrames - 1;
 
-  const isDpdaOnly = leftCollapsed && rightCollapsed;
+  const isDefaultFocus = !showDpda && !showTrace;
+  const isDiagramExpanded = showDpda && diagramExpanded;
+  const isTraceVisible = showTrace && !isDiagramExpanded;
 
-  useLayoutEffect(() => {
-    const side = pendingPanelFocus.current;
-    if (side === null) return;
-
-    pendingPanelFocus.current = null;
-    const panel = side === 'left' ? sequencePanelRef : tracePanelRef;
-    const collapsed = side === 'left' ? leftCollapsed : rightCollapsed;
-    const target = panel.current?.querySelector<HTMLButtonElement>(
-      collapsed ? '.tx-panel-rail' : '.tx-panel-icon-btn',
-    );
-    // Move focus after React removes inert from the new control's container.
-    target?.focus();
-  }, [leftCollapsed, rightCollapsed]);
-
-  function setSideCollapsed(side: 'left' | 'right', collapsed: boolean) {
-    layoutBeforeExpansion.current = null;
-    pendingPanelFocus.current = side;
-    (side === 'left' ? setLeftCollapsed : setRightCollapsed)(collapsed);
-  }
-
-  function toggleDpdaOnly() {
-    if (isDpdaOnly) {
-      const previous = layoutBeforeExpansion.current;
-      layoutBeforeExpansion.current = null;
-      setLeftCollapsed(previous?.leftCollapsed ?? false);
-      setRightCollapsed(previous?.rightCollapsed ?? false);
+  function toggleDpda() {
+    if (showDpda) {
+      store.getState().stopPlaybackTimer();
+      setDiagramExpanded(false);
+      setShowDpda(false);
       return;
     }
+    setShowDpda(true);
+  }
 
-    layoutBeforeExpansion.current = { leftCollapsed, rightCollapsed };
-    setLeftCollapsed(true);
-    setRightCollapsed(true);
+  function toggleTrace() {
+    if (isTraceVisible) {
+      setShowTrace(false);
+      return;
+    }
+    setDiagramExpanded(false);
+    setShowTrace(true);
+  }
+
+  function openDpda() {
+    setShowDpda(true);
+  }
+
+  function openTrace() {
+    setShowTrace(true);
   }
 
   function toggleExpandedDiagram() {
-    toggleDpdaOnly();
+    setShowDpda(true);
+    setDiagramExpanded((current) => !current);
 
     if (window.matchMedia?.('(max-width: 1023px)').matches) {
       requestAnimationFrame(() => {
@@ -293,8 +283,7 @@ function WorkspaceContent({
       setSource(controlSource);
     }
     validateSource();
-    layoutBeforeExpansion.current = null;
-    setLeftCollapsed(false);
+    setDiagramExpanded(false);
     sequencePanelRef.current?.scrollIntoView?.({
       block: 'start',
       behavior: 'instant',
@@ -309,17 +298,6 @@ function WorkspaceContent({
     setSource(draftBeforeImport);
     requestFocusLine(1);
   }
-
-  const leftRailDotClass =
-    runState.status === 'VALIDATED'
-      ? runState.result.status === 'ACCEPTED'
-        ? runState.result.closure === 'CLOSED'
-          ? 'st-closed'
-          : 'st-open'
-        : 'st-rejected'
-      : runState.status === 'IDLE'
-        ? ''
-        : 'st-error';
 
   return (
     <div className="min-h-screen text-[#101010]">
@@ -370,15 +348,43 @@ function WorkspaceContent({
 
               <button
                 type="button"
-                aria-pressed={isDpdaOnly}
-                onClick={toggleDpdaOnly}
+                aria-pressed={showDpda}
+                aria-controls={showDpda ? 'studio-dpda-panel' : undefined}
+                onClick={toggleDpda}
                 className={`tx-btn rounded-full border px-3 py-1 text-[13px] font-semibold ${
-                  isDpdaOnly
+                  showDpda
                     ? 'border-transparent bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
-                    : 'border-black/[0.08] bg-white/90 text-[#101010] hover:bg-[#f4f4f2]'
+                    : 'border-black/[0.08] bg-white text-[#101010] hover:bg-[#f4f4f2]'
                 }`}
               >
-                DPDA only
+                DPDA
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={isTraceVisible}
+                aria-controls={
+                  isTraceVisible ? 'studio-trace-panel' : undefined
+                }
+                onClick={toggleTrace}
+                className={`tx-btn inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold ${
+                  isTraceVisible
+                    ? 'border-transparent bg-[#101010] text-[#daed6d] hover:bg-[#292929]'
+                    : 'border-black/[0.08] bg-white text-[#101010] hover:bg-[#f4f4f2]'
+                }`}
+              >
+                <span>Trace</span>
+                {events.length > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-px font-mono text-[11px] tabular-nums ${
+                      isTraceVisible
+                        ? 'bg-white/15 text-[#daed6d]'
+                        : 'bg-[#f4f4f2] text-[#5c5b59]'
+                    }`}
+                  >
+                    {events.length}
+                  </span>
+                ) : null}
               </button>
 
               {LIVE_LEDGER_ENABLED ? (
@@ -445,240 +451,140 @@ function WorkspaceContent({
 
           <div
             data-testid="studio-grid"
-            data-left-collapsed={leftCollapsed ? 'true' : 'false'}
-            data-right-collapsed={rightCollapsed ? 'true' : 'false'}
-            className="tx-studio-grid gap-3 lg:h-full lg:min-h-0"
+            data-show-dpda={showDpda ? 'true' : 'false'}
+            data-show-trace={showTrace ? 'true' : 'false'}
+            data-diagram-expanded={isDiagramExpanded ? 'true' : 'false'}
+            className={`tx-studio-grid gap-3 lg:h-full lg:min-h-0 ${
+              isDefaultFocus ? 'mx-auto w-full max-w-[1040px]' : ''
+            }`}
           >
+            {/* Keep SequenceEditor mounted while expanded so Monaco preserves undo history and state. */}
             <div
               ref={sequencePanelRef}
-              data-side="left"
-              data-collapsed={leftCollapsed ? 'true' : 'false'}
-              className="tx-card tx-sidebar-shell"
+              id="studio-sequence-panel"
+              hidden={isDiagramExpanded}
+              aria-hidden={isDiagramExpanded}
+              inert={isDiagramExpanded}
+              className={`tx-card min-w-0 p-3.5 lg:h-full lg:min-h-0 ${
+                isDiagramExpanded
+                  ? 'hidden'
+                  : isDefaultFocus
+                    ? 'grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,1fr)]'
+                    : 'flex flex-col gap-2.5'
+              }`}
             >
-              <div
-                aria-hidden={!leftCollapsed}
-                inert={!leftCollapsed}
-                className="tx-sidebar-rail"
-              >
-                <button
-                  type="button"
-                  aria-label="Expand Sequence panel"
-                  aria-expanded={!leftCollapsed}
-                  aria-controls="studio-sequence-panel"
-                  title="Expand Sequence"
-                  tabIndex={leftCollapsed ? 0 : -1}
-                  onClick={() => setSideCollapsed('left', false)}
-                  className="tx-panel-rail"
-                >
-                  <svg
-                    className="tx-rail-chevron"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                  <span className="tx-rail-label">Sequence</span>
-                  <span
-                    className={`tx-rail-dot ${leftRailDotClass}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-
-              <div
-                id="studio-sequence-panel"
-                aria-hidden={leftCollapsed}
-                inert={leftCollapsed}
-                className="tx-sidebar-body"
-              >
-                <div className="relative flex h-full min-h-0 flex-col gap-2.5 p-3.5">
-                  <SequenceEditor
-                    embedded
-                    source={source}
-                    activeLine={activeLine}
-                    focusRequest={focusRequest}
-                    diagnostics={diagnostics}
-                    rejection={rejection}
-                    rejectionTargetId={rejectionTargetId}
-                    onChangeSource={(nextSource) => {
-                      setDraftBeforeImport(null);
-                      setSource(nextSource);
-                    }}
-                    onValidate={validateSource}
-                    onUndoLedgerImport={
-                      draftBeforeImport === null ? undefined : undoLedgerImport
-                    }
-                    isPlaying={isPlaying}
-                  />
-
-                  <ResultPanel
-                    embedded
-                    runState={runState}
-                    currentFrame={currentFrame}
-                    onFocusLine={requestFocusLine}
-                  />
-
-                  <button
-                    type="button"
-                    aria-label="Collapse Sequence panel"
-                    aria-expanded={!leftCollapsed}
-                    aria-controls="studio-sequence-panel"
-                    title="Collapse Sequence"
-                    tabIndex={leftCollapsed ? -1 : 0}
-                    onClick={() => setSideCollapsed('left', true)}
-                    className="tx-panel-icon-btn tx-collapse-left absolute top-3 right-3 z-10"
-                  >
-                    <svg
-                      className="tx-collapse-chevron"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div
-              ref={diagramPanelRef}
-              data-expanded={isDpdaOnly ? 'true' : undefined}
-              className="tx-card tx-diagram-panel flex min-w-0 scroll-mt-2 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0"
-            >
-              <StateDiagram
+              <SequenceEditor
                 embedded
-                expanded={isDpdaOnly}
-                onToggleExpanded={toggleExpandedDiagram}
-                activeState={activeState}
-                activeRule={activeRule}
-                transitionFromState={transitionFromState}
+                source={source}
+                activeLine={activeLine}
+                focusRequest={focusRequest}
+                diagnostics={diagnostics}
+                rejection={rejection}
+                rejectionTargetId={rejectionTargetId}
+                onChangeSource={(nextSource) => {
+                  setDraftBeforeImport(null);
+                  setSource(nextSource);
+                }}
+                onValidate={validateSource}
+                onUndoLedgerImport={
+                  draftBeforeImport === null ? undefined : undoLedgerImport
+                }
                 isPlaying={isPlaying}
-                frameIndex={currentFrame?.frameIndex}
               />
 
-              <StackView
+              <ResultPanel
                 embedded
-                frameIndex={currentFrame?.frameIndex ?? 0}
-                stack={currentFrame?.stack ?? INITIAL_STACK}
-                event={currentFrame?.event ?? null}
-                hadPriorSearchPops={hadPriorSearchPops}
+                spacious={isDefaultFocus}
+                runState={runState}
+                currentFrame={currentFrame}
+                onFocusLine={requestFocusLine}
+                onInspectDpda={showDpda ? undefined : openDpda}
+                onOpenTrace={showTrace ? undefined : openTrace}
               />
-
-              <section
-                aria-label="Simulation playback"
-                className="tx-obsidian-dock shrink-0 rounded-[14px] px-3.5 py-2.5"
-              >
-                <h2 className="sr-only">Playback Controls</h2>
-                <PlaybackControls
-                  frame={currentFrame}
-                  isPlaying={isPlaying}
-                  canStepBackward={canStepBackward}
-                  canStepForward={canStepForward}
-                  onPrevious={onPrevious}
-                  onNextTransition={onNextTransition}
-                  onNextStatement={onNextStatement}
-                  onReset={onReset}
-                  onTogglePlay={onTogglePlay}
-                  onSeekFrame={onSeekFrame}
-                />
-              </section>
             </div>
 
-            <div
-              ref={tracePanelRef}
-              data-side="right"
-              data-collapsed={rightCollapsed ? 'true' : 'false'}
-              className="tx-card tx-sidebar-shell"
-            >
+            {showDpda ? (
               <div
-                aria-hidden={!rightCollapsed}
-                inert={!rightCollapsed}
-                className="tx-sidebar-rail"
+                ref={diagramPanelRef}
+                id="studio-dpda-panel"
+                data-expanded={isDiagramExpanded ? 'true' : undefined}
+                className="tx-card tx-diagram-panel tx-panel-enter flex min-w-0 scroll-mt-2 flex-col gap-2.5 p-3.5 lg:h-full lg:min-h-0"
               >
-                <button
-                  type="button"
-                  aria-label="Expand Trace panel"
-                  aria-expanded={!rightCollapsed}
-                  aria-controls="studio-trace-panel"
-                  title="Expand Trace"
-                  tabIndex={rightCollapsed ? 0 : -1}
-                  onClick={() => setSideCollapsed('right', false)}
-                  className="tx-panel-rail"
-                >
-                  <svg
-                    className="tx-rail-chevron"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                  <span className="tx-rail-label">Trace</span>
-                  <span className="tx-rail-badge">{events.length}</span>
-                </button>
-              </div>
+                <StateDiagram
+                  embedded
+                  expanded={isDiagramExpanded}
+                  onToggleExpanded={toggleExpandedDiagram}
+                  activeState={activeState}
+                  activeRule={activeRule}
+                  transitionFromState={transitionFromState}
+                  isPlaying={isPlaying}
+                  frameIndex={currentFrame?.frameIndex}
+                />
 
-              <div
-                id="studio-trace-panel"
-                aria-hidden={rightCollapsed}
-                inert={rightCollapsed}
-                className="tx-sidebar-body"
-              >
-                <div className="relative h-full min-h-0">
-                  <TransitionTrace
-                    embedded
-                    events={events}
-                    selectedFrameIndex={currentFrame?.frameIndex ?? 0}
+                <StackView
+                  embedded
+                  frameIndex={currentFrame?.frameIndex ?? 0}
+                  stack={currentFrame?.stack ?? INITIAL_STACK}
+                  event={currentFrame?.event ?? null}
+                  hadPriorSearchPops={hadPriorSearchPops}
+                />
+
+                <section
+                  aria-label="Simulation playback"
+                  className="tx-obsidian-dock shrink-0 rounded-[14px] px-3.5 py-2.5"
+                >
+                  <h2 className="sr-only">Playback Controls</h2>
+                  <PlaybackControls
+                    frame={currentFrame}
+                    isPlaying={isPlaying}
+                    canStepBackward={canStepBackward}
+                    canStepForward={canStepForward}
+                    onPrevious={onPrevious}
+                    onNextTransition={onNextTransition}
+                    onNextStatement={onNextStatement}
+                    onReset={onReset}
+                    onTogglePlay={onTogglePlay}
                     onSeekFrame={onSeekFrame}
                   />
-                  <button
-                    type="button"
-                    aria-label="Collapse Trace panel"
-                    aria-expanded={!rightCollapsed}
-                    aria-controls="studio-trace-panel"
-                    title="Collapse Trace"
-                    tabIndex={rightCollapsed ? -1 : 0}
-                    onClick={() => setSideCollapsed('right', true)}
-                    className="tx-panel-icon-btn tx-collapse-right absolute top-3 right-3 z-10"
-                  >
-                    <svg
-                      className="tx-collapse-chevron"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </button>
-                </div>
+                </section>
               </div>
-            </div>
+            ) : null}
+
+            {isTraceVisible ? (
+              <div
+                id="studio-trace-panel"
+                className="tx-card tx-panel-enter relative min-w-0 lg:h-full lg:min-h-0"
+              >
+                <TransitionTrace
+                  embedded
+                  events={events}
+                  selectedFrameIndex={currentFrame?.frameIndex ?? 0}
+                  onSeekFrame={onSeekFrame}
+                />
+                <button
+                  type="button"
+                  aria-label="Hide Trace panel"
+                  title="Hide Trace"
+                  onClick={() => setShowTrace(false)}
+                  className="tx-panel-icon-btn absolute top-3 right-3 z-10"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
 

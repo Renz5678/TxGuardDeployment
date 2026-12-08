@@ -545,8 +545,7 @@ describe('StateDiagram', () => {
         createdContexts.push(ctx);
         return ctx;
       });
-    const toSpy = vi.spyOn(gsap, 'to');
-    const fromToSpy = vi.spyOn(gsap, 'fromTo');
+    const timelineSpy = vi.spyOn(gsap, 'timeline');
 
     const { container, rerender, unmount } = render(
       <StateDiagram
@@ -564,11 +563,13 @@ describe('StateDiagram', () => {
       container.querySelector('[data-diagram-motion-front="true"]'),
     ).not.toBeNull();
     expect(
+      container.querySelector('[data-motion-edge-sweep="true"]'),
+    ).not.toBeNull();
+    expect(
       container.querySelector('[data-motion-token="true"]'),
     ).not.toBeNull();
     expect(contextSpy).toHaveBeenCalledTimes(1);
-    expect(fromToSpy).toHaveBeenCalledTimes(1);
-    expect(toSpy).toHaveBeenCalledTimes(1);
+    expect(timelineSpy).toHaveBeenCalledTimes(1);
 
     rerender(
       <StateDiagram
@@ -607,7 +608,7 @@ describe('StateDiagram', () => {
         createdContexts.push(ctx);
         return ctx;
       });
-    const toSpy = vi.spyOn(gsap, 'to');
+    const timelineSpy = vi.spyOn(gsap, 'timeline');
 
     const { rerender, unmount } = render(
       <StateDiagram
@@ -617,7 +618,7 @@ describe('StateDiagram', () => {
       />,
     );
     expect(contextSpy).toHaveBeenCalledTimes(1);
-    expect(toSpy).toHaveBeenCalledTimes(1);
+    expect(timelineSpy).toHaveBeenCalledTimes(1);
 
     rerender(
       <StateDiagram
@@ -628,7 +629,7 @@ describe('StateDiagram', () => {
     );
     expect(createdContexts[0]?.isReverted).toBe(true);
     expect(contextSpy).toHaveBeenCalledTimes(2);
-    expect(toSpy).toHaveBeenCalledTimes(2);
+    expect(timelineSpy).toHaveBeenCalledTimes(2);
 
     unmount();
     expect(createdContexts[1]?.isReverted).toBe(true);
@@ -648,6 +649,7 @@ describe('StateDiagram', () => {
     }));
 
     const contextSpy = vi.spyOn(gsap, 'context');
+    const timelineSpy = vi.spyOn(gsap, 'timeline');
     const fromToSpy = vi.spyOn(gsap, 'fromTo');
     const toSpy = vi.spyOn(gsap, 'to');
 
@@ -701,17 +703,18 @@ describe('StateDiagram', () => {
       'true',
     );
     expect(contextSpy).not.toHaveBeenCalled();
+    expect(timelineSpy).not.toHaveBeenCalled();
     expect(fromToSpy).not.toHaveBeenCalled();
     expect(toSpy).not.toHaveBeenCalled();
   });
 
   it('moves the traveling token along CUBIC, QUADRATIC, and LINE edges and hides it on completion', () => {
-    const tweens: gsap.core.Tween[] = [];
-    const originalTo = gsap.to.bind(gsap);
-    vi.spyOn(gsap, 'to').mockImplementation((targets, vars) => {
-      const tween = originalTo(targets, vars);
-      tweens.push(tween);
-      return tween;
+    const timelines: gsap.core.Timeline[] = [];
+    const originalTimeline = gsap.timeline.bind(gsap);
+    vi.spyOn(gsap, 'timeline').mockImplementation((vars) => {
+      const tl = originalTimeline(vars);
+      timelines.push(tl);
+      return tl;
     });
 
     // CUBIC edge (q0-self, R1): check fade-in, midpoint, fade-out, and completion cleanup.
@@ -723,10 +726,16 @@ describe('StateDiagram', () => {
       />,
     );
 
+    const tokenGroup = container.querySelector(
+      '[data-motion-token-group="true"]',
+    );
     const token = container.querySelector('[data-motion-token="true"]');
     const glow = container.querySelector('[data-motion-token-glow="true"]');
+    const sweep = container.querySelector('[data-motion-edge-sweep="true"]');
+    expect(tokenGroup).not.toBeNull();
     expect(token).not.toBeNull();
     expect(glow).not.toBeNull();
+    expect(sweep).not.toBeNull();
 
     function expectTokenAtMidpoint(edgeName: string) {
       const edge = container.querySelector<SVGGElement>(
@@ -736,11 +745,17 @@ describe('StateDiagram', () => {
         throw new Error(`Expected rendered edge ${edgeName}`);
       }
       const midpoint = sampleEdgePoints(edge, 2)[1]!;
-      expect(Number(token!.getAttribute('cx'))).toBeCloseTo(midpoint.x, 2);
-      expect(Number(token!.getAttribute('cy'))).toBeCloseTo(midpoint.y, 2);
+      expect(Number(tokenGroup!.getAttribute('data-x'))).toBeCloseTo(
+        midpoint.x,
+        2,
+      );
+      expect(Number(tokenGroup!.getAttribute('data-y'))).toBeCloseTo(
+        midpoint.y,
+        2,
+      );
     }
 
-    const cubicTween = tweens.at(-1);
+    const cubicTween = timelines.at(-1)?.getChildren()[0];
     expect(cubicTween).toBeDefined();
     cubicTween!.progress(0.06);
     const fadeInOpacity = Number(token!.getAttribute('opacity'));
@@ -750,7 +765,7 @@ describe('StateDiagram', () => {
     cubicTween!.progress(0.5);
     expectTokenAtMidpoint('q0-self');
     expect(Number(token!.getAttribute('opacity'))).toBe(1);
-    expect(Number(glow!.getAttribute('opacity'))).toBeCloseTo(0.28, 2);
+    expect(Number(glow!.getAttribute('opacity'))).toBeCloseTo(0.34, 2);
 
     cubicTween!.progress(0.91);
     const fadeOutOpacity = Number(token!.getAttribute('opacity'));
@@ -770,7 +785,7 @@ describe('StateDiagram', () => {
         frameIndex={2}
       />,
     );
-    const quadraticTween = tweens.at(-1);
+    const quadraticTween = timelines.at(-1)?.getChildren()[0];
     expect(quadraticTween).toBeDefined();
     quadraticTween!.progress(0.5);
     expectTokenAtMidpoint('q0-to-qRB');
@@ -788,7 +803,7 @@ describe('StateDiagram', () => {
         frameIndex={3}
       />,
     );
-    const lineTween = tweens.at(-1);
+    const lineTween = timelines.at(-1)?.getChildren()[0];
     expect(lineTween).toBeDefined();
     lineTween!.progress(0.5);
     expectTokenAtMidpoint('qRB-to-qreject');

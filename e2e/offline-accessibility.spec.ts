@@ -11,6 +11,8 @@ import {
   getStackSection,
   getTraceSection,
   loadExample,
+  openDpdaPanel,
+  openInspectors,
   openStudio,
   validateSequence,
 } from './helpers.ts';
@@ -329,6 +331,7 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     // Verify BUG-001 fix: active playback and rejection Monaco decorations use non-transparent colors.
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openDpdaPanel(page);
     await getPlaybackControls(page)
       .getByRole('button', { name: 'Next statement' })
       .click();
@@ -381,7 +384,7 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
 
     // Tab enters Example sequence select, verify keyboard selection, then Tab to Load example.
     const select = page.getByLabel('Example sequence');
-    await pressTabUntilFocused(page, select, { maxTabs: 3 });
+    await pressTabUntilFocused(page, select, { maxTabs: 5 });
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowUp');
     await expect(select).toHaveValue('G08');
@@ -414,17 +417,30 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     });
     expect(escapedMonaco).toBe(true);
 
+    // Open optional DPDA and Trace inspectors via keyboard before stepping.
+    const inspectDpdaButton = page.getByRole('button', {
+      name: 'Inspect in DPDA',
+    });
+    const isInspectFocused = await inspectDpdaButton.evaluate(
+      (element) => element === document.activeElement,
+    );
+    if (!isInspectFocused) {
+      await pressTabUntilFocused(page, inspectDpdaButton, { maxTabs: 3 });
+    }
+    await page.keyboard.press('Enter');
+    await expect(getDiagramSection(page)).toBeVisible();
+
+    const openTraceButton = page.getByRole('button', { name: 'Open Trace' });
+    await pressTabUntilFocused(page, openTraceButton, { maxTabs: 3 });
+    await page.keyboard.press('Enter');
+    await expect(getTraceSection(page)).toBeVisible();
+
     // Reach Next transition via Tab (Reset and Previous are disabled at Frame 0).
     const playback = getPlaybackControls(page);
     const nextTransition = playback.getByRole('button', {
       name: 'Next transition',
     });
-    const isNextTransitionAlreadyFocused = await nextTransition.evaluate(
-      (element) => element === document.activeElement,
-    );
-    if (!isNextTransitionAlreadyFocused) {
-      await pressTabUntilFocused(page, nextTransition, { maxTabs: 5 });
-    }
+    await pressTabUntilFocused(page, nextTransition, { maxTabs: 10 });
     await expect(nextTransition).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(getEditorSummary(page)).toContainText(
@@ -492,6 +508,7 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
     await openStudio(page);
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openDpdaPanel(page);
 
     await startStackAnimationProbe(page);
     await getPlaybackControls(page)
@@ -515,6 +532,7 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
 
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openDpdaPanel(page);
 
     const playback = getPlaybackControls(page);
     const stack = getStackSection(page);
@@ -587,6 +605,7 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
 
     await loadExample(page, 'G08');
     await validateSequence(page);
+    await openInspectors(page);
     await getPlaybackControls(page)
       .getByRole('button', { name: 'Next statement' })
       .click();
@@ -680,6 +699,50 @@ test.describe('Offline execution, keyboard accessibility, reduced motion, and la
       diagramSection.getByRole('button', { name: 'Expand diagram' }),
     ).toHaveAttribute('aria-expanded', 'false');
     await expect(getPlaybackControls(page)).toContainText('Frame 1 / 9');
+
+    expect(audit.blockedExternalRequests).toEqual([]);
+    expect(audit.pageErrors).toEqual([]);
+    expect(audit.consoleErrors).toEqual([]);
+  });
+
+  test('expands DPDA diagram to full grid width on desktop with Trace off or on', async ({
+    page,
+  }) => {
+    const audit = await attachOfflineNetworkGuard(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openStudio(page);
+
+    await openDpdaPanel(page);
+    const grid = page.getByTestId('studio-grid');
+    const dpdaPanel = page.locator('#studio-dpda-panel');
+    const traceToggle = page.getByRole('button', { name: /^Trace/ });
+
+    const beforeExpand = await dpdaPanel.boundingBox();
+    const gridBox = await grid.boundingBox();
+    expect(beforeExpand).not.toBeNull();
+    expect(gridBox).not.toBeNull();
+    expect(beforeExpand!.width).toBeLessThan(gridBox!.width - 100);
+
+    await page.getByRole('button', { name: 'Expand diagram' }).click();
+    const expandedWithoutTrace = await dpdaPanel.boundingBox();
+    expect(expandedWithoutTrace!.width).toBeGreaterThanOrEqual(
+      gridBox!.width - 2,
+    );
+
+    await page.getByRole('button', { name: 'Restore diagram' }).click();
+    await traceToggle.click();
+    await expect(getTraceSection(page)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Expand diagram' }).click();
+    await expect(traceToggle).toHaveAttribute('aria-pressed', 'false');
+    const expandedWithTrace = await dpdaPanel.boundingBox();
+    expect(expandedWithTrace!.width).toBeGreaterThanOrEqual(gridBox!.width - 2);
+
+    // One click on Trace exits expanded mode and restores Trace visibly.
+    await traceToggle.click();
+    await expect(grid).toHaveAttribute('data-diagram-expanded', 'false');
+    await expect(traceToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(getTraceSection(page)).toBeVisible();
 
     expect(audit.blockedExternalRequests).toEqual([]);
     expect(audit.pageErrors).toEqual([]);

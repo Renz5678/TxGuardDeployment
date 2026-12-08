@@ -38,18 +38,21 @@ If any line violates these rules, the tokenizer reports `INPUT ERROR` and refuse
 
 ## Step-by-step workspace walkthrough
 
+By default, TxGuard Studio opens in a sequence-first view showing only **Transaction Sequence Editor** and **Validation Result**. Open the optional **DPDA** (state diagram, stack, and playback controls) or **Trace** panels anytime from the header toggles or the post-validation **Inspect in DPDA** / **Open Trace** buttons.
+
 1. Select a sample in **Example sequence** and click **Load example** (for example, `G08 · Rollback, release, and commit`).
 2. Review or edit the text in **Transaction Sequence Editor**.
 3. Click **Validate**, or press `Ctrl+Enter` (`Command+Enter` on macOS) inside the editor.
-4. Read the overall verdict in **Validation Result**, which stays separate from the **Selected playback frame** card below it.
-5. Use **Playback Controls** to step through the run:
+4. Read the overall verdict in **Validation Result**, which stays separate from the **Selected playback frame** summary below it.
+5. Click **Inspect in DPDA** (or the header **DPDA** toggle) to open the DPDA diagram, **Frame stack**, and **Playback Controls**:
    - **Reset** returns to Frame `0` (`q₀`, `[Z₀]`) without clearing your source text.
    - **Previous** moves back one recorded transition event.
    - **Next transition** advances one recorded transition event, including every individual epsilon (`ε`) move.
    - **Next statement** finishes the current physical source line (or steps through the next source line), grouping all `ε` moves triggered by that line.
    - **Play** and **Pause** toggle timed playback across recorded frames.
    - **Seek frame** drags directly to any frame between `0` and the final event.
-6. Click any event row in **Transition trace** to jump directly to that frame.
+   - **Expand diagram** expands the DPDA to full width for presentation; click **Restore diagram** to return.
+6. Click **Open Trace** (or the header **Trace** toggle) to inspect **Transition trace**, and click any event row to jump directly to that frame.
 7. Click a **Line N** button inside **Validation Result** to focus and reveal that physical line in the editor.
 
 Whenever you edit the editor text or click **Load example**, TxGuard immediately stops active playback and clears the previous verdict, trace, and highlights. This ensures you never confuse an old verdict with new text.

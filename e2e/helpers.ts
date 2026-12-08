@@ -131,6 +131,27 @@ export async function openStudio(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+export async function openDpdaPanel(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: /^DPDA$/ });
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+    await toggle.click();
+  }
+  await expect(getDiagramSection(page)).toBeVisible();
+}
+
+export async function openTracePanel(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: /^Trace/ });
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+    await toggle.click();
+  }
+  await expect(getTraceSection(page)).toBeVisible();
+}
+
+export async function openInspectors(page: Page): Promise<void> {
+  await openDpdaPanel(page);
+  await openTracePanel(page);
+}
+
 export async function loadExample(
   page: Page,
   exampleId: string,

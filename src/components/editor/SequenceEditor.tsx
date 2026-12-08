@@ -454,11 +454,7 @@ export function SequenceEditor({
           : 'tx-card space-y-3 p-4'
       }
     >
-      <div
-        className={`flex items-center justify-between gap-2 ${
-          embedded ? 'pr-9' : 'flex-wrap'
-        }`}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[16px] leading-[22px] font-semibold tracking-[-0.015em] text-[#101010]">
           Sequence
         </h2>

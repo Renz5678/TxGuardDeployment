@@ -230,13 +230,14 @@ export function StackView({
           if (topElement) {
             gsap.fromTo(
               topElement,
-              { opacity: 0, y: -10, scale: 0.94 },
+              { opacity: 0, x: 12, scale: 0.94, force3D: true },
               {
                 opacity: 1,
-                y: 0,
+                x: 0,
                 scale: 1,
-                duration: 0.22,
+                duration: 0.24,
                 ease: 'power3.out',
+                force3D: true,
               },
             );
           }
@@ -247,13 +248,14 @@ export function StackView({
           if (popBadge) {
             gsap.fromTo(
               popBadge,
-              { opacity: 0, y: 6, scale: 0.95 },
+              { opacity: 0, x: 8, scale: 0.95, force3D: true },
               {
                 opacity: 1,
-                y: 0,
+                x: 0,
                 scale: 1,
                 duration: 0.22,
                 ease: 'power3.out',
+                force3D: true,
               },
             );
           }
@@ -261,8 +263,13 @@ export function StackView({
           if (nextTopElement) {
             gsap.fromTo(
               nextTopElement,
-              { scale: 1.04 },
-              { scale: 1, duration: 0.22, ease: 'power3.out' },
+              { scale: 1.04, force3D: true },
+              {
+                scale: 1,
+                duration: 0.22,
+                ease: 'power3.out',
+                force3D: true,
+              },
             );
           }
           break;
@@ -301,7 +308,7 @@ export function StackView({
           return exhaustive;
         }
       }
-    }, containerRef);
+    }, root);
 
     return () => {
       ctx.revert();

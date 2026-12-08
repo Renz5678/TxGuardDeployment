@@ -17,6 +17,7 @@ import {
   getStackSection,
   getTraceSection,
   loadExample,
+  openInspectors,
   openStudio,
   validateSequence,
   type ExpectedSynchronizedStep,
@@ -106,6 +107,7 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await openStudio(page);
     await loadExample(page, 'G06');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const frameRegion = getSelectedFrameRegion(page);
@@ -194,6 +196,7 @@ test.describe('Rejected transaction sequences (T11a)', () => {
     await openStudio(page);
     await loadExample(page, 'G12');
     await validateSequence(page);
+    await openInspectors(page);
 
     const status = getResultStatus(page);
     const playback = getPlaybackControls(page);
